@@ -1,0 +1,200 @@
+"""
+ULex Backend — Authorization helpers (Phase 15C).
+
+Builds on top of get_current_user (Phase 15A/15B).
+
+Responsibilities:
+  - Fetch the user's profile (role, status) from public.profiles.
+  - Check material access by role:
+      admin   → always allowed
+      teacher → material.added_by == user OR material.class_id in teacher's classes
+      student → material.class_id in student's enrolled classes (class_students)
+  - Check practice_session ownership:
+      practice_sessions.student_id must equal current user.
+
+Security invariants:
+  - user_id always comes from get_current_user (Supabase-verified), never from request body.
+  - 403 is returned for authorization failures; no information about the resource is leaked.
+  - Service-role key and OpenAI key are never returned in any response.
+  - Authorization failures are raised BEFORE any expensive work (PDF download, OpenAI calls).
+"""
+
+import uuid
+from fastapi import HTTPException, status
+
+from app.services.supabase_service import supabase_get_one
+from app.core.auth import AuthenticatedUser
+
+
+# ── Profile helpers ───────────────────────────────────────────────────────────
+
+def _get_profile(user_id: str) -> dict:
+    """
+    Fetch public.profiles row for the given user_id.
+    Raises HTTP 403 if the profile is missing or the account is not Active.
+    Raises HTTP 502 on Supabase error.
+    """
+    try:
+        profile = supabase_get_one(
+            table="profiles",
+            filters={"id": user_id},
+            columns="id,role,status",
+        )
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Could not retrieve user profile: {exc}",
+        )
+
+    if profile is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: user profile not found.",
+        )
+
+    if profile.get("status") != "Active":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: account is not active.",
+        )
+
+    return profile
+
+
+# ── Material authorization ────────────────────────────────────────────────────
+
+def _check_student_material_access(user_id: str, class_id: str) -> None:
+    """
+    Confirm the student is enrolled in the material's class via class_students.
+    Raises HTTP 403 if not enrolled.
+    """
+    try:
+        enrollment = supabase_get_one(
+            table="class_students",
+            filters={"class_id": class_id, "student_id": user_id},
+            columns="class_id",
+        )
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Could not verify class enrollment: {exc}",
+        )
+
+    if enrollment is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: you are not enrolled in the class for this material.",
+        )
+
+
+def _check_teacher_material_access(user_id: str, material_row: dict) -> None:
+    """
+    Teacher is allowed if:
+      - material.added_by == user_id  (they uploaded it), OR
+      - classes.teacher_id == user_id  (they own the class the material belongs to)
+    Raises HTTP 403 otherwise.
+    """
+    # Fast path: teacher uploaded the material themselves
+    if str(material_row.get("added_by", "")) == user_id:
+        return
+
+    # Slower path: teacher owns the class
+    class_id = str(material_row.get("class_id", ""))
+    try:
+        cls = supabase_get_one(
+            table="classes",
+            filters={"id": class_id},
+            columns="teacher_id",
+        )
+    except (ValueError, RuntimeError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Could not verify class ownership: {exc}",
+        )
+
+    if cls is None or str(cls.get("teacher_id", "")) != user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: you do not have permission to access this material.",
+        )
+
+
+def require_material_access(
+    user: AuthenticatedUser,
+    material_row: dict,
+) -> None:
+    """
+    Top-level material access gate.
+
+    Must be called AFTER the material row is fetched (so 404 fires before 403)
+    but BEFORE any expensive work (PDF download, OpenAI).
+
+    Args:
+        user:         The verified AuthenticatedUser from get_current_user.
+        material_row: The full row dict from public.materials (must include class_id, added_by).
+
+    Raises:
+        HTTP 403 — insufficient permission.
+        HTTP 502 — Supabase unreachable.
+    """
+    profile = _get_profile(user.user_id)
+    role    = profile.get("role", "")
+
+    if role == "admin":
+        return  # Admin sees everything
+
+    if role == "teacher":
+        _check_teacher_material_access(user.user_id, material_row)
+        return
+
+    if role == "student":
+        _check_student_material_access(user.user_id, str(material_row.get("class_id", "")))
+        return
+
+    # Unknown role → deny
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Access denied: unrecognised user role.",
+    )
+
+
+# ── Practice session ownership ────────────────────────────────────────────────
+
+def require_session_owner(
+    user: AuthenticatedUser,
+    session_row: dict,
+) -> None:
+    """
+    Ensure the practice_sessions row belongs to the authenticated user.
+
+    Must be called AFTER the session row is fetched (so 404 fires before 403)
+    but BEFORE any OpenAI evaluation work.
+
+    Args:
+        user:        The verified AuthenticatedUser.
+        session_row: The practice_sessions row (must include student_id).
+
+    Raises:
+        HTTP 403 — session belongs to another user.
+    """
+    session_owner = str(session_row.get("student_id", ""))
+    if not session_owner:
+        # Defensive: if student_id wasn't fetched, deny.
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: could not verify session ownership.",
+        )
+
+    profile = _get_profile(user.user_id)
+    role    = profile.get("role", "")
+
+    # Admin may inspect sessions for administrative purposes.
+    if role == "admin":
+        return
+
+    # Students must own their own session.
+    if session_owner != user.user_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: this practice session does not belong to you.",
+        )

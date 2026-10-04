@@ -1,0 +1,83 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+
+  /* Brand — deep purple from palette */
+  --color-brand-50:  #F2EDFB;
+  --color-brand-100: #E5DCFA;
+  --color-brand-200: #C8B5F3;
+  --color-brand-300: #A88DE8;
+  --color-brand-400: #8368CA;
+  --color-brand-500: #5B3AAE;
+  --color-brand-600: #2C0B78;
+  --color-brand-700: #220960;
+  --color-brand-800: #170648;
+
+  /* Surfaces — light lavender-gray from palette */
+  --color-page:     #F2EEF8;
+  --color-surface:  #FFFFFF;
+  --color-border:   #E2D9F0;
+  --color-muted:    #EDE8F6;
+  --color-muted-fg: #6B7280;
+
+  /* Skill palette */
+  --color-listen-bg:   #EFF6FF;
+  --color-listen:      #3B82F6;
+  --color-listen-dark: #1D4ED8;
+  --color-speak-bg:    #F2EDFB;
+  --color-speak:       #8368CA;
+  --color-speak-dark:  #5B3AAE;
+  --color-read-bg:     #ECFDF5;
+  --color-read:        #10B981;
+  --color-read-dark:   #059669;
+  --color-write-bg:    #F9F6DC;
+  --color-write:       #9A8710;
+  --color-write-dark:  #7A6A0A;
+
+  /* Status */
+  --color-success:    #10B981;
+  --color-success-bg: #ECFDF5;
+  --color-warning:    #9A8710;
+  --color-warning-bg: #F9F6DC;
+  --color-danger:     #EF4444;
+  --color-danger-bg:  #FEF2F2;
+}
+
+@utility font-500 { font-weight: 500; }
+@utility font-600 { font-weight: 600; }
+@utility font-700 { font-weight: 700; }
+@utility font-800 { font-weight: 800; }
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background-color: #F2EEF8;
+  color: #111827;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #D1D5DB transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #D1D5DB;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}

@@ -1,0 +1,345 @@
+import { useState, useEffect, useCallback } from "react";
+import { BookUser, Plus, Check, X, Mail, Phone, RefreshCw } from "lucide-react";
+import { supabase } from "../../lib/supabase";
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+interface TeacherProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  status: string;
+}
+
+// ── Create Teacher Modal ──────────────────────────────────────────────────────
+
+interface CreateTeacherModalProps {
+  onCreated: () => void;
+  onClose: () => void;
+}
+
+function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleCreate() {
+    if (!name.trim() || !email.trim() || saving) return;
+    setSaving(true);
+    setError(null);
+
+    // Get the current Admin session access token.
+    // The Edge Function verifies this server-side to confirm the caller is
+    // an active Admin before performing any privileged operation.
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+
+    if (!accessToken) {
+      setError("Your session has expired. Please sign in again.");
+      setSaving(false);
+      return;
+    }
+
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
+    const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+
+    try {
+      const res = await fetch(`${supabaseUrl}/functions/v1/create-teacher`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          // Admin's personal JWT — Edge Function uses this to verify admin identity
+          "Authorization": `Bearer ${accessToken}`,
+          // apikey is required by the Supabase API gateway (anon key, not secret)
+          "apikey": anonKey,
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          phone: phone.trim() || undefined,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error ?? "Failed to create teacher account.");
+      }
+
+      // Success — close modal and trigger list refresh
+      onCreated();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to create teacher account. Please try again.";
+      console.error("create-teacher Edge Function error:", err);
+      setError(message);
+      setSaving(false);
+    }
+  }
+
+  const canSubmit = name.trim().length > 0 && email.trim().length > 0 && !saving;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center">
+      <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4 space-y-4">
+        <div className="flex items-center justify-between mb-1">
+          <h3 className="font-700 text-gray-900">Create Teacher Account</h3>
+          <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors">
+            <X size={16} />
+          </button>
+        </div>
+
+        <div>
+          <label className="block text-xs font-600 text-gray-500 mb-1.5">Full Name *</label>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Dr. Sarah Johnson"
+            className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-600 text-gray-500 mb-1.5">Email *</label>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="teacher@university.ac.id"
+            className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-600 text-gray-500 mb-1.5">Phone <span className="font-400 text-gray-400">(optional)</span></label>
+          <input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="+62 812-3456-7890"
+            className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
+          />
+        </div>
+
+        <p className="text-xs text-gray-400 bg-gray-50 rounded-xl px-3.5 py-3 leading-relaxed">
+          An invitation email will be sent to the teacher so they can set their own password.
+        </p>
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl px-4 py-3">
+            {error}
+          </div>
+        )}
+
+        <div className="flex gap-3 pt-1">
+          <button
+            onClick={onClose}
+            disabled={saving}
+            className="flex-1 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-500 text-sm hover:bg-gray-200 disabled:opacity-50 transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleCreate}
+            disabled={!canSubmit}
+            className="flex-1 flex items-center justify-center gap-1.5 bg-brand-600 text-white py-2.5 rounded-xl font-600 text-sm hover:bg-brand-700 disabled:opacity-40 transition-colors"
+          >
+            {saving
+              ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              : <><Plus size={14} /> Create & Invite</>
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Main page ─────────────────────────────────────────────────────────────────
+
+export default function Teachers() {
+  const [teachers, setTeachers] = useState<TeacherProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const loadTeachers = useCallback(async () => {
+    setLoading(true);
+    setFetchError(null);
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, name, email, phone, status")
+      .eq("role", "teacher")
+      .order("name");
+
+    setLoading(false);
+
+    if (error) {
+      console.error("Failed to fetch teachers:", error);
+      setFetchError("Failed to load teacher accounts. Please refresh.");
+      return;
+    }
+
+    setTeachers(data ?? []);
+  }, []);
+
+  useEffect(() => { loadTeachers(); }, [loadTeachers]);
+
+  function handleCreated() {
+    setCreateModalOpen(false);
+    setSuccessMessage("Teacher account created. An invitation email has been sent.");
+    loadTeachers();
+    setTimeout(() => setSuccessMessage(null), 4000);
+  }
+
+  return (
+    <div className="p-6 lg:p-8 max-w-4xl mx-auto">
+      {/* Header */}
+      <div className="flex items-start justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-800 text-gray-900">Teachers</h1>
+          <p className="text-gray-500 mt-1">Manage teacher accounts and class assignments.</p>
+        </div>
+        <button
+          onClick={() => setCreateModalOpen(true)}
+          className="flex items-center gap-2 bg-brand-600 text-white px-4 py-2.5 rounded-xl font-600 text-sm hover:bg-brand-700 transition-colors shadow-sm shadow-brand-200"
+        >
+          <Plus size={16} /> Add Teacher
+        </button>
+      </div>
+
+      {/* Success banner */}
+      {successMessage && (
+        <div className="flex items-center gap-2 bg-success-bg border border-success/20 text-success text-sm rounded-xl px-4 py-3 mb-4">
+          <Check size={15} /> {successMessage}
+        </div>
+      )}
+
+      {/* Content */}
+      {loading ? (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center">
+          <div className="w-8 h-8 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-sm text-gray-400">Loading teachers…</p>
+        </div>
+      ) : fetchError ? (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center">
+          <p className="font-600 text-danger">{fetchError}</p>
+          <button
+            onClick={loadTeachers}
+            className="mt-4 flex items-center gap-1.5 text-sm text-brand-600 font-500 hover:text-brand-700 mx-auto"
+          >
+            <RefreshCw size={13} /> Retry
+          </button>
+        </div>
+      ) : teachers.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-16 text-center">
+          <BookUser size={40} className="text-gray-200 mx-auto mb-3" />
+          <p className="font-600 text-gray-500">No teacher accounts yet</p>
+          <p className="text-sm text-gray-400 mt-1 mb-5">
+            Create a teacher account so they can be assigned to classes.
+          </p>
+          <button
+            onClick={() => setCreateModalOpen(true)}
+            className="inline-flex items-center gap-2 bg-brand-600 text-white px-4 py-2.5 rounded-xl font-600 text-sm hover:bg-brand-700 transition-colors"
+          >
+            <Plus size={15} /> Add First Teacher
+          </button>
+        </div>
+      ) : (
+        <>
+          {/* Desktop table */}
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hidden md:block">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-gray-100 bg-gray-50/60">
+                  <th className="text-left px-5 py-3.5 font-600 text-gray-500">Teacher</th>
+                  <th className="text-left px-5 py-3.5 font-600 text-gray-500">Phone</th>
+                  <th className="text-left px-5 py-3.5 font-600 text-gray-500">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {teachers.map((t) => (
+                  <tr key={t.id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 text-xs font-700 flex-shrink-0">
+                          {t.name.split(" ").slice(-1)[0]?.[0] ?? "?"}
+                        </div>
+                        <div>
+                          <p className="font-600 text-gray-900">{t.name}</p>
+                          <p className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
+                            <Mail size={10} /> {t.email}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-5 py-4">
+                      {t.phone ? (
+                        <span className="text-gray-600 flex items-center gap-1.5">
+                          <Phone size={12} className="text-gray-400" /> {t.phone}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-gray-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-5 py-4">
+                      <span className={`text-xs font-600 px-2.5 py-0.5 rounded-full ${
+                        t.status === "Active"
+                          ? "bg-success-bg text-success"
+                          : "bg-gray-100 text-gray-500"
+                      }`}>
+                        {t.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile cards */}
+          <div className="md:hidden space-y-3">
+            {teachers.map((t) => (
+              <div key={t.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 text-sm font-700 flex-shrink-0">
+                    {t.name.split(" ").slice(-1)[0]?.[0] ?? "?"}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-600 text-gray-900 text-sm truncate">{t.name}</p>
+                      <span className={`text-xs font-600 px-2 py-0.5 rounded-full flex-shrink-0 ${
+                        t.status === "Active"
+                          ? "bg-success-bg text-success"
+                          : "bg-gray-100 text-gray-500"
+                      }`}>
+                        {t.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-400 truncate mt-0.5">{t.email}</p>
+                    {t.phone && (
+                      <p className="text-xs text-gray-400 mt-0.5 flex items-center gap-1">
+                        <Phone size={10} /> {t.phone}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {createModalOpen && (
+        <CreateTeacherModal
+          onCreated={handleCreated}
+          onClose={() => setCreateModalOpen(false)}
+        />
+      )}
+    </div>
+  );
+}

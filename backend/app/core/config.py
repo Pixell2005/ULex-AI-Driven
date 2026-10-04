@@ -1,0 +1,48 @@
+"""
+ULex Backend — Application configuration.
+
+All settings are read from environment variables (or a .env file).
+No secrets are hardcoded here.
+"""
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # ── Server ─────────────────────────────────────────────────────────────────
+    APP_ENV: str = "development"
+    API_HOST: str = "0.0.0.0"
+    API_PORT: int = 8000
+
+    # ── CORS ───────────────────────────────────────────────────────────────────
+    # Comma-separated list of allowed origins.
+    # Default includes the Vite frontend dev server.
+    CORS_ORIGINS_STR: str = "http://localhost:8443"
+
+    @property
+    def CORS_ORIGINS(self) -> list[str]:
+        return [o.strip() for o in self.CORS_ORIGINS_STR.split(",") if o.strip()]
+
+    # ── Supabase (future server-side use only) ─────────────────────────────────
+    SUPABASE_URL: str = ""
+    SUPABASE_SERVICE_ROLE_KEY: str = ""  # Never expose to frontend
+
+    # ── OpenAI (future AI phase — not used yet) ────────────────────────────────
+    OPENAI_API_KEY: str = ""
+    OPENAI_MODEL: str = "gpt-4o-mini"
+    # TTS settings — configurable via .env without hardcoding
+    # Supported models: tts-1, tts-1-hd
+    # Supported voices: alloy, echo, fable, onyx, nova, shimmer
+    OPENAI_TTS_MODEL: str = "tts-1"
+    OPENAI_TTS_VOICE: str = "alloy"
+
+
+# Module-level singleton used by the rest of the app
+settings = Settings()

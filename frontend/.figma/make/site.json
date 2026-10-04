@@ -1,0 +1,11 @@
+{
+  "title": "ULEX: UI Design",
+  "description": "This web application offers personalized learning experiences for students and comprehensive analytics for teachers, enhancing educational outcomes through tailored practice and performance tracking.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

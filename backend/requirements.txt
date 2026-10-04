@@ -1,0 +1,21 @@
+# ── Web framework ─────────────────────────────────────────────────────────────
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+
+# ── Configuration (reads .env file) ──────────────────────────────────────────
+pydantic-settings==2.9.1
+
+# ── HTTP client (for future Supabase REST calls from backend) ─────────────────
+httpx==0.28.1
+
+# ── OpenAI ────────────────────────────────────────────────────────────────────
+openai==1.57.4
+
+# ── Supabase (server-side, service-role access) ───────────────────────────────
+supabase==2.15.1
+
+# ── PDF extraction ────────────────────────────────────────────────────────────
+pypdf==5.1.0
+
+# ── File upload support (required for FastAPI UploadFile / multipart forms) ───
+python-multipart==0.0.20
