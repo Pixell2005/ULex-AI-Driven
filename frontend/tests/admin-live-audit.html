@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>ULex Phase 16D live audit</title>
+<body><h1>Phase 16D live access audit</h1>
+<p>Uses the existing Admin session. Results contain counts/statuses only. No credentials or signed URLs are displayed.</p>
+<button id="reads">Run read-only Admin, anonymous and Storage checks</button>
+<button id="writes" disabled>Run same-value Admin permission checks</button>
+<pre id="results" aria-live="polite"></pre>
+<script type="module" src="./admin-live-audit.ts"></script></body></html>

@@ -50,8 +50,7 @@ async function fetchTeachers(): Promise<TeacherProfile[]> {
     .order("name");
 
   if (error) {
-    console.error("Failed to fetch teachers:", error);
-    return [];
+    throw new Error("Failed to load teacher assignments. Please refresh.");
   }
   return data ?? [];
 }
@@ -84,12 +83,12 @@ function ClassDetail({ cls, teachers, onBack, onRefresh }: ClassDetailProps) {
     if (!nameForm.name.trim()) return;
     setSavingName(true);
     setNameError(null);
-    const { error } = await supabase
+    const { data: updated, error } = await supabase
       .from("classes")
       .update({ name: nameForm.name.trim(), description: nameForm.description.trim() || null })
-      .eq("id", cls.id);
+      .eq("id", cls.id).select("id").maybeSingle();
     setSavingName(false);
-    if (error) {
+    if (error || !updated) {
       console.error("Save name error:", error);
       setNameError("Failed to save. Please try again.");
       return;
@@ -99,14 +98,15 @@ function ClassDetail({ cls, teachers, onBack, onRefresh }: ClassDetailProps) {
   }
 
   async function saveTeacher() {
+    if (!teachers.some(t => t.id === selectedTeacherId) || savingTeacher) return;
     setSavingTeacher(true);
     setTeacherError(null);
-    const { error } = await supabase
+    const { data: updated, error } = await supabase
       .from("classes")
-      .update({ teacher_id: selectedTeacherId || null })
-      .eq("id", cls.id);
+      .update({ teacher_id: selectedTeacherId })
+      .eq("id", cls.id).select("id").maybeSingle();
     setSavingTeacher(false);
-    if (error) {
+    if (error || !updated) {
       console.error("Save teacher error:", error);
       setTeacherError("Failed to assign teacher. Please try again.");
       return;
@@ -278,7 +278,7 @@ function ClassDetail({ cls, teachers, onBack, onRefresh }: ClassDetailProps) {
               <button onClick={() => setTeacherModalOpen(false)} className="flex-1 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-500 text-sm hover:bg-gray-200 transition-colors">Cancel</button>
               <button
                 onClick={saveTeacher}
-                disabled={savingTeacher || teachers.length === 0}
+                disabled={savingTeacher || !selectedTeacherId || teachers.length === 0}
                 className="flex-1 flex items-center justify-center gap-1.5 bg-brand-600 text-white py-2.5 rounded-xl font-600 text-sm hover:bg-brand-700 disabled:opacity-40 transition-colors"
               >
                 {savingTeacher ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><Check size={14} /> Assign</>}
@@ -308,15 +308,15 @@ function AddClassModal({ teachers, onSaved, onClose }: AddClassModalProps) {
   const [error, setError] = useState<string | null>(null);
 
   async function handleCreate() {
-    const cap = parseInt(capacity);
-    if (!name.trim() || cap <= 0) return;
+    const cap = Number(capacity);
+    if (!name.trim() || !Number.isInteger(cap) || cap <= 0 || !teachers.some(t => t.id === teacherId) || saving) return;
     setSaving(true);
     setError(null);
 
     const { error: insertError } = await supabase.from("classes").insert({
       name: name.trim(),
       description: description.trim() || null,
-      teacher_id: teacherId || null,
+      teacher_id: teacherId,
       capacity: cap,
       status: "Active",
     });
@@ -330,7 +330,7 @@ function AddClassModal({ teachers, onSaved, onClose }: AddClassModalProps) {
     onSaved();
   }
 
-  const canSubmit = name.trim().length > 0 && parseInt(capacity) > 0 && !saving;
+  const canSubmit = name.trim().length > 0 && Number.isInteger(Number(capacity)) && Number(capacity) > 0 && !!teacherId && !saving;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -355,7 +355,7 @@ function AddClassModal({ teachers, onSaved, onClose }: AddClassModalProps) {
           <input type="number" value={capacity} onChange={(e) => setCapacity(e.target.value)} min={1} max={50} className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all" />
         </div>
         <div>
-          <label className="block text-xs font-600 text-gray-500 mb-1.5">Teacher (optional)</label>
+          <label className="block text-xs font-600 text-gray-500 mb-1.5">Teacher *</label>
           {teachers.length === 0 ? (
             <p className="text-xs text-gray-400 py-2">No teacher profiles available yet.</p>
           ) : (
@@ -364,7 +364,7 @@ function AddClassModal({ teachers, onSaved, onClose }: AddClassModalProps) {
               onChange={(e) => setTeacherId(e.target.value)}
               className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white transition-all"
             >
-              <option value="">— No teacher yet —</option>
+              <option value="">— Select a teacher —</option>
               {teachers.map((t) => (
                 <option key={t.id} value={t.id}>{t.name}</option>
               ))}
@@ -396,21 +396,21 @@ export default function Classes() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const [clsResult, teacherResult] = await Promise.all([fetchClasses(), fetchTeachers()]);
-    if (clsResult.error) {
-      setError(clsResult.error);
-    } else {
+    try {
+      const [clsResult, teacherResult] = await Promise.all([fetchClasses(), fetchTeachers()]);
+      if (clsResult.error) throw new Error(clsResult.error);
       setClasses(clsResult.data);
-    }
-    setTeachers(teacherResult);
-    setLoading(false);
+      setTeachers(teacherResult);
+    } catch {
+      setError("Could not load classes and teacher assignments. Please refresh.");
+    } finally { setLoading(false); }
   }, []);
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
   const selected = classes.find((c) => c.id === selectedId);
 
-  if (selected) {
+  if (selected && !loading && !error) {
     return (
       <div className="p-6 lg:p-8 max-w-3xl mx-auto">
         <ClassDetail

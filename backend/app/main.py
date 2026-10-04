@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
-from app.routes import health, ai, materials, evaluate, transcribe, tts, auth, storage
+from app.routes import health, ai, materials, evaluate, transcribe, tts, auth, storage, admin
 
 app = FastAPI(
     title="ULex Backend",
@@ -33,3 +33,4 @@ app.include_router(transcribe.router)
 app.include_router(tts.router)
 app.include_router(auth.router)
 app.include_router(storage.router)
+app.include_router(admin.router)

@@ -65,7 +65,7 @@ function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
 
       const data = await res.json();
 
-      if (!res.ok) {
+      if (!res.ok || data.success !== true) {
         throw new Error(data.error ?? "Failed to create teacher account.");
       }
 

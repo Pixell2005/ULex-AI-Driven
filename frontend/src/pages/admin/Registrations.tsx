@@ -90,8 +90,8 @@ export default function Registrations() {
       ) : registrations.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-16 text-center">
           <UserPlus size={40} className="text-gray-200 mx-auto mb-3" />
-          <p className="font-600 text-gray-500">No pending registrations</p>
-          <p className="text-sm text-gray-400 mt-1">All registrations have been reviewed.</p>
+          <p className="font-600 text-gray-500">No registrations</p>
+          <p className="text-sm text-gray-400 mt-1">New registrations will appear here.</p>
         </div>
       ) : (
         <>

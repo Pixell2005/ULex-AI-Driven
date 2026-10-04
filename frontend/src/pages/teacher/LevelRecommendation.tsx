@@ -97,8 +97,8 @@ export default function LevelRecommendation() {
       // 3. Fetch CEFR levels from the DB
       const { data: levelsData } = await supabase
         .from("cefr_levels")
-        .select("code, name, description")
-        .order("sort_order");
+        .select("code, name:label, description")
+        .order("code");
 
       setCefrLevels((levelsData ?? []) as CefrLevel[]);
 

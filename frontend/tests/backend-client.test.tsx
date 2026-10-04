@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("../src/lib/supabase", () => ({ supabase: { auth } }));
-import { authenticatedFetch, generateExercise, evaluateExercise, generateTTS, transcribeAudio } from "../src/lib/backend";
+import { authenticatedFetch, generateExercise, evaluateExercise, generateTTS, transcribeAudio, reviewLevelRecommendation, getPaymentProofUrl, getMaterialDownloadUrl } from "../src/lib/backend";
 
 const fetchMock = vi.fn();
 beforeEach(() => {
@@ -49,4 +49,22 @@ it("transcription preserves browser multipart boundaries", async () => {
   expect(init.headers.get("Authorization")).toBe("Bearer test-only-token");
   expect(init.headers.has("Content-Type")).toBe(false);
   expect(init.body).toBeInstanceOf(FormData);
+});
+
+it("Admin review sends only decision and verified JWT to trusted backend", async () => {
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true, id: "rec", status: "Approved", cefr_level: "A2" }) });
+  await reviewLevelRecommendation("rec", "approve");
+  const [url, init] = fetchMock.mock.calls[0];
+  expect(url).toMatch(/\/api\/admin\/recommendations\/rec\/review$/);
+  expect(JSON.parse(init.body)).toEqual({ decision: "approve" });
+  expect(init.headers.get("Authorization")).toBe("Bearer test-only-token");
+});
+it("Admin review refuses unconfirmed partial-success response", async () => {
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ id: "rec", status: "Approved", success: false }) });
+  await expect(reviewLevelRecommendation("rec", "approve")).rejects.toThrow("could not be confirmed");
+});
+it.each([["proof", getPaymentProofUrl], ["material", getMaterialDownloadUrl]] as const)("private %s signing uses authenticated backend", async (_kind, call) => {
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ url: "test-signed-url", expires_in: 300 }) });
+  expect(await call("id")).toBe("test-signed-url");
+  expect(fetchMock.mock.calls[0][1].headers.get("Authorization")).toBe("Bearer test-only-token");
 });

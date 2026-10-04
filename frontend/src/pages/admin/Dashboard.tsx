@@ -1,11 +1,13 @@
 import { useNavigate } from "react-router";
 import { UserPlus, GraduationCap, BookUser, School, ChevronRight, Star, Clock } from "lucide-react";
-import { registrations, recommendations, adminStudents, adminTeachers } from "../../data/mock";
+import { loadAdminDashboard, useAdminData, formatAdminDate } from "../../lib/admin-data";
+import DataState from "../../components/admin/DataState";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const pendingRegs = registrations.filter((r) => r.status === "Pending").length;
-  const pendingRecs = recommendations.filter((r) => r.status === "Pending").length;
+  const { data, loading, error, reload } = useAdminData(loadAdminDashboard);
+  if (loading || error || !data) return <DataState loading={loading} error={error} retry={reload} />;
+  const { registrations, recommendations, pendingRegs } = data;
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -21,9 +23,9 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Pending Registrations", val: pendingRegs, icon: UserPlus, color: "bg-warning-bg text-warning", path: "/admin/registrations" },
-          { label: "Students", val: adminStudents.length, icon: GraduationCap, color: "bg-brand-50 text-brand-600", path: "/admin/students" },
-          { label: "Teachers", val: adminTeachers.length, icon: BookUser, color: "bg-read-bg text-read", path: "/admin/teachers" },
-          { label: "Active Classes", val: 1, icon: School, color: "bg-speak-bg text-speak", path: "/admin/classes" },
+          { label: "Students", val: data.students, icon: GraduationCap, color: "bg-brand-50 text-brand-600", path: "/admin/students" },
+          { label: "Teachers", val: data.teachers, icon: BookUser, color: "bg-read-bg text-read", path: "/admin/teachers" },
+          { label: "Active Classes", val: data.activeClasses, icon: School, color: "bg-speak-bg text-speak", path: "/admin/classes" },
         ].map(({ label, val, icon: Icon, color, path }) => (
           <button
             key={label}
@@ -50,6 +52,7 @@ export default function AdminDashboard() {
             </button>
           </div>
           <div className="space-y-3">
+            {registrations.length === 0 && <p className="text-sm text-gray-400 py-8 text-center">No registrations yet</p>}
             {registrations.slice(0, 3).map((r) => (
               <button
                 key={r.id}
@@ -61,10 +64,10 @@ export default function AdminDashboard() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-600 text-gray-900 truncate">{r.name}</p>
-                  <p className="text-xs text-gray-400">{r.date}</p>
+                  <p className="text-xs text-gray-400">{formatAdminDate(r.created_at)}</p>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <span className="text-xs font-600 bg-warning-bg text-warning px-2 py-0.5 rounded-full">Pending</span>
+                  <span className="text-xs font-600 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{r.status}</span>
                   <ChevronRight size={12} className="text-gray-300 group-hover:text-gray-500" />
                 </div>
               </button>
@@ -75,7 +78,7 @@ export default function AdminDashboard() {
         {/* Recommendations */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-700 text-gray-900">Level Recommendations</h2>
+            <h2 className="font-700 text-gray-900">Level Recommendations ({recommendations.length})</h2>
             <button onClick={() => navigate("/admin/recommendations")} className="text-xs text-brand-600 font-500 hover:text-brand-700 flex items-center gap-1">
               All <ChevronRight size={12} />
             </button>
@@ -116,10 +119,10 @@ export default function AdminDashboard() {
         <h2 className="font-700 text-gray-900 mb-4">System Overview</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
           {[
-            { label: "Total practice sessions", val: "83" },
-            { label: "Active this week", val: "12" },
-            { label: "Avg score", val: "75%" },
-            { label: "Materials", val: "16" },
+            { label: "Completed practice sessions", val: data.completed },
+            { label: "Active this week", val: data.activeThisWeek },
+            { label: "Avg score", val: data.average === null ? "—" : `${data.average}%` },
+            { label: "Materials", val: data.materials },
           ].map(({ label, val }) => (
             <div key={label} className="bg-gray-50 rounded-xl p-4">
               <p className="text-xl font-800 text-gray-900">{val}</p>

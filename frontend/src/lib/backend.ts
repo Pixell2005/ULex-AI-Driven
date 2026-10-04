@@ -247,3 +247,12 @@ export async function getPaymentProofUrl(registrationId: string): Promise<string
   const data = await _handleJson<SignedUrlResponse>(res);
   return data.url;
 }
+
+export async function reviewLevelRecommendation(id: string, decision: "approve" | "reject") {
+  const res = await authenticatedFetch(`/api/admin/recommendations/${id}/review`, _jsonInit({ decision }));
+  const data = await _handleJson<{ success: boolean; id: string; status: string; cefr_level: string | null }>(res);
+  if (data.success !== true || data.id !== id || data.status !== (decision === "approve" ? "Approved" : "Rejected")) {
+    throw new Error("Review could not be confirmed. Reload the recommendation before retrying.");
+  }
+  return data;
+}

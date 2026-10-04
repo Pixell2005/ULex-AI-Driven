@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { ChevronRight, Star } from "lucide-react";
-import { recommendations } from "../../data/mock";
+import { loadAdminRecommendations, useAdminData } from "../../lib/admin-data";
+import DataState from "../../components/admin/DataState";
 
 const statusBadge: Record<string, string> = {
   Pending: "bg-warning-bg text-warning",
@@ -10,6 +12,10 @@ const statusBadge: Record<string, string> = {
 
 export default function AdminRecommendations() {
   const navigate = useNavigate();
+  const [status, setStatus] = useState("Pending");
+  const { data, loading, error, reload } = useAdminData(loadAdminRecommendations);
+  if (loading || error || !data) return <DataState loading={loading} error={error} retry={reload} />;
+  const recommendations = data.filter(row => row.status === status);
 
   return (
     <div className="p-6 lg:p-8 max-w-4xl mx-auto">
@@ -18,11 +24,12 @@ export default function AdminRecommendations() {
         <p className="text-gray-500 mt-1">Review teacher recommendations for student level changes.</p>
       </div>
 
+      <div className="flex gap-2 mb-5">{["Pending", "Approved", "Rejected"].map(value => <button key={value} onClick={() => setStatus(value)} className={`text-sm px-3 py-1.5 rounded-lg ${value === status ? "bg-brand-50 text-brand-700" : "text-gray-500"}`}>{value}</button>)}</div>
       {recommendations.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-16 text-center">
           <Star size={40} className="text-gray-200 mx-auto mb-3" />
-          <p className="font-600 text-gray-500">No pending recommendations</p>
-          <p className="text-sm text-gray-400 mt-1">All recommendations have been reviewed.</p>
+          <p className="font-600 text-gray-500">No {status.toLowerCase()} recommendations</p>
+          <p className="text-sm text-gray-400 mt-1">No recommendations in this status.</p>
         </div>
       ) : (
         <>

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { ChevronRight, Search } from "lucide-react";
-import { adminStudents } from "../../data/mock";
+import { loadAdminStudents, useAdminData } from "../../lib/admin-data";
+import DataState from "../../components/admin/DataState";
 
 const levelBadge = (level: string) => {
   if (level.startsWith("A")) return "bg-warning-bg text-warning";
@@ -12,6 +13,8 @@ const levelBadge = (level: string) => {
 export default function AdminStudents() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const { data: adminStudents, loading, error, reload } = useAdminData(loadAdminStudents);
+  if (loading || error || !adminStudents) return <DataState loading={loading} error={error} retry={reload} />;
   const filtered = adminStudents.filter((s) => s.name.toLowerCase().includes(search.toLowerCase()));
 
   return (
@@ -26,6 +29,7 @@ export default function AdminStudents() {
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search students..." className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all" />
       </div>
 
+      {filtered.length === 0 && <p className="text-sm text-gray-400 p-8 text-center">No students found.</p>}
       <div className="hidden md:block bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
         <table className="w-full text-sm">
           <thead>
@@ -56,7 +60,7 @@ export default function AdminStudents() {
                 </td>
                 <td className="px-5 py-4 text-gray-600">{s.class}</td>
                 <td className="px-5 py-4">
-                  <span className="text-xs font-600 px-2.5 py-0.5 rounded-full bg-success-bg text-success">{s.status}</span>
+                  <span className={`text-xs font-600 px-2.5 py-0.5 rounded-full ${s.status === "Active" ? "bg-success-bg text-success" : "bg-warning-bg text-warning"}`}>{s.status}</span>
                 </td>
                 <td className="px-3 py-4">
                   <ChevronRight size={16} className="text-gray-300 group-hover:text-gray-500 transition-colors" />

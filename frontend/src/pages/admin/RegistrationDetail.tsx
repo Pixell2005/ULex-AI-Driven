@@ -81,6 +81,8 @@ export default function RegistrationDetail() {
   // Load the registration
   useEffect(() => {
     if (!id) return;
+    let cancelled = false;
+    setRegistration(null); setDone(null); setAction(null); setProofSignedUrl(null); setLightboxOpen(false);
     async function fetchRegistration() {
       setLoadingReg(true);
       setRegError(null);
@@ -92,6 +94,7 @@ export default function RegistrationDetail() {
         .eq("id", id)
         .single();
 
+      if (cancelled) return;
       if (error) {
         console.error("Failed to fetch registration:", error);
         setRegError("Registration not found or could not be loaded.");
@@ -101,10 +104,12 @@ export default function RegistrationDetail() {
       setLoadingReg(false);
     }
     fetchRegistration();
+    return () => { cancelled = true; };
   }, [id]);
 
   // Load signed URL for payment proof when registration loads
   useEffect(() => {
+    setProofSignedUrl(null);
     if (!registration?.payment_proof_url || !registration?.id) return;
     let cancelled = false;
     setProofLoading(true);
@@ -130,6 +135,7 @@ export default function RegistrationDetail() {
       if (error) {
         console.error("Failed to fetch classes:", error);
         setClasses([]);
+        setActionError("Could not load active classes. Reopen approval to retry.");
       } else {
         const rows: ClassRow[] = (data ?? []).map((cls) => ({
           id: cls.id,
@@ -148,7 +154,7 @@ export default function RegistrationDetail() {
   }, [action]);
 
   // Approve handler — calls the approve-registration Edge Function which
-  // atomically creates Auth user + profile + class_students + updates registration.
+  // creates Auth user + profile + enrollment with compensation on failures.
   async function handleApprove() {
     if (!registration || !selectedClass || submitting) return;
     setSubmitting(true);
@@ -188,8 +194,8 @@ export default function RegistrationDetail() {
 
       responseData = await res.json();
 
-      if (!res.ok && !responseData.warning) {
-        throw new Error(responseData.error ?? "Approval failed");
+      if (!res.ok || responseData.success !== true || responseData.warning) {
+        throw new Error(responseData.warning ?? responseData.error ?? "Approval could not be confirmed. Reload before retrying.");
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Could not approve registration. Please try again.";
@@ -211,17 +217,17 @@ export default function RegistrationDetail() {
     setSubmitting(true);
     setActionError(null);
 
-    const { error } = await supabase
+    const { data: rejected, error } = await supabase
       .from("registrations")
       .update({
         status: "Rejected",
         reject_reason: rejectReason.trim() || null,
       })
-      .eq("id", registration.id);
+      .eq("id", registration.id).eq("status", "Pending").select("id").maybeSingle();
 
     setSubmitting(false);
 
-    if (error) {
+    if (error || !rejected) {
       console.error("Reject failed:", error);
       setActionError("Could not reject registration. Please try again.");
       return;

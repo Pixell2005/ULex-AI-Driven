@@ -70,7 +70,7 @@ def supabase_get_one(table: str, filters: dict[str, str], columns: str = "*") ->
 
 def supabase_update_one(
     table: str,
-    filters: dict[str, str],
+    filters: dict[str, str | None],
     data: dict,
 ) -> dict | None:
     """
@@ -82,9 +82,11 @@ def supabase_update_one(
     """
     _validate_config()
 
+    if not filters:
+        raise ValueError("supabase_update_one requires at least one filter.")
     params: dict[str, str] = {}
     for col, val in filters.items():
-        params[col] = f"eq.{val}"
+        params[col] = "is.null" if val is None else f"eq.{val}"
 
     patch_headers = {
         **_headers(),

@@ -1,4 +1,5 @@
-import { cefrLevels, adminStudents } from "../../data/mock";
+import { loadAdminLevels, useAdminData } from "../../lib/admin-data";
+import DataState from "../../components/admin/DataState";
 
 const tierColors: Record<string, { bg: string; text: string; border: string; tag: string }> = {
   A: { bg: "bg-warning-bg", text: "text-warning", border: "border-warning/20", tag: "bg-amber-100 text-amber-700" },
@@ -13,6 +14,9 @@ const tierLabels: Record<string, string> = {
 };
 
 export default function Levels() {
+  const { data, loading, error, reload } = useAdminData(loadAdminLevels);
+  if (loading || error || !data) return <DataState loading={loading} error={error} retry={reload} />;
+  const { levels: cefrLevels, students: adminStudents } = data;
   const tiers = ["A", "B", "C"] as const;
 
   return (
@@ -41,24 +45,24 @@ export default function Levels() {
 
             <div className="space-y-3">
               {tierLevels.map((l) => {
-                const count = adminStudents.filter((s) => s.level === l.id).length;
+                const count = adminStudents.filter((s) => s.cefr_level === l.code).length;
                 return (
-                  <div key={l.id} className={`bg-white rounded-2xl border shadow-sm p-5 ${colors.border}`}>
+                  <div key={l.code} className={`bg-white rounded-2xl border shadow-sm p-5 ${colors.border}`}>
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-3">
                         <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-800 text-lg ${colors.bg} ${colors.text}`}>
-                          {l.name}
+                          {l.code}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <h2 className="font-800 text-gray-900">{l.name}</h2>
+                            <h2 className="font-800 text-gray-900">{l.code}</h2>
                             <span className={`text-xs font-600 px-2.5 py-0.5 rounded-full ${colors.tag}`}>{l.label}</span>
                           </div>
                           <p className="text-xs text-gray-400 mt-0.5">{count} {count === 1 ? "student" : "students"} at this level</p>
                         </div>
                       </div>
                     </div>
-                    <p className="text-sm text-gray-600 leading-relaxed">{l.description}</p>
+                    <p className="text-sm text-gray-600 leading-relaxed">{l.description ?? "—"}</p>
                   </div>
                 );
               })}
@@ -72,6 +76,8 @@ export default function Levels() {
           <span className="font-700">Note:</span> Student levels follow the CEFR standard and are updated by the admin based on teacher recommendations. The assigned level directly affects the difficulty of AI-generated exercises.
         </p>
       </div>
+
+      {cefrLevels.length === 0 && <p className="text-sm text-gray-400">No CEFR levels available.</p>}
     </div>
   );
 }
