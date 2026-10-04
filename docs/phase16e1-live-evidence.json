@@ -1,0 +1,93 @@
+{
+  "scope": "Existing Admin, Teacher and Student sessions; sanitized counts/statuses only",
+  "admin": {"pass": 32, "fail": 0, "skipped": 0},
+  "teacher": {"pass": 36, "fail": 0, "skipped": 4},
+  "student": {"pass": 38, "fail": 2, "skipped": 1},
+  "liveProbeTotals": {"pass": 106, "fail": 2, "skipped": 5},
+  "probeCorrections": [
+    "Teacher unrelated-session selection excludes the actor's own historical sessions, which existing RLS intentionally permits.",
+    "No-op updates use an existing ID and identical stored value with return=representation. Both Student and Teacher received HTTP 200 and zero matched rows for classes and privileged profile role updates.",
+    "Preliminary Teacher false failures are excluded from final totals. A zero-match HTTP 204 alone was not proof of permission to update a profile."
+  ],
+  "anonymousTables": {"profiles": 0, "classes": 0, "class_students": 0, "materials": 0, "practice_sessions": 0, "exercise_questions": 0, "level_recommendations": 0, "registrations": 0},
+  "answerKeyBrowserRows": {"anonymous": 0, "admin": 0, "teacher": 0, "student": 0},
+  "trustedAnswerKeyRead": {"status": 200, "rows": 24, "objectiveKeysPresent": 7},
+  "privateBuckets": {"materials": true, "payment-proofs": true},
+  "crossClassMaterialExposure": {
+    "actor": "student",
+    "targetClassEnrolled": false,
+    "backendSigningStatus": 403,
+    "directStorageHeadStatus": 200,
+    "directStorageGetStatus": 200,
+    "contentType": "application/pdf",
+    "downloadedBytes": 96427,
+    "publicObjectHeadStatus": 400,
+    "fileContentPersistedInReport": false
+  },
+  "storage": {
+    "adminAuthorizedMaterialsSigningStatus": 200,
+    "adminAuthorizedMaterialsObjectStatus": 200,
+    "teacherAuthorizedMaterialsSigningStatus": 200,
+    "teacherAuthorizedMaterialsObjectStatus": 200,
+    "adminProofSigningStatus": 200,
+    "adminSignedProofObjectStatus": 200,
+    "teacherProofSigningStatus": 403,
+    "studentProofSigningStatus": 403,
+    "teacherDirectProofStatus": 400,
+    "studentDirectProofStatus": 400,
+    "publicProofStatus": 400,
+    "studentAuthorizedPrivateExtractionStatus": 200,
+    "studentAuthorizedExtractedCharacters": 50026,
+    "teacherDirectMaterialListObjects": 7,
+    "studentDirectMaterialListObjects": 7
+  },
+  "scopeCounts": {
+    "admin": {"profiles": 7, "classes": 2, "enrollments": 1, "materials": 3, "sessions": 18, "registrations": 4},
+    "teacher": {"classes": 2, "enrollments": 1, "materials": 3, "sessionsIncludingOwnHistoricalSessions": 18},
+    "student": {"classes": 1, "enrollments": 1, "materials": 2, "ownSessionsBeforeReadingAttempt": 12, "ownSessionsAfterReadingAttempt": 14, "completedSessions": 8, "roundedAverage": 36}
+  },
+  "persistedSessionSnapshotBeforeReading": {"sessions": 18, "completed": 13, "unscored": 5, "questionRows": 24, "questionsWithoutSession": 0, "questionsLinkedToMissingSession": 0, "sessionsWithMultipleQuestions": 2, "sessionsWithoutQuestion": 2},
+  "persistedSessionSnapshotAfterReading": {"sessions": 20, "completed": 13, "unscored": 7, "questionRows": 26, "objectiveKeysPresent": 9},
+  "liveReadingAttempt": {"startPracticeClicks": 1, "newUnscoredReadingSessions": 2, "questionsPerNewSession": [1, 1], "completedEvaluation": false, "UIResponseCaptured": false, "cleanupDeletionAttempted": false},
+  "supplementalAnonymousGetProbes": {
+    "totals": {"pass": 3, "fail": 2, "skipped": 0},
+    "materialTargets": [
+      {"targetIndex": 1, "headStatus": 400, "getStatus": 200, "bytes": 1215697, "contentType": "application/pdf", "cdnCacheStatus": "HIT", "cacheControl": "public, max-age=3600"},
+      {"targetIndex": 2, "headStatus": 400, "getStatus": 400, "bytes": 98, "cdnCacheStatus": "BYPASS"},
+      {"targetIndex": 3, "headStatus": 400, "getStatus": 200, "bytes": 96427, "contentType": "application/pdf", "cdnCacheStatus": "HIT", "cacheControl": "public, max-age=3600"}
+    ],
+    "proofTargets": [
+      {"targetIndex": 2, "headStatus": 400, "getStatus": 400, "bytes": 98, "cdnCacheStatus": "BYPASS"},
+      {"targetIndex": 3, "headStatus": 400, "getStatus": 400, "bytes": 98, "cdnCacheStatus": "BYPASS"}
+    ],
+    "interpretation": "HEAD denial alone is not proof of public GET denial. Two legacy material URLs expose cached PDFs anonymously. Proof checks cover two supported populated locators only."
+  },
+  "routeObservations": {
+    "adminToStudentRedirected": true,
+    "adminToTeacherRedirected": true,
+    "teacherToAdminRedirected": true,
+    "teacherToStudentRedirected": true,
+    "studentToAdminRedirected": true,
+    "studentToTeacherRedirected": true,
+    "adminNestedRefresh": "levels",
+    "teacherNestedRefresh": "students",
+    "studentNestedRefresh": "progress"
+  },
+  "liveSkipsCountedInProbeTotals": [
+    "Teacher unrelated class: test Teacher teaches both existing classes",
+    "Teacher second distinct Student: only one Student profile",
+    "Teacher unrelated session: no known session outside own identity or taught Students",
+    "Teacher unrelated material: all existing class materials authorized",
+    "Student second distinct Student: only one Student profile"
+  ],
+  "workflowSkipsOutsideProbeTotals": [
+    "Completed live Reading answer/evaluation/Result E2E; generation was executed and produced two abandoned sessions",
+    "Live Writing AI/evaluation E2E",
+    "Live Listening TTS/playback/evaluation E2E",
+    "Live Speaking microphone/Whisper/evaluation E2E",
+    "Teacher upload/delete persistence",
+    "Live recommendation creation/approval/rejection: no existing recommendations; no test CEFR mutation",
+    "Registration upload/invitation/approval/rejection E2E: no fresh accounts or persistent test registrations",
+    "Teacher invitation/login E2E: no fresh invitation"
+  ]
+}
