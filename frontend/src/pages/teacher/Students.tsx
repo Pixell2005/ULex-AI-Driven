@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import { ChevronRight, Search, School, ChevronDown, Check } from "lucide-react";
+import { ChevronRight, Search, School, ChevronDown, Check, Loader2 } from "lucide-react";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
@@ -13,20 +13,19 @@ interface DbClass {
 }
 
 interface DbStudent {
-  id: string;           // profiles.id (real UUID)
+  id: string;
   name: string;
   email: string;
   classId: string;
   className: string;
-  level: string | null; // profiles.cefr_level
-  status: string;       // profiles.status
-  // avgScore and practices require practice_sessions — not available yet
+  level: string | null;
+  status: string;
+  avgScore: number;
+  sessionCount: number;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-// avgScore and practices are not in the schema yet (practice_sessions has no data).
-// The columns are kept in the UI to preserve the existing table shape, shown as "—".
 const scoreColor = (s: number) =>
   s >= 80 ? "text-success" : s >= 65 ? "text-write" : "text-danger";
 
@@ -34,6 +33,8 @@ const statusBadge: Record<string, string> = {
   Active: "bg-success-bg text-success",
   "Needs Attention": "bg-danger-bg text-danger",
 };
+
+const avg = (arr: number[]) => arr.length === 0 ? 0 : Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
@@ -93,7 +94,7 @@ export default function TeacherStudents() {
     // 2. Fetch students enrolled in those classes through class_students → profiles
     const { data: csRows, error: csError } = await supabase
       .from("class_students")
-      .select("class_id, student:profiles!student_id(id, name, email, cefr_level, status)")
+      .select("class_id, student_id, student:profiles!student_id(id, name, email, cefr_level, status)")
       .in("class_id", classIds);
 
     if (csError) {
@@ -106,11 +107,31 @@ export default function TeacherStudents() {
     const classNameById: Record<string, string> = {};
     dbClasses.forEach((c) => { classNameById[c.id] = c.name; });
 
-    const dbStudents: DbStudent[] = (csRows ?? []).map((row) => {
-      const p = row.student as {
-        id: string; name: string; email: string;
-        cefr_level: string | null; status: string;
-      };
+    // Properly type the join result
+    type CsRow = { class_id: string; student_id: string; student: { id: string; name: string; email: string; cefr_level: string | null; status: string } };
+    const enrollments = (csRows ?? []) as unknown as CsRow[];
+
+    // 3. Fetch practice_sessions for all enrolled student IDs
+    const allStudentIds = [...new Set(enrollments.map((e) => e.student_id))];
+    let sessionsByStudent: Record<string, { score: number }[]> = {};
+
+    if (allStudentIds.length > 0) {
+      const { data: sessData } = await supabase
+        .from("practice_sessions")
+        .select("student_id, score")
+        .in("student_id", allStudentIds)
+        .not("score", "is", null);
+
+      for (const s of (sessData ?? []) as { student_id: string; score: number }[]) {
+        if (!sessionsByStudent[s.student_id]) sessionsByStudent[s.student_id] = [];
+        sessionsByStudent[s.student_id].push({ score: s.score });
+      }
+    }
+
+    // 4. Build student rows with real stats
+    const dbStudents: DbStudent[] = enrollments.map((row) => {
+      const p = row.student;
+      const sessions = sessionsByStudent[row.student_id] ?? [];
       return {
         id: p.id,
         name: p.name,
@@ -119,6 +140,8 @@ export default function TeacherStudents() {
         className: classNameById[row.class_id] ?? "",
         level: p.cefr_level,
         status: p.status,
+        avgScore: avg(sessions.map((s) => s.score)),
+        sessionCount: sessions.length,
       };
     });
 
@@ -232,7 +255,7 @@ export default function TeacherStudents() {
       {/* Loading skeleton */}
       {loading && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
-          <div className="w-7 h-7 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <Loader2 size={24} className="animate-spin text-brand-500 mx-auto mb-3" />
           <p className="text-sm text-gray-400">Loading students…</p>
         </div>
       )}
@@ -255,7 +278,7 @@ export default function TeacherStudents() {
             <tbody className="divide-y divide-gray-100">
               {filtered.map((s) => (
                 <tr
-                  key={s.id}
+                  key={`${s.id}-${s.classId}`}
                   onClick={() => navigate(`/teacher/students/${s.id}`)}
                   className="hover:bg-gray-50 cursor-pointer transition-colors group"
                 >
@@ -276,10 +299,12 @@ export default function TeacherStudents() {
                     </span>
                   </td>
                   <td className="px-5 py-4 text-gray-600">{s.level ?? "—"}</td>
-                  {/* avgScore — no practice_sessions data yet */}
-                  <td className="px-5 py-4 text-right font-700 text-gray-400">—</td>
-                  {/* practices — no practice_sessions data yet */}
-                  <td className="px-5 py-4 text-right text-gray-400">—</td>
+                  <td className={`px-5 py-4 text-right font-700 ${s.avgScore > 0 ? scoreColor(s.avgScore) : "text-gray-400"}`}>
+                    {s.avgScore > 0 ? `${s.avgScore}%` : "—"}
+                  </td>
+                  <td className="px-5 py-4 text-right text-gray-600">
+                    {s.sessionCount > 0 ? s.sessionCount : "—"}
+                  </td>
                   <td className="px-5 py-4">
                     <span
                       className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-600 ${
@@ -309,7 +334,7 @@ export default function TeacherStudents() {
         <div className="md:hidden space-y-3">
           {filtered.map((s) => (
             <button
-              key={s.id}
+              key={`${s.id}-${s.classId}`}
               onClick={() => navigate(`/teacher/students/${s.id}`)}
               className="w-full bg-white rounded-2xl border border-gray-100 shadow-sm p-4 text-left flex items-center gap-3"
             >
@@ -319,16 +344,18 @@ export default function TeacherStudents() {
               <div className="flex-1 min-w-0">
                 <p className="font-600 text-gray-900">{s.name}</p>
                 <div className="flex items-center gap-2 mt-0.5">
-                  {/* level from profiles.cefr_level; sessions/score not available yet */}
-                  <span className="text-xs text-gray-400">{s.level ?? "—"} · — sessions</span>
+                  <span className="text-xs text-gray-400">
+                    {s.level ?? "—"} · {s.sessionCount > 0 ? `${s.sessionCount} sessions` : "No sessions"}
+                  </span>
                   <span className="text-xs bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded font-500">
                     {s.className}
                   </span>
                 </div>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
-                {/* avgScore not available yet */}
-                <span className="font-700 text-sm text-gray-400">—</span>
+                <span className={`font-700 text-sm ${s.avgScore > 0 ? scoreColor(s.avgScore) : "text-gray-400"}`}>
+                  {s.avgScore > 0 ? `${s.avgScore}%` : "—"}
+                </span>
                 <ChevronRight size={14} className="text-gray-300" />
               </div>
             </button>
