@@ -9,6 +9,7 @@ The service-role key is loaded from settings and MUST stay on the server.
 """
 
 import httpx
+from urllib.parse import urlsplit, unquote, quote
 
 from app.core.config import settings
 
@@ -173,17 +174,22 @@ def extract_storage_path(full_url: str, bucket: str) -> str:
       "abc.pdf"
         → "abc.pdf"
     """
-    marker = f"/storage/v1/object/public/{bucket}/"
-    if marker in full_url:
-        return full_url.split(marker, 1)[1]
-
-    # Also handle authenticated URL pattern
-    marker_auth = f"/storage/v1/object/{bucket}/"
-    if marker_auth in full_url:
-        return full_url.split(marker_auth, 1)[1]
-
-    # Already a plain path
-    return full_url
+    parsed = urlsplit(full_url)
+    path = full_url
+    if parsed.scheme or parsed.netloc:
+        origin = urlsplit(settings.SUPABASE_URL)
+        if (parsed.scheme, parsed.netloc) != (origin.scheme, origin.netloc) or parsed.query or parsed.fragment:
+            raise ValueError("Invalid Storage locator.")
+        prefixes = [f"/storage/v1/object/{mode}{bucket}/" for mode in ("public/", "authenticated/", "")]
+        prefix = next((p for p in prefixes if parsed.path.startswith(p)), None)
+        if prefix is None:
+            raise ValueError("Invalid Storage bucket or locator.")
+        path = unquote(parsed.path[len(prefix):])
+    if (not path or any(c in path for c in "\\?#%") or
+            any(ord(c) < 32 or ord(c) == 127 for c in path) or
+            any(part in ("", ".", "..") for part in path.split("/"))):
+        raise ValueError("Invalid Storage object path.")
+    return path
 
 
 def supabase_create_signed_url(
@@ -206,7 +212,7 @@ def supabase_create_signed_url(
     _validate_config()
 
     url = (
-        f"{settings.SUPABASE_URL}/storage/v1/object/sign/{bucket}/{object_path}"
+        f"{settings.SUPABASE_URL}/storage/v1/object/sign/{bucket}/{quote(object_path, safe='/')}"
     )
     headers = {
         "apikey":        settings.SUPABASE_SERVICE_ROLE_KEY,
@@ -240,7 +246,7 @@ def supabase_download_object(bucket: str, object_path: str) -> bytes:
     """
     _validate_config()
 
-    url = f"{settings.SUPABASE_URL}/storage/v1/object/{bucket}/{object_path}"
+    url = f"{settings.SUPABASE_URL}/storage/v1/object/{bucket}/{quote(object_path, safe='/')}"
     headers = {
         "apikey":        settings.SUPABASE_SERVICE_ROLE_KEY,
         "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
@@ -256,3 +262,22 @@ def supabase_download_object(bucket: str, object_path: str) -> bytes:
         f"Supabase Storage download error {response.status_code}: "
         f"{response.text}"
     )
+
+
+def supabase_upload_object(bucket: str, object_path: str, content: bytes) -> None:
+    _validate_config()
+    url = f"{settings.SUPABASE_URL}/storage/v1/object/{bucket}/{quote(object_path, safe='/')}"
+    with httpx.Client(timeout=httpx.Timeout(60.0)) as client:
+        response = client.post(url, headers={**_headers(), "Content-Type": "application/pdf",
+                                             "x-upsert": "false", "cache-control": "0"}, content=content)
+    if response.status_code not in (200, 201):
+        raise RuntimeError(f"Storage upload failed ({response.status_code}).")
+
+
+def supabase_delete_object(bucket: str, object_path: str) -> None:
+    _validate_config()
+    with httpx.Client(timeout=_TIMEOUT) as client:
+        response = client.request("DELETE", f"{settings.SUPABASE_URL}/storage/v1/object/{bucket}",
+                                 headers=_headers(), json={"prefixes": [object_path]})
+    if response.status_code not in (200, 204):
+        raise RuntimeError(f"Storage removal failed ({response.status_code}).")

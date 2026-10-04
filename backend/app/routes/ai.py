@@ -13,8 +13,9 @@ from pydantic import BaseModel, Field
 
 from app.core.config import settings
 from app.services.openai_service import generate_test_question, generate_exercise
-from app.services.supabase_service import supabase_get_one, supabase_insert, supabase_delete
-from app.services.pdf_service import download_and_extract
+from app.services.supabase_service import supabase_get_one, supabase_insert, supabase_delete, extract_storage_path
+from app.services.pdf_service import extract_from_private_storage
+from app.routes.admin import require_admin
 from app.core.auth import get_current_user, AuthenticatedUser
 from app.core.authorization import require_material_access
 
@@ -36,8 +37,20 @@ class AITestResponse(BaseModel):
     question: str
 
 
+def require_development() -> None:
+    if settings.APP_ENV.strip().lower() != "development":
+        raise HTTPException(404, "Not found.")
+
+
+def require_dev_admin(
+    _development: None = Depends(require_development),
+    user: AuthenticatedUser = Depends(require_admin),
+) -> AuthenticatedUser:
+    return user
+
+
 @router.post("/test", response_model=AITestResponse)
-async def ai_test(body: AITestRequest) -> AITestResponse:
+async def ai_test(body: AITestRequest, _user: AuthenticatedUser = Depends(require_dev_admin)) -> AITestResponse:
     """
     OpenAI connectivity test (developer use only).
     The API key is never returned in any response.
@@ -129,7 +142,8 @@ async def generate_exercise_endpoint(
 
     # ── Step 3: Download + extract PDF text ───────────────────────────────────
     try:
-        pdf_result = download_and_extract(row["file_url"])
+        object_path = extract_storage_path(row["file_url"], "materials")
+        pdf_result = extract_from_private_storage("materials", object_path)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=f"PDF parse error: {exc}")
     except RuntimeError as exc:

@@ -52,7 +52,7 @@ class SecurityTests(unittest.TestCase):
 
     def test_unenrolled_student_blocked_before_pdf_or_ai(self):
         self.sign_in()
-        with patch("app.routes.ai.supabase_get_one", return_value={"id": MATERIAL, "class_id": OTHER}), patch("app.core.authorization.supabase_get_one", side_effect=[ACTIVE, None]), patch("app.routes.ai.download_and_extract") as pdf, patch("app.routes.ai.generate_exercise", new_callable=AsyncMock) as ai:
+        with patch("app.routes.ai.supabase_get_one", return_value={"id": MATERIAL, "class_id": OTHER}), patch("app.core.authorization.supabase_get_one", side_effect=[ACTIVE, None]), patch("app.routes.ai.extract_from_private_storage") as pdf, patch("app.routes.ai.generate_exercise", new_callable=AsyncMock) as ai:
             response = self.client.post("/api/ai/exercise", json={"material_id": MATERIAL, "level": "B1", "skill": "reading"})
             pdf.assert_not_called()
             ai.assert_not_called()

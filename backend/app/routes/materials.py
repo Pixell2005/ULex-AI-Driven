@@ -13,17 +13,18 @@ GET /api/materials/{material_id}/download-url
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi import APIRouter, Depends, HTTPException, Path, File, Form, UploadFile
 from pydantic import BaseModel
 
 from app.services.supabase_service import (
     supabase_get_one,
     extract_storage_path,
     supabase_create_signed_url,
+    supabase_insert, supabase_delete, supabase_upload_object, supabase_delete_object,
 )
 from app.services.pdf_service import extract_from_private_storage
 from app.core.auth import get_current_user, AuthenticatedUser
-from app.core.authorization import require_material_access
+from app.core.authorization import require_material_access, _get_profile
 
 router = APIRouter(prefix="/api/materials", tags=["Materials"])
 
@@ -76,6 +77,73 @@ def _fetch_and_authorize(material_id: str, user: AuthenticatedUser) -> dict:
     return row
 
 
+def _require_teacher_class(user: AuthenticatedUser, class_id: str) -> None:
+    if _get_profile(user.user_id).get("role") != "teacher":
+        raise HTTPException(403, "Active Teacher role required.")
+    cls = supabase_get_one("classes", {"id": class_id}, "teacher_id")
+    if not cls or str(cls.get("teacher_id")) != user.user_id:
+        raise HTTPException(403, "You do not teach this class.")
+
+
+@router.post("", response_model=MaterialResponse)
+async def upload_material(
+    class_id: uuid.UUID = Form(...), chapter_id: uuid.UUID = Form(...),
+    title: str = Form(..., min_length=1, max_length=200), description: str = Form("", max_length=5000),
+    file: UploadFile = File(...), user: AuthenticatedUser = Depends(get_current_user),
+):
+    try:
+        _require_teacher_class(user, str(class_id))
+        if not supabase_get_one("chapters", {"id": str(chapter_id)}, "id"):
+            raise HTTPException(422, "Unknown chapter.")
+        if not title.strip():
+            raise HTTPException(422, "Title is required.")
+        content = await file.read(20 * 1024 * 1024 + 1)
+        if len(content) > 20 * 1024 * 1024:
+            raise HTTPException(413, "Maximum PDF size is 20 MB.")
+        if file.content_type != "application/pdf" or not content.startswith(b"%PDF"):
+            raise HTTPException(422, "Please upload a PDF file.")
+        path = f"{class_id}/{user.user_id}/{uuid.uuid4()}.pdf"
+        supabase_upload_object(_MATERIALS_BUCKET, path, content)
+        try:
+            row = supabase_insert("materials", {
+                "class_id": str(class_id), "chapter_id": str(chapter_id), "title": title.strip(),
+                "description": description.strip() or None, "file_name": file.filename or "material.pdf",
+                "file_size_bytes": len(content), "file_url": path, "added_by": user.user_id,
+            })
+        except (ValueError, RuntimeError):
+            supabase_delete_object(_MATERIALS_BUCKET, path)
+            raise
+        return MaterialResponse(**row)
+    except (ValueError, RuntimeError):
+        raise HTTPException(502, "Material upload could not be completed.")
+    finally:
+        await file.close()
+
+
+@router.delete("/{material_id}")
+def delete_material(material_id: uuid.UUID, user: AuthenticatedUser = Depends(get_current_user)):
+    try:
+        row = _fetch_and_authorize(str(material_id), user)
+        _require_teacher_class(user, str(row["class_id"]))
+        if str(row["added_by"]) != user.user_id:
+            raise HTTPException(403, "Only the uploading Teacher may delete this material.")
+        path = extract_storage_path(row["file_url"], _MATERIALS_BUCKET)
+        parts = path.split("/")
+        if len(parts) != 3:
+            raise HTTPException(409, "Rotate this legacy material before deletion.")
+        if parts[:2] != [str(row["class_id"]), user.user_id]:
+            raise HTTPException(403, "Material object ownership does not match.")
+        uuid.UUID(parts[2].removesuffix(".pdf"))
+        if not parts[2].endswith(".pdf"):
+            raise ValueError("Invalid object name")
+        # Preserve metadata on Storage failure so an authorized retry remains possible.
+        supabase_delete_object(_MATERIALS_BUCKET, path)
+        supabase_delete("materials", {"id": str(material_id), "file_url": row["file_url"], "added_by": user.user_id})
+        return {"success": True, "id": str(material_id)}
+    except (ValueError, RuntimeError):
+        raise HTTPException(502, "Material deletion could not be completed.")
+
+
 # ── GET /api/materials/{material_id} ─────────────────────────────────────────
 
 @router.get("/{material_id}", response_model=MaterialResponse)
@@ -122,10 +190,9 @@ def get_material_content(
 
     # Extract the object path from the stored URL (handles both old public URLs
     # and new plain paths)
-    object_path = extract_storage_path(row["file_url"], _MATERIALS_BUCKET)
-
     # Download from private bucket using service-role
     try:
+        object_path = extract_storage_path(row["file_url"], _MATERIALS_BUCKET)
         result = extract_from_private_storage(_MATERIALS_BUCKET, object_path)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=f"PDF parse error: {exc}")
@@ -164,13 +231,15 @@ def get_material_download_url(
     """
     row = _fetch_and_authorize(material_id, _user)
 
-    object_path = extract_storage_path(row["file_url"], _MATERIALS_BUCKET)
     expires_in = 300  # 5 minutes
 
     try:
+        object_path = extract_storage_path(row["file_url"], _MATERIALS_BUCKET)
         signed_url = supabase_create_signed_url(
             _MATERIALS_BUCKET, object_path, expires_in,
         )
+    except ValueError:
+        raise HTTPException(422, "Invalid Storage locator.")
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=str(exc))
 

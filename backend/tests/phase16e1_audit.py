@@ -35,6 +35,7 @@ def run():
     # Reuse the existing persisted-state fixture to expose compensation limits.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from test_admin_review import AdminReviewTests
+    from test_phase16e2a_security import fixture_pdf
     case = AdminReviewTests("test_rollback_failure_reports_reconciliation")
     try:
         case.setUp()
@@ -74,20 +75,16 @@ def run():
 
         app.dependency_overrides[get_current_user] = lambda: IDENTITY
         for skill in ("reading", "writing", "listening", "speaking"):
-            for locator in ("audit-fixture.pdf", "https://storage.example.invalid/storage/v1/object/public/materials/audit-fixture.pdf"):
-                # Legacy public-object denial is mocked; bare object paths fail locally
-                # without any HTTP request leaving this process.
+            for locator in ("audit-fixture.pdf", f"{settings.SUPABASE_URL}/storage/v1/object/public/materials/audit-fixture.pdf"):
+                # The public URL is blocked; real pypdf extraction uses private bytes.
                 public = locator.startswith("https")
-                with patch("app.routes.ai.supabase_get_one", return_value={"id": MATERIAL, "file_url": locator}), patch("app.routes.ai.require_material_access"), patch("app.routes.ai.generate_exercise", new_callable=AsyncMock) as ai, patch("app.routes.ai.supabase_insert") as insert:
-                    if public:
-                        with patch("app.services.pdf_service.httpx.get", return_value=httpx.Response(400)):
-                            response = client.post("/api/ai/exercise", json={"material_id": MATERIAL, "level": "B1", "skill": skill})
-                    else:
-                        response = client.post("/api/ai/exercise", json={"material_id": MATERIAL, "level": "B1", "skill": skill})
+                private_exercise = ExerciseData(question="Fixture question", instruction="Fixture instruction", options=["A", "B"] if skill in ("reading", "listening") else None, correct_index=1 if skill in ("reading", "listening") else None, passage="Fixture passage" if skill == "reading" else None, script="Fixture script" if skill == "listening" else None)
+                with patch("app.routes.ai.supabase_get_one", return_value={"id": MATERIAL, "file_url": locator}), patch("app.routes.ai.require_material_access"), patch("app.services.supabase_service.supabase_download_object", return_value=fixture_pdf()), patch("app.services.pdf_service.httpx.get", side_effect=AssertionError("Public HTTP forbidden")), patch("app.routes.ai.generate_exercise", new_callable=AsyncMock, return_value=private_exercise) as ai, patch("app.routes.ai.supabase_insert", side_effect=[{"id": SESSION}, {"id": MATERIAL}]) as insert:
+                    response = client.post("/api/ai/exercise", json={"material_id": MATERIAL, "level": "B1", "skill": skill})
                 record(f"{skill} private material generation ({'legacy URL' if public else 'object path'})", response.status_code == 200, {"status": response.status_code, "mockedAIInvocations": ai.await_count, "databaseInsertInvocations": insert.call_count})
 
             exercise = ExerciseData(question="Fixture question", instruction="Fixture instruction", options=["A", "B"] if skill in ("reading", "listening") else None, correct_index=1 if skill in ("reading", "listening") else None, passage="Fixture passage" if skill == "reading" else None, script="Fixture script" if skill == "listening" else None)
-            with patch("app.routes.ai.supabase_get_one", return_value={"id": MATERIAL, "file_url": "fixture.pdf"}), patch("app.routes.ai.require_material_access"), patch("app.routes.ai.download_and_extract", return_value=PDFExtractionResult(1, "Fixture material text")), patch("app.routes.ai.generate_exercise", new_callable=AsyncMock, return_value=exercise), patch("app.routes.ai.supabase_insert", side_effect=[{"id": SESSION}, {"id": MATERIAL}]) as insert:
+            with patch("app.routes.ai.supabase_get_one", return_value={"id": MATERIAL, "file_url": "fixture.pdf"}), patch("app.routes.ai.require_material_access"), patch("app.routes.ai.extract_from_private_storage", return_value=PDFExtractionResult(1, "Fixture material text")), patch("app.routes.ai.generate_exercise", new_callable=AsyncMock, return_value=exercise), patch("app.routes.ai.supabase_insert", side_effect=[{"id": SESSION}, {"id": MATERIAL}]) as insert:
                 response = client.post("/api/ai/exercise", json={"material_id": MATERIAL, "level": "B1", "skill": skill})
                 calls = insert.call_args_list
                 correct = response.status_code == 200 and "correct_index" not in response.json() and len(calls) == 2 and calls[0].args[0] == "practice_sessions" and calls[0].args[1]["student_id"] == USER and calls[1].args[0] == "exercise_questions" and calls[1].args[1]["session_id"] == SESSION
