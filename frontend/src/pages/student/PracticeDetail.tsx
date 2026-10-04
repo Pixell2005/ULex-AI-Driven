@@ -1,28 +1,177 @@
+import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
-import { ArrowLeft, Clock, Target } from "lucide-react";
-import { historyItems } from "../../data/mock";
+import { ArrowLeft, Clock, Loader2, AlertCircle } from "lucide-react";
+import { useApp } from "../../context/AppContext";
+import { supabase } from "../../lib/supabase";
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+interface SessionRow {
+  id: string;
+  skill: string;
+  score: number;
+  cefr_level_at_session: string | null;
+  duration_seconds: number | null;
+  feedback: string | null;
+  strengths: string[] | null;
+  improvements: string[] | null;
+  score_breakdown: Record<string, number> | null;
+  created_at: string;
+  material_id: string;
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
 const skillColors: Record<string, string> = {
-  Listening: "bg-listen-bg text-listen", Speaking: "bg-speak-bg text-speak",
-  Reading: "bg-read-bg text-read", Writing: "bg-write-bg text-write",
+  listening: "bg-listen-bg text-listen",
+  speaking: "bg-speak-bg text-speak",
+  reading: "bg-read-bg text-read",
+  writing: "bg-write-bg text-write",
 };
 const skillBg: Record<string, string> = {
-  Listening: "bg-listen", Speaking: "bg-speak", Reading: "bg-read", Writing: "bg-write",
+  listening: "bg-listen",
+  speaking: "bg-speak",
+  reading: "bg-read",
+  writing: "bg-write",
 };
-const scoreColor = (s: number) => s >= 80 ? "text-success" : s >= 65 ? "text-write" : "text-danger";
+const scoreColor = (s: number) =>
+  s >= 80 ? "text-success" : s >= 65 ? "text-write" : "text-danger";
+
+function capitalize(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function fmtDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function fmtDuration(sec: number | null) {
+  if (!sec || sec <= 0) return "—";
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+// ── Component ─────────────────────────────────────────────────────────────────
 
 export default function PracticeDetail() {
   const { id } = useParams<{ id: string }>();
+  const { user } = useApp();
   const navigate = useNavigate();
-  const item = historyItems.find((i) => i.id === id);
 
-  if (!item) {
-    return <div className="p-8 text-center text-gray-500">Practice session not found.</div>;
+  const [session, setSession] = useState<SessionRow | null>(null);
+  const [materialTitle, setMaterialTitle] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!user?.id || !id) return;
+
+    async function load() {
+      setLoading(true);
+      setError("");
+
+      // Fetch the practice session. RLS enforces ownership.
+      const { data, error: fetchErr } = await supabase
+        .from("practice_sessions")
+        .select(
+          "id, skill, score, cefr_level_at_session, duration_seconds, feedback, strengths, improvements, score_breakdown, created_at, material_id"
+        )
+        .eq("id", id!)
+        .eq("student_id", user!.id)
+        .maybeSingle();
+
+      if (fetchErr) {
+        console.error("PracticeDetail: fetch error:", fetchErr);
+        setError("Could not load practice session.");
+        setLoading(false);
+        return;
+      }
+
+      if (!data) {
+        setError("Practice session not found.");
+        setLoading(false);
+        return;
+      }
+
+      setSession(data as SessionRow);
+
+      // Fetch material title
+      if (data.material_id) {
+        const { data: mat } = await supabase
+          .from("materials")
+          .select("title")
+          .eq("id", data.material_id)
+          .maybeSingle();
+        if (mat) setMaterialTitle(mat.title);
+      }
+
+      setLoading(false);
+    }
+
+    load();
+  }, [user?.id, id]);
+
+  // ── Render: loading / error ─────────────────────────────────────────────────
+
+  if (loading) {
+    return (
+      <div className="p-6 lg:p-8 max-w-2xl mx-auto">
+        <div className="flex flex-col items-center gap-3 py-16">
+          <Loader2 size={28} className="animate-spin text-brand-500" />
+          <p className="text-sm text-gray-400">Loading session…</p>
+        </div>
+      </div>
+    );
   }
+
+  if (error || !session) {
+    return (
+      <div className="p-6 lg:p-8 max-w-2xl mx-auto space-y-5">
+        <button
+          onClick={() => navigate("/student/history")}
+          className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700"
+        >
+          <ArrowLeft size={16} /> Back to History
+        </button>
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-6 flex gap-3">
+          <AlertCircle size={18} className="text-red-500 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="font-600 text-red-700 text-sm">
+              {error || "Session not found."}
+            </p>
+            <button
+              onClick={() => navigate("/student/history")}
+              className="text-xs text-red-600 underline mt-2"
+            >
+              Back to History
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── Render: session detail ──────────────────────────────────────────────────
+
+  const skillLabel = capitalize(session.skill);
+  const breakdownEntries = session.score_breakdown
+    ? Object.entries(session.score_breakdown).map(([name, score]) => ({
+        name: name.charAt(0).toUpperCase() + name.slice(1),
+        score: Number(score),
+      }))
+    : [];
 
   return (
     <div className="p-6 lg:p-8 max-w-2xl mx-auto space-y-5">
-      <button onClick={() => navigate("/student/history")} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700">
+      <button
+        onClick={() => navigate("/student/history")}
+        className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700"
+      >
         <ArrowLeft size={16} /> Back to History
       </button>
 
@@ -30,67 +179,120 @@ export default function PracticeDetail() {
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
         <div className="flex items-start justify-between mb-4">
           <div>
-            <p className="text-xs text-gray-400 mb-1">{item.date} · {item.chapter}</p>
-            <h1 className="text-xl font-800 text-gray-900">{item.material}</h1>
+            <p className="text-xs text-gray-400 mb-1">{fmtDate(session.created_at)}</p>
+            <h1 className="text-xl font-800 text-gray-900">
+              {materialTitle ?? "Practice Session"}
+            </h1>
           </div>
-          <span className={`text-xs font-700 px-2.5 py-1 rounded-full ${skillColors[item.skill]}`}>{item.skill}</span>
+          <span
+            className={`text-xs font-700 px-2.5 py-1 rounded-full ${
+              skillColors[session.skill] ?? "bg-gray-100 text-gray-600"
+            }`}
+          >
+            {skillLabel}
+          </span>
         </div>
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-gray-50 rounded-xl p-3 text-center">
-            <p className={`text-2xl font-800 ${scoreColor(item.score)}`}>{item.score}%</p>
+            <p className={`text-2xl font-800 ${scoreColor(session.score)}`}>
+              {session.score}%
+            </p>
             <p className="text-xs text-gray-400">Score</p>
           </div>
           <div className="bg-gray-50 rounded-xl p-3 text-center">
             <Clock size={14} className="text-gray-400 mx-auto mb-1" />
-            <p className="font-700 text-gray-900 text-sm">{item.duration}</p>
+            <p className="font-700 text-gray-900 text-sm">
+              {fmtDuration(session.duration_seconds)}
+            </p>
             <p className="text-xs text-gray-400">Duration</p>
           </div>
           <div className="bg-gray-50 rounded-xl p-3 text-center">
-            <div className={`w-5 h-5 rounded-full ${skillBg[item.skill]} mx-auto mb-1 flex items-center justify-center`}>
-              <span className="text-white text-xs font-800">{item.skill[0]}</span>
+            <div
+              className={`w-5 h-5 rounded-full ${
+                skillBg[session.skill] ?? "bg-gray-400"
+              } mx-auto mb-1 flex items-center justify-center`}
+            >
+              <span className="text-white text-xs font-800">{skillLabel[0]}</span>
             </div>
-            <p className="font-700 text-gray-900 text-sm">{item.level}</p>
+            <p className="font-700 text-gray-900 text-sm">
+              {session.cefr_level_at_session ?? "—"}
+            </p>
             <p className="text-xs text-gray-400">Level</p>
           </div>
         </div>
       </div>
 
-      {/* Strengths */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <p className="text-xs font-700 text-success uppercase tracking-wide mb-3">What went well</p>
-        <div className="space-y-2">
-          {item.strengths.map((s) => (
-            <div key={s} className="flex items-center gap-2.5 text-sm text-gray-700">
-              <div className="w-1.5 h-1.5 rounded-full bg-success flex-shrink-0" />
-              {s}
-            </div>
-          ))}
+      {/* Score Breakdown */}
+      {breakdownEntries.length > 0 && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <h3 className="font-700 text-gray-900 mb-4">Score Breakdown</h3>
+          <div className="space-y-3">
+            {breakdownEntries.map(({ name, score: s }) => (
+              <div key={name}>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-sm text-gray-600">{name}</span>
+                  <span className="text-sm font-700 text-gray-900">{s}%</span>
+                </div>
+                <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      skillBg[session.skill] ?? "bg-brand-600"
+                    }`}
+                    style={{ width: `${s}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* Strengths */}
+      {session.strengths && session.strengths.length > 0 && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <p className="text-xs font-700 text-success uppercase tracking-wide mb-3">
+            What went well
+          </p>
+          <div className="space-y-2">
+            {session.strengths.map((s) => (
+              <div key={s} className="flex items-center gap-2.5 text-sm text-gray-700">
+                <div className="w-1.5 h-1.5 rounded-full bg-success flex-shrink-0" />
+                {s}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Improvements */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <p className="text-xs font-700 text-warning uppercase tracking-wide mb-3">Areas to improve</p>
-        <div className="space-y-2">
-          {item.improvements.map((s) => (
-            <div key={s} className="flex items-center gap-2.5 text-sm text-gray-700">
-              <div className="w-1.5 h-1.5 rounded-full bg-warning flex-shrink-0" />
-              {s}
-            </div>
-          ))}
+      {session.improvements && session.improvements.length > 0 && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <p className="text-xs font-700 text-warning uppercase tracking-wide mb-3">
+            Areas to improve
+          </p>
+          <div className="space-y-2">
+            {session.improvements.map((s) => (
+              <div key={s} className="flex items-center gap-2.5 text-sm text-gray-700">
+                <div className="w-1.5 h-1.5 rounded-full bg-warning flex-shrink-0" />
+                {s}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* AI Feedback */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-        <div className="flex items-center gap-2 mb-3">
-          <div className="w-5 h-5 rounded-md bg-brand-50 flex items-center justify-center">
-            <span className="text-brand-600 text-xs font-800">AI</span>
+      {session.feedback && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <div className="w-5 h-5 rounded-md bg-brand-50 flex items-center justify-center">
+              <span className="text-brand-600 text-xs font-800">AI</span>
+            </div>
+            <p className="text-sm font-700 text-gray-900">Feedback</p>
           </div>
-          <p className="text-sm font-700 text-gray-900">Feedback</p>
+          <p className="text-sm text-gray-600 leading-relaxed">{session.feedback}</p>
         </div>
-        <p className="text-sm text-gray-600 leading-relaxed">{item.feedback}</p>
-      </div>
+      )}
 
       <button
         onClick={() => navigate("/student/practice")}

@@ -263,8 +263,6 @@ export default function Exercise() {
 
       if (skill === "speaking") {
         // Speaking: call /api/ai/evaluate with the transcript as the answer.
-        // The backend currently returns 400 for speaking (scoring not yet implemented).
-        // We handle that gracefully — show transcript + pending message, don't navigate.
         if (!transcript) {
           setSubmitError("No transcript available. Please transcribe your recording first.");
           return;
@@ -281,9 +279,8 @@ export default function Exercise() {
           console.log("Exercise: speaking evaluation received, score:", evaluation.score);
         } catch (evalErr: unknown) {
           const msg = evalErr instanceof Error ? evalErr.message : String(evalErr);
-          console.warn("Exercise: speaking evaluation not yet implemented — backend returned:", msg);
-          // Expected: backend returns 400 "speaking evaluation requires audio transcription"
-          // Show the transcript + pending message instead of navigating or showing a fake score.
+          console.error("Exercise: speaking evaluation failed:", msg);
+          // Show error with retry option — the session is already saved.
           setSpeakingEvalPending(true);
           return; // Stay on the Exercise page.
         }
@@ -677,24 +674,27 @@ export default function Exercise() {
                 )}
 
                 {speakingEvalPending && (
-                  <div className="bg-brand-50 border border-brand-100 rounded-xl p-4 mb-4 text-left">
-                    <p className="text-xs font-700 text-brand-600 uppercase tracking-wide mb-1.5">Session saved</p>
+                  <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4 text-left">
+                    <p className="text-xs font-700 text-red-600 uppercase tracking-wide mb-1.5">Evaluation failed</p>
                     <p className="text-sm text-gray-700 leading-relaxed">
-                      Your speaking response has been transcribed and saved. AI scoring for speaking
-                      will be connected in the next phase — your session is recorded.
+                      Your speaking response was transcribed but evaluation encountered an error.
+                      Your session has been saved — you can retry or try another practice.
                     </p>
-                    {transcript && (
-                      <div className="mt-3 pt-3 border-t border-brand-100">
-                        <p className="text-xs font-600 text-gray-500 mb-1">Transcript:</p>
-                        <p className="text-sm text-gray-700 italic leading-relaxed">{transcript}</p>
-                      </div>
-                    )}
-                    <button
-                      onClick={() => navigate("/student/practice")}
-                      className="mt-4 flex items-center gap-1.5 text-sm font-700 text-brand-600 hover:text-brand-700"
-                    >
-                      Try Another Practice <ArrowRight size={14} />
-                    </button>
+                    <div className="flex gap-3 mt-3">
+                      <button
+                        onClick={handleSubmit}
+                        disabled={submitting}
+                        className="flex items-center gap-1.5 text-sm font-700 text-brand-600 hover:text-brand-700"
+                      >
+                        <RotateCcw size={13} /> Retry Evaluation
+                      </button>
+                      <button
+                        onClick={() => navigate("/student/practice")}
+                        className="flex items-center gap-1.5 text-sm font-700 text-gray-500 hover:text-gray-700"
+                      >
+                        Try Another Practice <ArrowRight size={14} />
+                      </button>
+                    </div>
                   </div>
                 )}
 

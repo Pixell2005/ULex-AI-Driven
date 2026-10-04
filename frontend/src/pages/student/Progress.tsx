@@ -1,7 +1,28 @@
-import { useState } from "react";
-import { TrendingUp, ArrowUpRight } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { progressData } from "../../data/mock";
+import { useState, useEffect } from "react";
+import { TrendingUp, Loader2, AlertCircle, BookOpen } from "lucide-react";
+import {
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+} from "recharts";
+import { useApp } from "../../context/AppContext";
+import { supabase } from "../../lib/supabase";
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+interface SessionRow {
+  skill: string;
+  score: number;
+  created_at: string;
+}
+
+interface ProgressState {
+  overall: number;
+  skills: Record<string, number>;
+  totalSessions: number;
+  trend: { label: string; listening: number | null; speaking: number | null; reading: number | null; writing: number | null }[];
+  areasToImprove: string[];
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
 function ProgressRing({ pct, size = 80, stroke = 7, color }: { pct: number; size?: number; stroke?: number; color: string }) {
   const r = (size - stroke * 2) / 2;
@@ -22,8 +43,142 @@ const skillConfig = [
   { key: "writing", label: "Writing", color: "#9A8710", bg: "bg-write-bg", text: "text-write" },
 ];
 
+function computeProgress(rows: SessionRow[]): ProgressState {
+  if (rows.length === 0) {
+    return {
+      overall: 0,
+      skills: { listening: 0, speaking: 0, reading: 0, writing: 0 },
+      totalSessions: 0,
+      trend: [],
+      areasToImprove: [],
+    };
+  }
+
+  // Per-skill averages
+  const skillScores: Record<string, number[]> = { listening: [], speaking: [], reading: [], writing: [] };
+  for (const r of rows) {
+    if (skillScores[r.skill]) skillScores[r.skill].push(r.score);
+  }
+
+  const avg = (arr: number[]) => (arr.length === 0 ? 0 : Math.round(arr.reduce((a, b) => a + b, 0) / arr.length));
+  const skills: Record<string, number> = {};
+  for (const k of Object.keys(skillScores)) skills[k] = avg(skillScores[k]);
+
+  const allScores = rows.map((r) => r.score);
+  const overall = avg(allScores);
+
+  // Chronological trend: group by week
+  const sorted = [...rows].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+  const weekMap = new Map<string, Record<string, number[]>>();
+  for (const r of sorted) {
+    const d = new Date(r.created_at);
+    // ISO week label
+    const weekStart = new Date(d);
+    weekStart.setDate(d.getDate() - d.getDay());
+    const label = weekStart.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    if (!weekMap.has(label)) weekMap.set(label, { listening: [], speaking: [], reading: [], writing: [] });
+    weekMap.get(label)![r.skill]?.push(r.score);
+  }
+
+  const trend = [...weekMap.entries()].map(([label, skillData]) => ({
+    label,
+    listening: skillData.listening.length ? avg(skillData.listening) : null,
+    speaking: skillData.speaking.length ? avg(skillData.speaking) : null,
+    reading: skillData.reading.length ? avg(skillData.reading) : null,
+    writing: skillData.writing.length ? avg(skillData.writing) : null,
+  }));
+
+  // Areas to improve: skills with lowest avg (below overall)
+  const areasToImprove: string[] = [];
+  const sortedSkills = skillConfig
+    .filter(({ key }) => skillScores[key].length > 0)
+    .sort((a, b) => skills[a.key] - skills[b.key]);
+  for (const { key, label } of sortedSkills) {
+    if (skills[key] < overall && skills[key] > 0) areasToImprove.push(`${label} practice`);
+  }
+
+  return { overall, skills, totalSessions: rows.length, trend, areasToImprove };
+}
+
+// ── Component ─────────────────────────────────────────────────────────────────
+
 export default function Progress() {
+  const { user } = useApp();
+  const [progress, setProgress] = useState<ProgressState | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [activeLines, setActiveLines] = useState({ listening: true, speaking: true, reading: true, writing: true });
+
+  useEffect(() => {
+    if (!user?.id) return;
+
+    async function load() {
+      setLoading(true);
+      setError("");
+
+      const { data, error: fetchErr } = await supabase
+        .from("practice_sessions")
+        .select("skill, score, created_at")
+        .eq("student_id", user!.id)
+        .not("score", "is", null)
+        .order("created_at", { ascending: true });
+
+      if (fetchErr) {
+        console.error("Progress: fetch error:", fetchErr);
+        setError("Could not load progress data.");
+        setLoading(false);
+        return;
+      }
+
+      setProgress(computeProgress((data ?? []) as SessionRow[]));
+      setLoading(false);
+    }
+
+    load();
+  }, [user?.id]);
+
+  // ── Render ──────────────────────────────────────────────────────────────────
+
+  if (loading) {
+    return (
+      <div className="p-6 lg:p-8 max-w-4xl mx-auto">
+        <div className="flex flex-col items-center gap-3 py-16">
+          <Loader2 size={28} className="animate-spin text-brand-500" />
+          <p className="text-sm text-gray-400">Loading progress…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 lg:p-8 max-w-4xl mx-auto">
+        <div className="bg-red-50 border border-red-200 rounded-2xl p-6 flex gap-3">
+          <AlertCircle size={18} className="text-red-500 flex-shrink-0 mt-0.5" />
+          <p className="font-600 text-red-700 text-sm">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!progress || progress.totalSessions === 0) {
+    return (
+      <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-8">
+        <div>
+          <h1 className="text-2xl font-800 text-gray-900">My Progress</h1>
+          <p className="text-gray-500 mt-1">Track your performance across all four skills.</p>
+        </div>
+        <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+          <BookOpen size={32} className="text-gray-200 mx-auto mb-2" />
+          <p className="text-gray-400 font-500">No completed practice sessions yet.</p>
+          <p className="text-xs text-gray-400 mt-1">Complete some practice sessions to see your progress.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const { overall, skills: skillAvgs, totalSessions, trend, areasToImprove } = progress;
+  const progressLabel = overall >= 80 ? "Excellent progress" : overall >= 65 ? "Good progress" : overall >= 50 ? "Keep practicing" : "Getting started";
 
   return (
     <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-8">
@@ -35,31 +190,31 @@ export default function Progress() {
       {/* Overall */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex items-center gap-6">
         <div className="relative flex-shrink-0">
-          <ProgressRing pct={progressData.overall} size={96} stroke={8} color="#2C0B78" />
+          <ProgressRing pct={overall} size={96} stroke={8} color="#2C0B78" />
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center">
-              <p className="text-xl font-800 text-gray-900">{progressData.overall}%</p>
-            </div>
+            <p className="text-xl font-800 text-gray-900">{overall}%</p>
           </div>
         </div>
         <div>
           <p className="text-sm font-600 text-gray-400 uppercase tracking-wide mb-1">Overall performance</p>
-          <p className="text-2xl font-800 text-gray-900">Good progress</p>
-          <p className="text-sm text-gray-500 mt-1">Based on your recent practice sessions across all skills.</p>
+          <p className="text-2xl font-800 text-gray-900">{progressLabel}</p>
+          <p className="text-sm text-gray-500 mt-1">
+            Based on {totalSessions} completed practice {totalSessions === 1 ? "session" : "sessions"}.
+          </p>
         </div>
       </div>
 
       {/* Skill cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {skillConfig.map(({ key, label, color, bg, text }) => {
-          const val = progressData.skills[key as keyof typeof progressData.skills];
+          const val = skillAvgs[key] ?? 0;
           return (
             <div key={key} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
               <div className={`w-8 h-8 rounded-xl ${bg} flex items-center justify-center mb-3`}>
                 <span className={`text-xs font-800 ${text}`}>{label[0]}</span>
               </div>
               <p className="text-xs font-600 text-gray-400 uppercase tracking-wide mb-1">{label}</p>
-              <p className="text-2xl font-800 text-gray-900 mb-2">{val}%</p>
+              <p className="text-2xl font-800 text-gray-900 mb-2">{val > 0 ? `${val}%` : "—"}</p>
               <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                 <div className="h-full rounded-full" style={{ width: `${val}%`, backgroundColor: color }} />
               </div>
@@ -69,61 +224,77 @@ export default function Progress() {
       </div>
 
       {/* Chart */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="font-700 text-gray-900">Performance Over Time</h2>
-            <p className="text-xs text-gray-400 mt-0.5">Score trend over the past 4 weeks</p>
+      {trend.length > 1 && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h2 className="font-700 text-gray-900">Performance Over Time</h2>
+              <p className="text-xs text-gray-400 mt-0.5">Score trend by week</p>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap justify-end">
+              {skillConfig.map(({ key, label, color }) => (
+                <button
+                  key={key}
+                  onClick={() => setActiveLines((a) => ({ ...a, [key]: !a[key as keyof typeof a] }))}
+                  className="flex items-center gap-1.5 text-xs font-500 px-2.5 py-1.5 rounded-lg border transition-opacity"
+                  style={{
+                    borderColor: activeLines[key as keyof typeof activeLines] ? color : "#E2D9F0",
+                    color: activeLines[key as keyof typeof activeLines] ? color : "#9CA3AF",
+                  }}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full"
+                    style={{
+                      backgroundColor: activeLines[key as keyof typeof activeLines] ? color : "#D1D5DB",
+                    }}
+                  />
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex items-center gap-2 flex-wrap justify-end">
-            {skillConfig.map(({ key, label, color }) => (
-              <button
-                key={key}
-                onClick={() => setActiveLines((a) => ({ ...a, [key]: !a[key as keyof typeof a] }))}
-                className="flex items-center gap-1.5 text-xs font-500 px-2.5 py-1.5 rounded-lg border transition-opacity"
-                style={{ borderColor: activeLines[key as keyof typeof activeLines] ? color : "#E2D9F0", color: activeLines[key as keyof typeof activeLines] ? color : "#9CA3AF" }}
-              >
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: activeLines[key as keyof typeof activeLines] ? color : "#D1D5DB" }} />
-                {label}
-              </button>
-            ))}
-          </div>
+          <ResponsiveContainer width="100%" height={240}>
+            <LineChart data={trend} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#EDE8F6" />
+              <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+              <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
+              <Tooltip
+                contentStyle={{
+                  borderRadius: "12px",
+                  border: "1px solid #E2D9F0",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
+                  fontSize: "12px",
+                }}
+              />
+              {skillConfig.map(
+                ({ key, color }) =>
+                  activeLines[key as keyof typeof activeLines] && (
+                    <Line
+                      key={key}
+                      type="monotone"
+                      dataKey={key}
+                      stroke={color}
+                      strokeWidth={2.5}
+                      dot={{ r: 4, fill: color, strokeWidth: 0 }}
+                      activeDot={{ r: 6 }}
+                      connectNulls
+                    />
+                  )
+              )}
+            </LineChart>
+          </ResponsiveContainer>
         </div>
-        <ResponsiveContainer width="100%" height={240}>
-          <LineChart data={progressData.trend} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#EDE8F6" />
-            <XAxis dataKey="week" tick={{ fontSize: 12, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
-            <YAxis domain={[40, 100]} tick={{ fontSize: 12, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
-            <Tooltip contentStyle={{ borderRadius: "12px", border: "1px solid #E2D9F0", boxShadow: "0 4px 12px rgba(0,0,0,0.08)", fontSize: "12px" }} />
-            {skillConfig.map(({ key, color }) => activeLines[key as keyof typeof activeLines] && (
-              <Line key={key} type="monotone" dataKey={key} stroke={color} strokeWidth={2.5} dot={{ r: 4, fill: color, strokeWidth: 0 }} activeDot={{ r: 6 }} />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+      )}
 
-      {/* Improvements + Areas */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <h3 className="font-700 text-gray-900 mb-4">Recent Improvements</h3>
-          <div className="space-y-3">
-            {progressData.improvements.map(({ skill, delta }) => (
-              <div key={skill} className="flex items-center justify-between">
-                <span className="text-sm text-gray-700">{skill}</span>
-                <div className="flex items-center gap-1 text-success font-700 text-sm">
-                  <ArrowUpRight size={14} />+{delta}%
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+      {/* Areas to practice */}
+      {areasToImprove.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-4">
             <TrendingUp size={15} className="text-gray-400" />
             <h3 className="font-700 text-gray-900">Areas to Practice</h3>
           </div>
           <div className="space-y-2.5">
-            {progressData.areasToImprove.map((area) => (
+            {areasToImprove.map((area) => (
               <div key={area} className="flex items-start gap-2.5 text-sm text-gray-600">
                 <div className="w-1.5 h-1.5 rounded-full bg-gray-300 mt-2 flex-shrink-0" />
                 {area}
@@ -131,7 +302,7 @@ export default function Progress() {
             ))}
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
