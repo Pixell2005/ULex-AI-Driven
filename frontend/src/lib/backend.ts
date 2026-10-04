@@ -219,3 +219,31 @@ export async function generateTTS(body: { text: string; level: string }): Promis
   // Response is audio/mpeg binary — read as Blob, not JSON.
   return res.blob();
 }
+
+// ── Signed URL helpers (Phase 16A.2) ──────────────────────────────────────────
+
+interface SignedUrlResponse {
+  url: string;
+  expires_in: number;
+}
+
+/**
+ * GET /api/materials/{id}/download-url
+ * Fetches a short-lived signed URL for a private material PDF.
+ */
+export async function getMaterialDownloadUrl(materialId: string): Promise<string> {
+  const res = await authenticatedFetch(`/api/materials/${materialId}/download-url`);
+  const data = await _handleJson<SignedUrlResponse>(res);
+  return data.url;
+}
+
+/**
+ * GET /api/storage/proof/{registrationId}
+ * Fetches a short-lived signed URL for a private payment proof image.
+ * Admin-only.
+ */
+export async function getPaymentProofUrl(registrationId: string): Promise<string> {
+  const res = await authenticatedFetch(`/api/storage/proof/${registrationId}`);
+  const data = await _handleJson<SignedUrlResponse>(res);
+  return data.url;
+}

@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { getPaymentProofUrl } from "../../lib/backend";
 
 interface Registration {
   id: string;
@@ -73,6 +74,10 @@ export default function RegistrationDetail() {
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  // Signed URL for payment proof (Phase 16A.2 — private bucket)
+  const [proofSignedUrl, setProofSignedUrl] = useState<string | null>(null);
+  const [proofLoading, setProofLoading] = useState(false);
+
   // Load the registration
   useEffect(() => {
     if (!id) return;
@@ -97,6 +102,18 @@ export default function RegistrationDetail() {
     }
     fetchRegistration();
   }, [id]);
+
+  // Load signed URL for payment proof when registration loads
+  useEffect(() => {
+    if (!registration?.payment_proof_url || !registration?.id) return;
+    let cancelled = false;
+    setProofLoading(true);
+    getPaymentProofUrl(registration.id)
+      .then((url) => { if (!cancelled) setProofSignedUrl(url); })
+      .catch((err) => console.error("Failed to load proof URL:", err))
+      .finally(() => { if (!cancelled) setProofLoading(false); });
+    return () => { cancelled = true; };
+  }, [registration?.id, registration?.payment_proof_url]);
 
   // Load classes when approve panel is opened
   useEffect(() => {
@@ -349,13 +366,19 @@ export default function RegistrationDetail() {
           <h2 className="font-700 text-gray-900">Payment Proof</h2>
         </div>
         {r.payment_proof_url ? (
+          proofLoading ? (
+            <div className="border-2 border-dashed border-gray-200 rounded-xl p-8 text-center">
+              <div className="w-6 h-6 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+              <p className="text-sm text-gray-400">Loading payment proof…</p>
+            </div>
+          ) : proofSignedUrl ? (
           <div className="rounded-xl overflow-hidden border border-gray-200 bg-gray-50">
             <div
               className="relative group cursor-pointer"
               onClick={() => setLightboxOpen(true)}
             >
               <img
-                src={r.payment_proof_url}
+                src={proofSignedUrl}
                 alt="Payment proof"
                 className="w-full max-h-48 object-contain"
               />
@@ -375,6 +398,12 @@ export default function RegistrationDetail() {
               </button>
             </div>
           </div>
+          ) : (
+            <div className="border-2 border-dashed border-gray-200 rounded-xl p-8 text-center">
+              <p className="text-sm text-gray-500">Could not load payment proof</p>
+              <p className="text-xs text-gray-400 mt-0.5">The signed URL may have expired. Refresh to try again.</p>
+            </div>
+          )
         ) : (
           <div className="border-2 border-dashed border-gray-200 rounded-xl p-8 text-center">
             <div className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center mx-auto mb-3">
@@ -389,7 +418,7 @@ export default function RegistrationDetail() {
       </div>
 
       {/* Lightbox */}
-      {lightboxOpen && r.payment_proof_url && (
+      {lightboxOpen && proofSignedUrl && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
           onClick={() => setLightboxOpen(false)}
@@ -405,7 +434,7 @@ export default function RegistrationDetail() {
               <X size={15} className="text-gray-700" />
             </button>
             <img
-              src={r.payment_proof_url}
+              src={proofSignedUrl}
               alt="Payment proof full view"
               className="w-full rounded-2xl shadow-2xl"
             />

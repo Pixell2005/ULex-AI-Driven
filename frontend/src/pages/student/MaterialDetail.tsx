@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
+import { getMaterialDownloadUrl } from "../../lib/backend";
 
 // ── Skill definitions (unchanged from original) ───────────────────────────────
 
@@ -229,24 +230,27 @@ export default function MaterialDetail() {
           </div>
         </div>
 
-        {/* PDF viewer: opens file_url (Supabase Storage public URL) in a new tab.
-            AI exercise generation is NOT yet implemented — "View full document" is
-            a real link, not a placeholder. */}
+        {/* PDF viewer: opens a signed URL (private Supabase Storage) in a new tab. */}
         <div className="mt-5 bg-gray-50 border border-gray-100 rounded-xl p-8 text-center">
           <FileText size={36} className="text-gray-300 mx-auto mb-2" />
           <p className="text-sm text-gray-400 font-500">PDF Preview</p>
           <p className="text-xs text-gray-400 mt-1">
             {mat!.file_name} · {fmtBytes(mat!.file_size_bytes)}
           </p>
-          {/* file_url from Supabase Storage — opens the real PDF in a new tab */}
-          <a
-            href={mat!.file_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 inline-block text-sm text-brand-600 font-500 hover:text-brand-700 underline-offset-2 hover:underline"
+          <button
+            onClick={async () => {
+              try {
+                const url = await getMaterialDownloadUrl(mat!.id);
+                window.open(url, "_blank", "noopener,noreferrer");
+              } catch (err) {
+                console.error("Failed to get download URL:", err);
+                alert("Could not open document. Please try again.");
+              }
+            }}
+            className="mt-3 inline-block text-sm text-brand-600 font-500 hover:text-brand-700 underline-offset-2 hover:underline cursor-pointer"
           >
             View full document
-          </a>
+          </button>
         </div>
       </div>
 

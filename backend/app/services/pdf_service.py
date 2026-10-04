@@ -1,7 +1,8 @@
 """
 ULex Backend — PDF extraction service.
 
-Downloads a PDF from a public URL via httpx and extracts its text using pypdf.
+Downloads a PDF and extracts its text using pypdf.
+Supports both public URLs and private Supabase Storage objects.
 The extracted text is capped at MAX_TEXT_CHARS to prevent massive responses.
 """
 
@@ -35,41 +36,20 @@ class PDFExtractionResult:
         self.text = text
 
 
-def download_and_extract(file_url: str) -> PDFExtractionResult:
+def _extract_text_from_bytes(content: bytes) -> PDFExtractionResult:
     """
-    Download a PDF from *file_url* and return its extracted text.
+    Extract text from raw PDF bytes.
 
     Raises:
-        RuntimeError  – download failure, non-PDF content, or size exceeded.
+        RuntimeError  – size exceeded.
         ValueError    – pypdf cannot parse the PDF bytes.
     """
-    # ── Step 1: Download ──────────────────────────────────────────────────────
-    try:
-        response = httpx.get(file_url, timeout=_DOWNLOAD_TIMEOUT, follow_redirects=True)
-    except httpx.RequestError as exc:
-        raise RuntimeError(f"Could not download PDF: {exc}") from exc
-
-    if response.status_code != 200:
-        raise RuntimeError(
-            f"PDF download returned HTTP {response.status_code} for URL: {file_url}"
-        )
-
-    # ── Step 2: Size guard ────────────────────────────────────────────────────
-    content = response.content
     if len(content) > MAX_PDF_BYTES:
         raise RuntimeError(
-            f"PDF is {len(content):,} bytes, which exceeds the {MAX_PDF_BYTES // (1024*1024)} MB limit."
+            f"PDF is {len(content):,} bytes, which exceeds the "
+            f"{MAX_PDF_BYTES // (1024*1024)} MB limit."
         )
 
-    # ── Step 3: Content-type check (soft — Storage may not set it reliably) ───
-    content_type = response.headers.get("content-type", "")
-    if content_type and "pdf" not in content_type and not content.startswith(b"%PDF"):
-        raise RuntimeError(
-            f"Downloaded file does not appear to be a PDF "
-            f"(content-type: {content_type!r})."
-        )
-
-    # ── Step 4: Extract text with pypdf ──────────────────────────────────────
     try:
         reader = PdfReader(io.BytesIO(content))
     except Exception as exc:
@@ -87,8 +67,63 @@ def download_and_extract(file_url: str) -> PDFExtractionResult:
 
     full_text = "\n\n".join(parts).strip()
 
-    # ── Step 5: Cap text size ─────────────────────────────────────────────────
     if len(full_text) > MAX_TEXT_CHARS:
         full_text = full_text[:MAX_TEXT_CHARS] + "\n\n[... text truncated ...]"
 
     return PDFExtractionResult(page_count=page_count, text=full_text)
+
+
+def download_and_extract(file_url: str) -> PDFExtractionResult:
+    """
+    Download a PDF from *file_url* (public URL) and return its extracted text.
+
+    Raises:
+        RuntimeError  – download failure, non-PDF content, or size exceeded.
+        ValueError    – pypdf cannot parse the PDF bytes.
+    """
+    # ── Step 1: Download ──────────────────────────────────────────────────────
+    try:
+        response = httpx.get(file_url, timeout=_DOWNLOAD_TIMEOUT, follow_redirects=True)
+    except httpx.RequestError as exc:
+        raise RuntimeError(f"Could not download PDF: {exc}") from exc
+
+    if response.status_code != 200:
+        raise RuntimeError(
+            f"PDF download returned HTTP {response.status_code} for URL: {file_url}"
+        )
+
+    content = response.content
+
+    # ── Step 2: Content-type check (soft — Storage may not set it reliably) ───
+    content_type = response.headers.get("content-type", "")
+    if content_type and "pdf" not in content_type and not content.startswith(b"%PDF"):
+        raise RuntimeError(
+            f"Downloaded file does not appear to be a PDF "
+            f"(content-type: {content_type!r})."
+        )
+
+    return _extract_text_from_bytes(content)
+
+
+def extract_from_private_storage(bucket: str, object_path: str) -> PDFExtractionResult:
+    """
+    Download a PDF from a PRIVATE Supabase Storage bucket (using service-role)
+    and return its extracted text.
+
+    This is used after buckets are made private in Phase 16A.2.
+
+    Raises:
+        RuntimeError  – download failure or size exceeded.
+        ValueError    – pypdf cannot parse the PDF bytes.
+    """
+    from app.services.supabase_service import supabase_download_object
+
+    try:
+        content = supabase_download_object(bucket, object_path)
+    except RuntimeError as exc:
+        raise RuntimeError(f"Could not download private PDF: {exc}") from exc
+
+    if not content.startswith(b"%PDF"):
+        raise RuntimeError("Downloaded object does not appear to be a PDF.")
+
+    return _extract_text_from_bytes(content)

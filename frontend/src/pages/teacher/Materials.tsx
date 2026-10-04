@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
+import { getMaterialDownloadUrl } from "../../lib/backend";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -379,15 +380,20 @@ export default function Materials() {
                               </div>
                             </div>
                             <div className="flex items-center gap-2 flex-shrink-0">
-                              {/* View — opens the Storage public URL */}
-                              <a
-                                href={mat.file_url}
-                                target="_blank"
-                                rel="noopener noreferrer"
+                              {/* View — opens a signed URL from private Storage */}
+                              <button
+                                onClick={async () => {
+                                  try {
+                                    const url = await getMaterialDownloadUrl(mat.id);
+                                    window.open(url, "_blank", "noopener,noreferrer");
+                                  } catch (err) {
+                                    console.error("Failed to get download URL:", err);
+                                  }
+                                }}
                                 className="flex items-center gap-1.5 text-xs font-500 text-gray-600 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-brand-300 hover:text-brand-600 transition-colors"
                               >
                                 <Eye size={13} /> View
-                              </a>
+                              </button>
                               <div className="relative">
                                 <button
                                   onClick={() => setOpenMenu(openMenu === mat.id ? null : mat.id)}

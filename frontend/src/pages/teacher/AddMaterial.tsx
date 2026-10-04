@@ -106,12 +106,10 @@ export default function AddMaterial() {
 
       setUploadProgress(70);
 
-      // 3. Get the public URL
-      const { data: urlData } = supabase.storage
-        .from("materials")
-        .getPublicUrl(storagePath);
-
-      const fileUrl = urlData.publicUrl;
+      // 3. Store the object path (not the public URL) in file_url.
+      // The backend's extract_storage_path() handles both old full URLs
+      // and new plain paths when generating signed URLs.
+      const fileUrl = storagePath;
       setUploadProgress(85);
 
       // 4. Insert the materials row

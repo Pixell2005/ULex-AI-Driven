@@ -156,3 +156,101 @@ def supabase_delete(table: str, filters: dict[str, str]) -> None:
         raise RuntimeError(
             f"Supabase REST DELETE error {response.status_code}: {response.text}"
         )
+
+
+# ── Storage helpers (Phase 16A.2) ─────────────────────────────────────────────
+
+def extract_storage_path(full_url: str, bucket: str) -> str:
+    """
+    Extract the object path from a Supabase Storage URL or return it as-is
+    if it's already just a path.
+
+    Examples:
+      "https://xxx.supabase.co/storage/v1/object/public/materials/abc.pdf"
+        → "abc.pdf"
+      "abc.pdf"
+        → "abc.pdf"
+    """
+    marker = f"/storage/v1/object/public/{bucket}/"
+    if marker in full_url:
+        return full_url.split(marker, 1)[1]
+
+    # Also handle authenticated URL pattern
+    marker_auth = f"/storage/v1/object/{bucket}/"
+    if marker_auth in full_url:
+        return full_url.split(marker_auth, 1)[1]
+
+    # Already a plain path
+    return full_url
+
+
+def supabase_create_signed_url(
+    bucket: str, object_path: str, expires_in: int = 300,
+) -> str:
+    """
+    Generate a short-lived signed URL for a private Storage object.
+
+    Args:
+        bucket:      Storage bucket name.
+        object_path: Object path within the bucket.
+        expires_in:  Seconds until the URL expires (default 5 minutes).
+
+    Returns:
+        The signed URL string.
+
+    Raises:
+        RuntimeError on API errors.
+    """
+    _validate_config()
+
+    url = (
+        f"{settings.SUPABASE_URL}/storage/v1/object/sign/{bucket}/{object_path}"
+    )
+    headers = {
+        "apikey":        settings.SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
+        "Content-Type":  "application/json",
+    }
+
+    with httpx.Client(timeout=_TIMEOUT) as client:
+        response = client.post(
+            url, headers=headers, json={"expiresIn": expires_in},
+        )
+
+    if response.status_code == 200:
+        data = response.json()
+        signed_path = data.get("signedURL", "")
+        if signed_path.startswith("/"):
+            return f"{settings.SUPABASE_URL}/storage/v1{signed_path}"
+        return signed_path
+
+    raise RuntimeError(
+        f"Supabase Storage sign error {response.status_code}: {response.text}"
+    )
+
+
+def supabase_download_object(bucket: str, object_path: str) -> bytes:
+    """
+    Download a private Storage object using the service-role key.
+
+    Returns the raw bytes of the object.
+    Raises RuntimeError on failure.
+    """
+    _validate_config()
+
+    url = f"{settings.SUPABASE_URL}/storage/v1/object/{bucket}/{object_path}"
+    headers = {
+        "apikey":        settings.SUPABASE_SERVICE_ROLE_KEY,
+        "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
+    }
+
+    with httpx.Client(timeout=httpx.Timeout(30.0)) as client:
+        response = client.get(url, headers=headers)
+
+    if response.status_code == 200:
+        return response.content
+
+    raise RuntimeError(
+        f"Supabase Storage download error {response.status_code}: "
+        f"{response.text}"
+    )

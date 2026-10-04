@@ -87,8 +87,10 @@ export default function Register() {
 
     if (insertError) {
       console.error("Registration insert error:", insertError);
-      // 4. Roll back the uploaded file
-      await supabase.storage.from("payment-proofs").remove([storagePath]);
+      // Note: payment proof file is NOT rolled back from Storage.
+      // The bucket is private and anonymous DELETE is not permitted.
+      // Orphan files can be cleaned up by an admin later if needed.
+      console.warn("Orphan payment proof may remain in Storage:", storagePath);
       setSubmitError(getErrorMessage(insertError.code));
       setSubmitting(false);
       return;
