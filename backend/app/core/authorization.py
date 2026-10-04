@@ -20,10 +20,10 @@ Security invariants:
 """
 
 import uuid
-from fastapi import HTTPException, status
+from fastapi import Depends, HTTPException, status
 
 from app.services.supabase_service import supabase_get_one
-from app.core.auth import AuthenticatedUser
+from app.core.auth import AuthenticatedUser, get_current_user
 
 
 # ── Profile helpers ───────────────────────────────────────────────────────────
@@ -198,3 +198,24 @@ def require_session_owner(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied: this practice session does not belong to you.",
         )
+
+
+# -- Active-user gate (Phase 15F) ----------------------------------------------
+
+def require_active_user(
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> AuthenticatedUser:
+    """
+    FastAPI dependency: authenticated AND profile exists with status 'Active'
+    and a recognised role. Used for endpoints that spend OpenAI quota but have
+    no resource to authorize against (TTS, transcription).
+
+    Raises HTTP 401 (no/invalid token), 403 (no profile / not Active / bad role).
+    """
+    profile = _get_profile(user.user_id)
+    if profile.get("role") not in ("student", "teacher", "admin"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: unrecognised user role.",
+        )
+    return user

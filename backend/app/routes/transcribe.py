@@ -21,7 +21,8 @@ from app.services.openai_service import (
     WHISPER_MAX_BYTES,
     WHISPER_SUPPORTED_TYPES,
 )
-from app.core.auth import get_current_user, AuthenticatedUser
+from app.core.auth import AuthenticatedUser
+from app.core.authorization import require_active_user
 
 router = APIRouter(prefix="/api/ai", tags=["AI"])
 
@@ -51,7 +52,7 @@ async def transcribe_audio_endpoint(
             f"Maximum size: {WHISPER_MAX_BYTES // 1_048_576} MB."
         ),
     ),
-    _user: AuthenticatedUser = Depends(get_current_user),
+    _user: AuthenticatedUser = Depends(require_active_user),
 ) -> TranscribeResponse:
     """
     Transcribe spoken audio using OpenAI Whisper.

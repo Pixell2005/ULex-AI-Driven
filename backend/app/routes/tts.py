@@ -14,7 +14,8 @@ from pydantic import BaseModel, Field
 
 from app.services.openai_service import generate_tts, TTS_MAX_CHARS
 from app.core.config import settings
-from app.core.auth import get_current_user, AuthenticatedUser
+from app.core.auth import AuthenticatedUser
+from app.core.authorization import require_active_user
 
 router = APIRouter(prefix="/api/ai", tags=["AI"])
 
@@ -54,7 +55,7 @@ class TTSRequest(BaseModel):
 )
 async def text_to_speech(
     body: TTSRequest,
-    _user: AuthenticatedUser = Depends(get_current_user),
+    _user: AuthenticatedUser = Depends(require_active_user),
 ) -> Response:
     """
     Convert a listening script into MP3 audio via OpenAI TTS.
