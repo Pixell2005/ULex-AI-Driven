@@ -2,11 +2,9 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Sparkles, Eye, EyeOff } from "lucide-react";
 import { supabase } from "../../lib/supabase";
-import { useApp } from "../../context/AppContext";
-import type { Role, User } from "../../context/AppContext";
+import type { Role } from "../../context/AppContext";
 
 export default function Login() {
-  const { login } = useApp();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -80,17 +78,8 @@ export default function Login() {
       return;
     }
 
-    // Set the user in context and navigate to the role-appropriate dashboard.
-    const appUser: User = {
-      id: profile.id,
-      name: profile.name,
-      email: profile.email,
-      role,
-      level: profile.cefr_level ?? undefined,
-      avatar: profile.avatar_url ?? undefined,
-    };
-
-    login(appUser);
+    // AppContext independently resolves the authenticated, active profile.
+    // The route guard waits for that lookup before mounting protected pages.
     navigate(destination);
   }
 

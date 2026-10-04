@@ -23,7 +23,6 @@ interface AppContextValue {
   user: User | null;
   session: Session | null;
   authLoading: boolean;
-  login: (user: User) => void;
   logout: () => Promise<void>;
 }
 
@@ -31,7 +30,6 @@ const AppContext = createContext<AppContextValue>({
   user: null,
   session: null,
   authLoading: true,
-  login: () => {},
   logout: async () => {},
 });
 
@@ -43,10 +41,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
+    let disposed = false;
+    let revision = 0;
+    let currentUserId: string | null = null;
     // Sync with the real Supabase Auth session on mount and on every
     // sign-in / sign-out / token-refresh event.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, newSession) => {
+        const requestRevision = ++revision;
+        const nextUserId = newSession?.user.id ?? null;
+        // Refreshing the same user's token must not unmount an active exercise.
+        if (nextUserId !== currentUserId) {
+          setUser(null);
+          setAuthLoading(!!newSession);
+        }
+        currentUserId = nextUserId;
         setSession(newSession);
 
         if (!newSession) {
@@ -60,23 +69,32 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // Supabase client deadlock (never call supabase inside
         // onAuthStateChange synchronously).
         setTimeout(async () => {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("id, name, email, role, status, cefr_level, avatar_url")
-            .eq("id", newSession.user.id)
-            .maybeSingle();
+          if (disposed || requestRevision !== revision) return;
+          try {
+            const { data: profile, error } = await supabase
+              .from("profiles")
+              .select("id, name, email, role, status, cefr_level, avatar_url")
+              .eq("id", newSession.user.id)
+              .maybeSingle();
 
-          if (profile) {
-            setUser({
-              id: profile.id,
-              name: profile.name,
-              email: profile.email,
-              role: profile.role as Role,
-              level: profile.cefr_level ?? undefined,
-              avatar: profile.avatar_url ?? undefined,
-            });
-          } else {
-            // Auth user exists but no profile row — treat as unauthenticated
+            if (disposed || requestRevision !== revision) return;
+            if (!error && profile && profile.id === newSession.user.id &&
+                profile.status === "Active" &&
+                ["student", "teacher", "admin"].includes(profile.role)) {
+              setUser({
+                id: profile.id,
+                name: profile.name,
+                email: profile.email,
+                role: profile.role as Role,
+                level: profile.cefr_level ?? undefined,
+                avatar: profile.avatar_url ?? undefined,
+              });
+            } else {
+              // Missing, inactive, invalid, or unreadable profiles fail closed.
+              setUser(null);
+            }
+          } catch {
+            if (disposed || requestRevision !== revision) return;
             setUser(null);
           }
           setAuthLoading(false);
@@ -85,16 +103,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     );
 
     return () => {
+      disposed = true;
+      ++revision;
       subscription.unsubscribe();
     };
   }, []);
-
-  // login() is kept for backward compatibility with pages that call it
-  // directly (e.g. after verifying role in Login.tsx). It does NOT
-  // create an auth session — the real session is managed by Supabase.
-  function login(u: User) {
-    setUser(u);
-  }
 
   async function logout() {
     await supabase.auth.signOut();
@@ -102,7 +115,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AppContext.Provider value={{ user, session, authLoading, login, logout }}>
+    <AppContext.Provider value={{ user, session, authLoading, logout }}>
       {children}
     </AppContext.Provider>
   );

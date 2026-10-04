@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>ULex Phase 16A access audit (local testing only)</title>
+<h1>ULex Phase 16A access audit</h1>
+<p>Local test harness. Reports access outcomes only, never tokens or record contents.</p>
+<button id="reads">Run read-only access checks</button>
+<button id="writes" disabled>Test same-value updates on visible rows</button>
+<pre id="results">Ready</pre>
+<script type="module" src="./supabase-audit.ts"></script>
+</html>

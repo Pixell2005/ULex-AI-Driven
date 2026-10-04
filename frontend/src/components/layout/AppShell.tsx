@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Outlet, NavLink, useNavigate, useLocation } from "react-router";
+import { Outlet, NavLink, useNavigate } from "react-router";
 import {
   LayoutDashboard, BookOpen, ClipboardList, User,
   FileText, Users, BarChart2, Star, UserPlus, GraduationCap,
@@ -48,11 +48,12 @@ const roleLabels: Record<string, string> = {
 export default function AppShell() {
   const { user, logout } = useApp();
   const navigate = useNavigate();
-  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
-  const role = user?.role ?? (location.pathname.startsWith("/teacher") ? "teacher" : location.pathname.startsWith("/admin") ? "admin" : "student");
+  // RequireRole only mounts this layout after a valid profile is loaded.
+  if (!user) return null;
+  const role = user.role;
   const nav = role === "teacher" ? teacherNav : role === "admin" ? adminNav : studentNav;
 
   async function handleLogout() {

@@ -5,6 +5,7 @@ import Register from "./pages/auth/Register";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import AcceptInvite from "./pages/auth/AcceptInvite";
 import AppShell from "./components/layout/AppShell";
+import RequireRole from "./components/auth/RequireRole";
 
 // ── Dev / test pages (not in production navigation) ──────────────────────────
 import AITest from "./pages/dev/AITest";
@@ -53,7 +54,7 @@ export const router = createBrowserRouter([
 
   {
     path: "/student",
-    Component: AppShell,
+    element: <RequireRole role="student"><AppShell /></RequireRole>,
     children: [
       { index: true, Component: StudentDashboard },
       { path: "practice", Component: ChooseChapter },
@@ -71,7 +72,7 @@ export const router = createBrowserRouter([
 
   {
     path: "/teacher",
-    Component: AppShell,
+    element: <RequireRole role="teacher"><AppShell /></RequireRole>,
     children: [
       { index: true, Component: TeacherDashboard },
       { path: "materials", Component: Materials },
@@ -85,7 +86,7 @@ export const router = createBrowserRouter([
 
   {
     path: "/admin",
-    Component: AppShell,
+    element: <RequireRole role="admin"><AppShell /></RequireRole>,
     children: [
       { index: true, Component: AdminDashboard },
       { path: "registrations", Component: Registrations },
