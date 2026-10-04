@@ -1,0 +1,406 @@
+{
+  "mode": "offline; no paid AI or live database writes",
+  "results": [
+    {
+      "check": "recommendation remains consistent after second-write and compensation failures",
+      "result": "FAIL",
+      "evidence": {
+        "status": 502,
+        "recommendationStatus": "Approved",
+        "studentLevel": "A1",
+        "targetLevel": "A2",
+        "successReported": false
+      }
+    },
+    {
+      "check": "missing JWT /api/ai/exercise",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "invalid JWT /api/ai/exercise",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "missing JWT /api/ai/evaluate",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "invalid JWT /api/ai/evaluate",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "missing JWT /api/ai/tts",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "invalid JWT /api/ai/tts",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "missing JWT /api/ai/transcribe",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "invalid JWT /api/ai/transcribe",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "missing JWT /api/materials/44444444-4444-4444-8444-444444444444",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "invalid JWT /api/materials/44444444-4444-4444-8444-444444444444",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "missing JWT /api/materials/44444444-4444-4444-8444-444444444444/content",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "invalid JWT /api/materials/44444444-4444-4444-8444-444444444444/content",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "missing JWT /api/materials/44444444-4444-4444-8444-444444444444/download-url",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "invalid JWT /api/materials/44444444-4444-4444-8444-444444444444/download-url",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "missing JWT /api/storage/proof/44444444-4444-4444-8444-444444444444",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "invalid JWT /api/storage/proof/44444444-4444-4444-8444-444444444444",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "missing JWT /api/admin/recommendations/33333333-3333-4333-8333-333333333333/review",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "invalid JWT /api/admin/recommendations/33333333-3333-4333-8333-333333333333/review",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "missing JWT /api/auth/me",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "invalid JWT /api/auth/me",
+      "result": "PASS",
+      "evidence": {
+        "status": 401
+      }
+    },
+    {
+      "check": "public developer AI disabled in production",
+      "result": "PASS",
+      "evidence": {
+        "status": 404,
+        "mockedAIInvocations": 0,
+        "APP_ENV": "production"
+      }
+    },
+    {
+      "check": "reading private material generation (object path)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "mockedAIInvocations": 1,
+        "databaseInsertInvocations": 2
+      }
+    },
+    {
+      "check": "reading private material generation (legacy URL)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "mockedAIInvocations": 1,
+        "databaseInsertInvocations": 2
+      }
+    },
+    {
+      "check": "reading server persistence with mocked private download/AI",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "sessionInserts": 1,
+        "questionInserts": 1,
+        "answerKeyInResponse": false
+      }
+    },
+    {
+      "check": "reading evaluation same stored session (score 100)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "score": 100,
+        "updates": 1
+      }
+    },
+    {
+      "check": "reading evaluation same stored session (score 0)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "score": 0,
+        "updates": 1
+      }
+    },
+    {
+      "check": "writing private material generation (object path)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "mockedAIInvocations": 1,
+        "databaseInsertInvocations": 2
+      }
+    },
+    {
+      "check": "writing private material generation (legacy URL)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "mockedAIInvocations": 1,
+        "databaseInsertInvocations": 2
+      }
+    },
+    {
+      "check": "writing server persistence with mocked private download/AI",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "sessionInserts": 1,
+        "questionInserts": 1,
+        "answerKeyInResponse": false
+      }
+    },
+    {
+      "check": "writing evaluation same stored session (score 75)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "score": 75,
+        "updates": 1
+      }
+    },
+    {
+      "check": "listening private material generation (object path)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "mockedAIInvocations": 1,
+        "databaseInsertInvocations": 2
+      }
+    },
+    {
+      "check": "listening private material generation (legacy URL)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "mockedAIInvocations": 1,
+        "databaseInsertInvocations": 2
+      }
+    },
+    {
+      "check": "listening server persistence with mocked private download/AI",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "sessionInserts": 1,
+        "questionInserts": 1,
+        "answerKeyInResponse": false
+      }
+    },
+    {
+      "check": "listening evaluation same stored session (score 100)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "score": 100,
+        "updates": 1
+      }
+    },
+    {
+      "check": "listening evaluation same stored session (score 0)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "score": 0,
+        "updates": 1
+      }
+    },
+    {
+      "check": "speaking private material generation (object path)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "mockedAIInvocations": 1,
+        "databaseInsertInvocations": 2
+      }
+    },
+    {
+      "check": "speaking private material generation (legacy URL)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "mockedAIInvocations": 1,
+        "databaseInsertInvocations": 2
+      }
+    },
+    {
+      "check": "speaking server persistence with mocked private download/AI",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "sessionInserts": 1,
+        "questionInserts": 1,
+        "answerKeyInResponse": false
+      }
+    },
+    {
+      "check": "speaking evaluation same stored session (score 75)",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "score": 75,
+        "updates": 1
+      }
+    },
+    {
+      "check": "evaluation must reject zero-row persistence",
+      "result": "FAIL",
+      "evidence": {
+        "status": 200,
+        "success": true,
+        "persistedRow": false
+      }
+    },
+    {
+      "check": "TTS authenticated binary response with mocked AI",
+      "result": "PASS",
+      "evidence": {
+        "status": 200,
+        "contentType": "audio/mpeg"
+      }
+    },
+    {
+      "check": "Whisper authenticated transcript with mocked AI",
+      "result": "PASS",
+      "evidence": {
+        "status": 200
+      }
+    }
+  ],
+  "totals": {
+    "pass": 41,
+    "fail": 2,
+    "skipped": 0
+  },
+  "verification": {
+    "frontend": {
+      "command": "npm test",
+      "files": 7,
+      "passed": 68,
+      "failed": 0,
+      "skipped": 0,
+      "initialRun": "One route-tree import timed out; scoped timeout increased to 30 seconds; full rerun passed"
+    },
+    "backend": {
+      "command": ".venv/Scripts/python.exe -m unittest discover -s tests",
+      "passed": 65,
+      "failed": 0,
+      "skipped": 0,
+      "focusedNewTests": 24,
+      "privateSkillLocatorCombinations": 8,
+      "unauthorizedSkillCombinations": 4
+    },
+    "typescript": {
+      "command": "npx tsc --noEmit",
+      "result": "PASS"
+    },
+    "backendCompile": {
+      "command": ".venv/Scripts/python.exe -m compileall -q app scripts tests",
+      "result": "PASS"
+    },
+    "build": {
+      "command": "npm run build",
+      "result": "PASS",
+      "javascriptKB": 1193.46,
+      "gzipKB": 316.64,
+      "warnings": [
+        "Existing chunk above 500 kB",
+        "Existing Vite native-loader __dirname and JSON import-attribute warnings"
+      ],
+      "developerRoutePresentInJavaScript": false,
+      "developerEndpointPresentInJavaScript": false
+    },
+    "gitDiffCheck": "PASS",
+    "liveMigration": "SKIPPED: no configured safe SQL execution capability; manual SQL Editor application required",
+    "liveRotation": "SKIPPED: explicit approval required; only read-only dry-run executed",
+    "remainingAcceptanceFailures": [
+      "F5 review compensation",
+      "F7 zero-row evaluation"
+    ]
+  }
+}

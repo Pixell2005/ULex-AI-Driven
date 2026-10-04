@@ -102,8 +102,9 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // ── Dev test routes (not linked from any production navigation) ─────────────
-  { path: "/dev/ai-test", Component: AITest },
+  ...(import.meta.env.DEV ? [
+    { path: "/dev/ai-test", element: <RequireRole role="admin"><AITest /></RequireRole> },
+  ] : []),
 
   { path: "*", element: <Navigate to="/" replace /> },
 ]);

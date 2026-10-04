@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("../src/lib/supabase", () => ({ supabase: { auth } }));
-import { authenticatedFetch, generateExercise, evaluateExercise, generateTTS, transcribeAudio, reviewLevelRecommendation, getPaymentProofUrl, getMaterialDownloadUrl } from "../src/lib/backend";
+import { authenticatedFetch, generateExercise, evaluateExercise, generateTTS, transcribeAudio, reviewLevelRecommendation, getPaymentProofUrl, getMaterialDownloadUrl, testAIQuestion, uploadMaterial, deleteMaterial } from "../src/lib/backend";
 
 const fetchMock = vi.fn();
 beforeEach(() => {
@@ -32,6 +32,7 @@ it("reads the refreshed token on every call", async () => {
   expect(fetchMock.mock.calls[1][1].headers.get("Authorization")).toBe("Bearer refreshed-test-token");
 });
 it.each([
+  ["developer AI", () => testAIQuestion({ topic: "English", level: "B1" }), "/api/ai/test"],
   ["generation", () => generateExercise({ material_id: "test", skill: "reading", level: "B1" }), "/api/ai/exercise"],
   ["evaluation", () => evaluateExercise({ session_id: "test", answer: "0" }), "/api/ai/evaluate"],
   ["TTS", () => generateTTS({ text: "Hello", level: "B1" }), "/api/ai/tts"],
@@ -41,6 +42,24 @@ it.each([
   expect(url).toMatch(new RegExp(`${path}$`));
   expect(init.headers.get("Authorization")).toBe("Bearer test-only-token");
   expect(init.headers.get("Content-Type")).toBe("application/json");
+});
+
+it("material upload uses authenticated backend multipart without browser Storage", async () => {
+  const form = new FormData();
+  form.append("file", new Blob(["%PDF fixture"], { type: "application/pdf" }), "fixture.pdf");
+  await uploadMaterial(form);
+  const [url, init] = fetchMock.mock.calls[0];
+  expect(url).toMatch(/\/api\/materials$/);
+  expect(init.headers.get("Authorization")).toBe("Bearer test-only-token");
+  expect(init.headers.has("Content-Type")).toBe(false);
+  expect(init.body).toBe(form);
+});
+it("material delete uses authenticated backend and propagates rejection", async () => {
+  fetchMock.mockResolvedValue({ ok: false, status: 403, json: async () => ({ detail: "Forbidden" }) });
+  await expect(deleteMaterial("material")).rejects.toThrow("403: Forbidden");
+  expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/materials\/material$/);
+  expect(fetchMock.mock.calls[0][1].method).toBe("DELETE");
+  expect(fetchMock.mock.calls[0][1].headers.get("Authorization")).toBe("Bearer test-only-token");
 });
 it("transcription preserves browser multipart boundaries", async () => {
   await transcribeAudio(new Blob(["test"], { type: "audio/webm" }));

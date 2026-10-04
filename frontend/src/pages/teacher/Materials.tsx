@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
-import { getMaterialDownloadUrl } from "../../lib/backend";
+import { getMaterialDownloadUrl, deleteMaterial } from "../../lib/backend";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -138,20 +138,11 @@ export default function Materials() {
     if (!selectedClassId) return;
     setDeleting(true);
 
-    // Find the file_url to also remove from Storage
-    const mat = Object.values(materialsByChapter).flat().find((m) => m.id === matId);
-
-    const { error } = await supabase.from("materials").delete().eq("id", matId);
-    if (!error) {
-      // Attempt to remove from Storage (best-effort, won't block if it fails)
-      if (mat?.file_url) {
-        // Extract storage path from the public URL
-        const urlParts = mat.file_url.split("/materials/");
-        if (urlParts[1]) {
-          await supabase.storage.from("materials").remove([urlParts[1]]);
-        }
-      }
+    try {
+      await deleteMaterial(matId);
       await loadMaterials(selectedClassId);
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "Material deletion failed.");
     }
 
     setDeleting(false);

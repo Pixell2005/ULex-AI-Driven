@@ -1,0 +1,199 @@
+{
+  "mode": "live read-only Supabase; local route invocation with catalog-derived identity; AI/persistence mocked",
+  "sqlExecuted": false,
+  "storageMutations": false,
+  "databaseMutations": false,
+  "anonymousTables": {
+    "profiles": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "classes": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "class_students": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "materials": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "practice_sessions": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "exercise_questions": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "level_recommendations": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "registrations": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    }
+  },
+  "materials": [
+    {
+      "targetIndex": 1,
+      "anonymousGETStatus": 200,
+      "pdfBytesReturned": true,
+      "anonymousBytes": 1215697,
+      "cdnCacheStatus": "HIT",
+      "cacheControl": "public, max-age=3600",
+      "anonymousResult": "FAIL",
+      "trustedGETStatus": 200,
+      "trustedPDFBytesReturned": true,
+      "cacheBustingAnonymousGETStatus": 400,
+      "cacheBustingPDFBytesReturned": false,
+      "cacheBustingCDNStatus": "BYPASS"
+    },
+    {
+      "targetIndex": 2,
+      "anonymousGETStatus": 400,
+      "pdfBytesReturned": false,
+      "anonymousBytes": 98,
+      "cdnCacheStatus": "BYPASS",
+      "cacheControl": null,
+      "anonymousResult": "PASS",
+      "trustedGETStatus": 200,
+      "trustedPDFBytesReturned": true,
+      "cacheBustingAnonymousGETStatus": 400,
+      "cacheBustingPDFBytesReturned": false,
+      "cacheBustingCDNStatus": "BYPASS"
+    },
+    {
+      "targetIndex": 3,
+      "anonymousGETStatus": 200,
+      "pdfBytesReturned": true,
+      "anonymousBytes": 96427,
+      "cdnCacheStatus": "HIT",
+      "cacheControl": "public, max-age=3600",
+      "anonymousResult": "FAIL",
+      "trustedGETStatus": 200,
+      "trustedPDFBytesReturned": true,
+      "cacheBustingAnonymousGETStatus": 400,
+      "cacheBustingPDFBytesReturned": false,
+      "cacheBustingCDNStatus": "BYPASS"
+    }
+  ],
+  "proofs": [
+    {
+      "targetIndex": 2,
+      "anonymousGETStatus": 400,
+      "result": "PASS"
+    },
+    {
+      "targetIndex": 3,
+      "anonymousGETStatus": 400,
+      "result": "PASS"
+    }
+  ],
+  "generation": [
+    {
+      "skill": "reading",
+      "locator": "legacy URL",
+      "result": "PASS",
+      "actualPrivateExtractedCharacters": 50026,
+      "mockedAIInvocations": 1,
+      "mockedPersistenceCalls": 2,
+      "publicHTTPAllowed": false
+    },
+    {
+      "skill": "reading",
+      "locator": "plain private object path",
+      "result": "PASS",
+      "actualPrivateExtractedCharacters": 50026,
+      "mockedAIInvocations": 1,
+      "mockedPersistenceCalls": 2,
+      "publicHTTPAllowed": false
+    },
+    {
+      "skill": "writing",
+      "locator": "legacy URL",
+      "result": "PASS",
+      "actualPrivateExtractedCharacters": 50026,
+      "mockedAIInvocations": 1,
+      "mockedPersistenceCalls": 2,
+      "publicHTTPAllowed": false
+    },
+    {
+      "skill": "writing",
+      "locator": "plain private object path",
+      "result": "PASS",
+      "actualPrivateExtractedCharacters": 50026,
+      "mockedAIInvocations": 1,
+      "mockedPersistenceCalls": 2,
+      "publicHTTPAllowed": false
+    },
+    {
+      "skill": "listening",
+      "locator": "legacy URL",
+      "result": "PASS",
+      "actualPrivateExtractedCharacters": 50026,
+      "mockedAIInvocations": 1,
+      "mockedPersistenceCalls": 2,
+      "publicHTTPAllowed": false
+    },
+    {
+      "skill": "listening",
+      "locator": "plain private object path",
+      "result": "PASS",
+      "actualPrivateExtractedCharacters": 50026,
+      "mockedAIInvocations": 1,
+      "mockedPersistenceCalls": 2,
+      "publicHTTPAllowed": false
+    },
+    {
+      "skill": "speaking",
+      "locator": "legacy URL",
+      "result": "PASS",
+      "actualPrivateExtractedCharacters": 50026,
+      "mockedAIInvocations": 1,
+      "mockedPersistenceCalls": 2,
+      "publicHTTPAllowed": false
+    },
+    {
+      "skill": "speaking",
+      "locator": "plain private object path",
+      "result": "PASS",
+      "actualPrivateExtractedCharacters": 50026,
+      "mockedAIInvocations": 1,
+      "mockedPersistenceCalls": 2,
+      "publicHTTPAllowed": false
+    }
+  ],
+  "privateBuckets": {
+    "materials": true,
+    "payment-proofs": true
+  },
+  "trustedAnswerKeys": {
+    "rows": 26,
+    "objectiveKeysPresent": 9,
+    "result": "PASS"
+  },
+  "policyCatalog": {
+    "status": 406,
+    "result": "SKIPPED",
+    "reason": "Catalog read only; no SQL executor configured"
+  },
+  "unauthorizedGeneration": {
+    "status": 403,
+    "privateDownloads": 0,
+    "AIInvocations": 0,
+    "persistenceCalls": 0,
+    "result": "PASS"
+  }
+}

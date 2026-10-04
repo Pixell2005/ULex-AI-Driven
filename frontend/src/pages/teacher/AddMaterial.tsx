@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router";
 import { ArrowLeft, Upload, FileText, CheckCircle2, X, AlertCircle, School } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
+import { uploadMaterial } from "../../lib/backend";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -80,7 +81,7 @@ export default function AddMaterial() {
     setFile(f);
   }
 
-  // ── Upload to Supabase Storage + insert materials row ───────────────────────
+  // ── Authorized backend upload ───────────────────────
   async function handleUpload() {
     if (!file || !user?.id || !selectedClass || !selectedChapter) return;
     setUploading(true);
@@ -88,49 +89,13 @@ export default function AddMaterial() {
     setUploadError("");
 
     try {
-      // 1. Generate a unique storage path: materials/<uuid>/<filename>
-      const ext = file.name.split(".").pop() ?? "pdf";
-      const storagePath = `${crypto.randomUUID()}.${ext}`;
-
-      // 2. Upload to the 'materials' Storage bucket
-      const { error: storageError } = await supabase.storage
-        .from("materials")
-        .upload(storagePath, file, {
-          contentType: "application/pdf",
-          upsert: false,
-        });
-
-      if (storageError) {
-        throw new Error(storageError.message ?? "Storage upload failed.");
-      }
-
-      setUploadProgress(70);
-
-      // 3. Store the object path (not the public URL) in file_url.
-      // The backend's extract_storage_path() handles both old full URLs
-      // and new plain paths when generating signed URLs.
-      const fileUrl = storagePath;
-      setUploadProgress(85);
-
-      // 4. Insert the materials row
-      // Fields mapped exactly to the schema:
-      //   chapter_id, class_id, title, description, file_name, file_size_bytes, file_url, added_by
-      const { error: insertError } = await supabase.from("materials").insert({
-        chapter_id: selectedChapter,
-        class_id: selectedClass,
-        title: title.trim(),
-        description: description.trim() || null,
-        file_name: file.name,
-        file_size_bytes: file.size,
-        file_url: fileUrl,
-        added_by: user.id,
-      });
-
-      if (insertError) {
-        // Roll back: remove the uploaded file
-        await supabase.storage.from("materials").remove([storagePath]);
-        throw new Error(insertError.message ?? "Failed to save material record.");
-      }
+      const form = new FormData();
+      form.append("file", file);
+      form.append("class_id", selectedClass);
+      form.append("chapter_id", selectedChapter);
+      form.append("title", title.trim());
+      form.append("description", description.trim());
+      await uploadMaterial(form);
 
       setUploadProgress(100);
       setSuccess(true);

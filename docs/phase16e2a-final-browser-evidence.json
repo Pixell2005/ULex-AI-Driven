@@ -1,0 +1,213 @@
+{
+  "phase": "final post-rotation verification",
+  "browserMethod": "existing real authenticated sessions; read-only; no tokens exported",
+  "admin": {
+    "verifiedActiveSession": true,
+    "materials": [
+      {
+        "targetIndex": 1,
+        "directGETStatus": 400,
+        "directPDFBytesReturned": false,
+        "signingStatus": 200,
+        "signedGETStatus": 200,
+        "signedPDFBytesReturned": true,
+        "privateExtractionStatus": 200,
+        "pages": 47,
+        "characters": 50026
+      },
+      {
+        "targetIndex": 2,
+        "directGETStatus": 400,
+        "directPDFBytesReturned": false,
+        "signingStatus": 200,
+        "signedGETStatus": 200,
+        "signedPDFBytesReturned": true,
+        "privateExtractionStatus": 200,
+        "pages": 1,
+        "characters": 1688
+      },
+      {
+        "targetIndex": 3,
+        "directGETStatus": 400,
+        "directPDFBytesReturned": false,
+        "signingStatus": 200,
+        "signedGETStatus": 200,
+        "signedPDFBytesReturned": true,
+        "privateExtractionStatus": 200,
+        "pages": 5,
+        "characters": 9455
+      }
+    ],
+    "storageListing": {
+      "status": 200,
+      "objects": 0
+    },
+    "answerKeys": {
+      "status": 200,
+      "rows": 0
+    },
+    "proof": {
+      "directGETStatus": 400,
+      "signingStatus": 200,
+      "signedGETStatus": 200
+    },
+    "totals": {
+      "pass": 15,
+      "fail": 0,
+      "skipped": 2
+    }
+  },
+  "noLiveMutations": true,
+  "rotationExecuted": false,
+  "teacher": {
+    "verifiedActiveSession": true,
+    "materials": [
+      {
+        "targetIndex": 1,
+        "directGETStatus": 400,
+        "directPDFBytesReturned": false,
+        "signingStatus": 200,
+        "signedGETStatus": 200,
+        "signedPDFBytesReturned": true,
+        "privateExtractionStatus": 200,
+        "pages": 47,
+        "characters": 50026
+      },
+      {
+        "targetIndex": 2,
+        "directGETStatus": 400,
+        "directPDFBytesReturned": false,
+        "signingStatus": 200,
+        "signedGETStatus": 200,
+        "signedPDFBytesReturned": true,
+        "privateExtractionStatus": 200,
+        "pages": 1,
+        "characters": 1688
+      },
+      {
+        "targetIndex": 3,
+        "directGETStatus": 400,
+        "directPDFBytesReturned": false,
+        "signingStatus": 200,
+        "signedGETStatus": 200,
+        "signedPDFBytesReturned": true,
+        "privateExtractionStatus": 200,
+        "pages": 5,
+        "characters": 9455
+      }
+    ],
+    "storageListing": {
+      "status": 200,
+      "objects": 0
+    },
+    "answerKeys": {
+      "status": 200,
+      "rows": 0
+    },
+    "proof": {
+      "directGETStatus": 400,
+      "signingStatus": 403
+    },
+    "liveCanonicalHelpers": {
+      "rls_is_teacher": true,
+      "rls_teacher_sees_student": true,
+      "errors": null
+    },
+    "totals": {
+      "pass": 17,
+      "fail": 0,
+      "skipped": 3
+    }
+  },
+  "testSuites": {
+    "frontend": {
+      "passed": 68,
+      "failed": 0,
+      "skipped": 0,
+      "files": 7
+    },
+    "backend": {
+      "passed": 67,
+      "failed": 0,
+      "skipped": 0
+    },
+    "focusedPhase16e2aSecurity": {
+      "passed": 17,
+      "failed": 0
+    },
+    "typescript": "PASS",
+    "backendCompile": "PASS",
+    "productionBuild": "PASS",
+    "productionDeveloperRoutePresent": false,
+    "productionDeveloperEndpointPresent": false,
+    "buildWarnings": [
+      "Existing chunk above 500 kB",
+      "Existing Vite native-loader config warnings"
+    ]
+  },
+  "recommendationLiveINSERT": {
+    "Pending": "SKIPPED",
+    "Approved": "SKIPPED",
+    "Rejected": "SKIPPED",
+    "reason": "No transaction/rollback or dedicated disposable fixture; no recommendation mutations"
+  },
+  "student": {
+    "verifiedActiveSession": true,
+    "materials": [
+      {
+        "targetIndex": 1,
+        "directGETStatus": 400,
+        "directPDFBytesReturned": false,
+        "signingStatus": 200,
+        "signedGETStatus": 200,
+        "signedPDFBytesReturned": true,
+        "privateExtractionStatus": 200,
+        "pages": 47,
+        "characters": 50026
+      },
+      {
+        "targetIndex": 3,
+        "directGETStatus": 400,
+        "directPDFBytesReturned": false,
+        "signingStatus": 200,
+        "signedGETStatus": 200,
+        "signedPDFBytesReturned": true,
+        "privateExtractionStatus": 200,
+        "pages": 5,
+        "characters": 9455
+      }
+    ],
+    "historicalCrossClass": {
+      "targetIndex": 2,
+      "historicalTarget": true,
+      "authorizedClass": false,
+      "signingStatus": 403,
+      "directGETStatus": 400,
+      "directPDFBytesReturned": false
+    },
+    "storageListing": {
+      "status": 200,
+      "objects": 0
+    },
+    "answerKeys": {
+      "anonymousStatus": 200,
+      "anonymousRows": 0,
+      "status": 200,
+      "rows": 0
+    },
+    "proof": {
+      "directGETStatus": 400,
+      "signingStatus": 403
+    },
+    "totals": {
+      "pass": 14,
+      "fail": 0,
+      "skipped": 1
+    }
+  },
+  "browserProbeTotals": {
+    "pass": 46,
+    "fail": 0,
+    "skipped": 6
+  }
+}

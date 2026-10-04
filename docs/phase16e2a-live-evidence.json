@@ -1,0 +1,149 @@
+{
+  "mode": "read-only pre-migration; no authenticated role claims; no live writes or AI calls",
+  "migrationApplied": false,
+  "rotationApplied": false,
+  "anonymousTables": {
+    "profiles": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "classes": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "class_students": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "materials": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "practice_sessions": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "exercise_questions": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "level_recommendations": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    },
+    "registrations": {
+      "status": 200,
+      "rows": 0,
+      "result": "PASS"
+    }
+  },
+  "materials": [
+    {
+      "targetIndex": 1,
+      "format": "legacy public URL",
+      "pathSegments": 1,
+      "anonymousGETStatus": 200,
+      "anonymousBytes": 1215697,
+      "cacheControl": "public, max-age=3600",
+      "cdnCacheStatus": "HIT",
+      "result": "FAIL",
+      "privateExtraction": {
+        "pages": 47,
+        "characters": 50026,
+        "result": "PASS"
+      }
+    },
+    {
+      "targetIndex": 2,
+      "format": "legacy public URL",
+      "pathSegments": 1,
+      "anonymousGETStatus": 400,
+      "anonymousBytes": 98,
+      "cacheControl": null,
+      "cdnCacheStatus": "BYPASS",
+      "result": "PASS",
+      "privateExtraction": {
+        "pages": 5,
+        "characters": 9455,
+        "result": "PASS"
+      }
+    },
+    {
+      "targetIndex": 3,
+      "format": "legacy public URL",
+      "pathSegments": 1,
+      "anonymousGETStatus": 200,
+      "anonymousBytes": 96427,
+      "cacheControl": "public, max-age=3600",
+      "cdnCacheStatus": "HIT",
+      "result": "FAIL",
+      "privateExtraction": {
+        "pages": 1,
+        "characters": 1688,
+        "result": "PASS"
+      }
+    }
+  ],
+  "proofs": [
+    {
+      "targetIndex": 1,
+      "anonymousGETStatus": 400,
+      "result": "PASS"
+    },
+    {
+      "targetIndex": 2,
+      "anonymousGETStatus": 400,
+      "result": "PASS"
+    }
+  ],
+  "trustedAnswerKeys": {
+    "status": 200,
+    "rows": 26,
+    "objectiveKeysPresent": 9,
+    "result": "PASS"
+  },
+  "privateBuckets": {
+    "materials": true,
+    "payment-proofs": true
+  },
+  "storageInventory": {
+    "rootObjectsOrFolders": 7,
+    "flatObjects": 7,
+    "folders": 0,
+    "unreferencedFlatObjects": [
+      {
+        "targetIndex": 1,
+        "anonymousGETStatus": 400,
+        "anonymousBytes": 98,
+        "result": "PASS"
+      },
+      {
+        "targetIndex": 2,
+        "anonymousGETStatus": 400,
+        "anonymousBytes": 98,
+        "result": "PASS"
+      },
+      {
+        "targetIndex": 3,
+        "anonymousGETStatus": 400,
+        "anonymousBytes": 98,
+        "result": "PASS"
+      },
+      {
+        "targetIndex": 4,
+        "anonymousGETStatus": 400,
+        "anonymousBytes": 98,
+        "result": "PASS"
+      }
+    ],
+    "mutationsPerformed": false,
+    "listingComplete": true
+  }
+}

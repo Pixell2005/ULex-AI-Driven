@@ -1,0 +1,172 @@
+{
+  "scope": "real browser JWT sessions; read-only; no object URLs, credentials or file contents",
+  "migrationApplication": "User confirmed successful SQL Editor execution; authenticated material GET behavior changed from historical 200 to 400",
+  "student": {
+    "verifiedActiveSession": true,
+    "directEnrolledGET": {
+      "status": 400,
+      "pdfBytesReturned": false,
+      "responseBytes": 88
+    },
+    "historicalCrossClass": {
+      "backendSigningStatus": 403,
+      "directAuthenticatedGETStatus": 400,
+      "pdfBytesReturned": false,
+      "responseBytes": 88,
+      "sameHistoricalTarget": true
+    },
+    "authorizedSignedMaterial": {
+      "signingStatus": 200,
+      "objectGETStatus": 200,
+      "pdfBytesReturned": true,
+      "bytes": 1215697
+    },
+    "authorizedPrivateExtraction": {
+      "status": 200,
+      "pages": 47,
+      "characters": 50026
+    },
+    "storageListing": {
+      "status": 200,
+      "visibleObjects": 0
+    },
+    "answerKeyRows": {
+      "status": 200,
+      "rows": 0
+    },
+    "proof": {
+      "directGETStatus": 400,
+      "backendSigningStatus": 403
+    },
+    "totals": {
+      "pass": 11,
+      "fail": 0,
+      "skipped": 1
+    }
+  },
+  "teacher": {
+    "verifiedActiveSession": true,
+    "directAuthorizedMaterialGET": {
+      "status": 400,
+      "pdfBytesReturned": false,
+      "responseBytes": 88
+    },
+    "authorizedSignedMaterial": {
+      "signingStatus": 200,
+      "objectGETStatus": 200,
+      "pdfBytesReturned": true,
+      "bytes": 1215697
+    },
+    "authorizedPrivateExtraction": {
+      "status": 200,
+      "pages": 47,
+      "characters": 50026
+    },
+    "storageListing": {
+      "status": 200,
+      "visibleObjects": 0
+    },
+    "answerKeyRows": {
+      "status": 200,
+      "rows": 0
+    },
+    "proof": {
+      "directGETStatus": 400,
+      "backendSigningStatus": 403
+    },
+    "totals": {
+      "pass": 9,
+      "fail": 0,
+      "skipped": 3
+    }
+  },
+  "anonymousAnswerKeys": {
+    "status": 200,
+    "rows": 0
+  },
+  "skipped": [
+    "No unrelated Teacher class: Teacher teaches both existing classes",
+    "Live direct Storage INSERT/DELETE: no disposable fixture",
+    "Live recommendation INSERTs: no transaction/rollback fixture",
+    "Admin cross-class target is not applicable: Admin is authorized for all material classes"
+  ],
+  "mutations": {
+    "database": false,
+    "storage": false,
+    "rotation": false
+  },
+  "testSuites": {
+    "frontend": {
+      "passed": 68,
+      "failed": 0,
+      "skipped": 0,
+      "files": 7
+    },
+    "backend": {
+      "passed": 67,
+      "failed": 0,
+      "skipped": 0
+    },
+    "focusedSecurity": {
+      "passed": 17,
+      "failed": 0
+    },
+    "rotationSafetyOffline": {
+      "passed": 9,
+      "failed": 0
+    },
+    "typescript": "PASS",
+    "backendCompile": "PASS",
+    "productionBuild": "PASS",
+    "buildWarnings": [
+      "Existing large chunk",
+      "Existing Vite config native-loader warnings"
+    ]
+  },
+  "admin": {
+    "verifiedActiveSession": true,
+    "directAuthorizedMaterialGET": {
+      "status": 400,
+      "pdfBytesReturned": false,
+      "responseBytes": 88
+    },
+    "authorizedSignedMaterial": {
+      "signingStatus": 200,
+      "objectGETStatus": 200,
+      "pdfBytesReturned": true,
+      "bytes": 1215697
+    },
+    "authorizedPrivateExtraction": {
+      "status": 200,
+      "pages": 47,
+      "characters": 50026
+    },
+    "storageListing": {
+      "status": 200,
+      "visibleObjects": 0
+    },
+    "answerKeyRows": {
+      "status": 200,
+      "rows": 0
+    },
+    "proof": {
+      "directGETStatus": 400,
+      "backendSigningStatus": 200,
+      "signedObjectGETStatus": 200
+    },
+    "totals": {
+      "pass": 9,
+      "fail": 0,
+      "skipped": 2
+    }
+  },
+  "browserProbeTotals": {
+    "pass": 29,
+    "fail": 0,
+    "skipped": 6
+  },
+  "policyCatalog": {
+    "result": "SKIPPED",
+    "reason": "REST pg_catalog access returned 406; optional manual read-only query requested"
+  }
+}

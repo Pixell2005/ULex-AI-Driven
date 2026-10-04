@@ -35,3 +35,9 @@ supabase/.temp/
 
 # Local backup archive
 frontend/src.zip
+
+# Local legacy rotation journal (contains private object locators)
+backend/.phase16e2a-rotation.json*
+
+# Local live-audit target identifiers/object paths (no credentials)
+frontend/tests/.phase16e2a-targets.json

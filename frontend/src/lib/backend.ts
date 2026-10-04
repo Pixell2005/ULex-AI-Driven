@@ -103,8 +103,7 @@ async function _handleJson<T>(res: Response): Promise<T> {
  * Throws an Error with a human-readable message on any failure.
  */
 export async function testAIQuestion(body: AITestRequest): Promise<AITestResponse> {
-  // Public endpoint — intentionally sent WITHOUT Authorization.
-  const res = await fetch(`${BACKEND_URL}/api/ai/test`, _jsonInit(body));
+  const res = await authenticatedFetch("/api/ai/test", _jsonInit(body));
   return _handleJson<AITestResponse>(res);
 }
 
@@ -235,6 +234,16 @@ export async function getMaterialDownloadUrl(materialId: string): Promise<string
   const res = await authenticatedFetch(`/api/materials/${materialId}/download-url`);
   const data = await _handleJson<SignedUrlResponse>(res);
   return data.url;
+}
+
+export async function uploadMaterial(form: FormData): Promise<void> {
+  const res = await authenticatedFetch("/api/materials", { method: "POST", body: form });
+  await _handleJson(res);
+}
+
+export async function deleteMaterial(materialId: string): Promise<void> {
+  const res = await authenticatedFetch(`/api/materials/${materialId}`, { method: "DELETE" });
+  await _handleJson(res);
 }
 
 /**
