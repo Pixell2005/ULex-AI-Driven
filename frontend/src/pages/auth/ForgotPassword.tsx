@@ -1,14 +1,29 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
+import { supabase } from "../../lib/supabase";
 import { Sparkles, Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
 
-  function handleSubmit(e: React.FormEvent) {
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const pending = useRef(false);
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSent(true);
+    if (pending.current) return;
+    const address = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) { setError("Enter a valid email address."); return; }
+    pending.current = true; setLoading(true); setError("");
+    try {
+      const { error: providerError } = await supabase.auth.resetPasswordForEmail(address, {
+        redirectTo: new URL("/reset-password", window.location.origin).href,
+      });
+      if (providerError) throw providerError;
+      setSent(true);
+    } catch { setError("Could not request a password reset. Please try again."); }
+    finally { pending.current = false; setLoading(false); }
   }
 
   return (
@@ -31,7 +46,7 @@ export default function ForgotPassword() {
               </div>
               <h2 className="font-800 text-gray-900 mb-2">Check your email</h2>
               <p className="text-sm text-gray-500 leading-relaxed mb-6">
-                We sent a password reset link to <strong>{email}</strong>. Check your inbox and follow the instructions.
+                If an account exists for <strong>{email.trim()}</strong>, you will receive a password reset link. Check your inbox and follow the instructions.
               </p>
               <Link to="/login" className="text-sm text-brand-600 font-600 hover:text-brand-700">
                 Back to sign in
@@ -48,6 +63,7 @@ export default function ForgotPassword() {
                   <p className="text-sm text-gray-500">Enter your email to reset it.</p>
                 </div>
               </div>
+              {error && <p role="alert" className="text-sm text-danger mb-4">{error}</p>}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-sm font-500 text-gray-700 mb-1.5">University email</label>
@@ -60,8 +76,8 @@ export default function ForgotPassword() {
                     className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
                   />
                 </div>
-                <button type="submit" className="w-full bg-brand-600 text-white py-2.5 rounded-xl font-600 text-sm hover:bg-brand-700 transition-colors">
-                  Send reset link
+                <button type="submit" disabled={loading} className="w-full bg-brand-600 text-white py-2.5 rounded-xl font-600 text-sm hover:bg-brand-700 transition-colors">
+                  {loading ? "Sending..." : "Send reset link"}
                 </button>
               </form>
             </>

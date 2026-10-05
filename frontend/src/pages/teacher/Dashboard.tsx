@@ -1,3 +1,4 @@
+import { averageScore, hasScore } from "../../lib/scores";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { useApp } from "../../context/AppContext";
@@ -18,8 +19,8 @@ interface ClassMetrics {
   classId: string;
   studentCount: number;
   materialCount: number;
-  avgScore: number;
-  performance: { listening: number; speaking: number; reading: number; writing: number };
+  avgScore: number | null;
+  performance: { listening: number | null; speaking: number | null; reading: number | null; writing: number | null };
   needsAttention: { id: string; name: string }[];
 }
 
@@ -37,7 +38,7 @@ interface RecentRow {
 
 const skillBarColors = ["#3B82F6", "#8368CA", "#10B981", "#9A8710"];
 const scoreColor = (s: number) => s >= 80 ? "text-success" : s >= 65 ? "text-write" : "text-danger";
-const avg = (arr: number[]) => arr.length === 0 ? 0 : Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+const avg = averageScore;
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -69,8 +70,8 @@ function ClassPerformanceCard({ cls, metrics }: { cls: DbClass; metrics: ClassMe
         </div>
         <div className="flex items-center gap-3 text-right">
           <div>
-            <p className={`text-lg font-800 ${metrics.avgScore > 0 ? scoreColor(metrics.avgScore) : "text-gray-400"}`}>
-              {metrics.avgScore > 0 ? `${metrics.avgScore}%` : "—"}
+            <p className={`text-lg font-800 ${metrics.avgScore != null ? scoreColor(metrics.avgScore) : "text-gray-400"}`}>
+              {metrics.avgScore != null ? `${metrics.avgScore}%` : "—"}
             </p>
             <p className="text-xs text-gray-400">avg score</p>
           </div>
@@ -97,9 +98,9 @@ function ClassPerformanceCard({ cls, metrics }: { cls: DbClass; metrics: ClassMe
               <div key={skill} className="flex items-center gap-2">
                 <span className="text-xs text-gray-500 w-16 flex-shrink-0">{skill}</span>
                 <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full rounded-full" style={{ width: `${a}%`, backgroundColor: skillBarColors[i] }} />
+                  <div className="h-full rounded-full" style={{ width: `${a ?? 0}%`, backgroundColor: skillBarColors[i] }} />
                 </div>
-                <span className="text-xs font-700 text-gray-700 w-8 text-right">{a > 0 ? `${a}%` : "—"}</span>
+                <span className="text-xs font-700 text-gray-700 w-8 text-right">{a != null ? `${a}%` : "—"}</span>
               </div>
             ))}
           </div>
@@ -225,7 +226,7 @@ export default function TeacherDashboard() {
           .in("student_id", allStudentIds)
           .not("score", "is", null)
           .order("created_at", { ascending: false });
-        sessions = (sessData ?? []) as typeof sessions;
+        sessions = (sessData ?? []).filter(hasScore) as typeof sessions;
       }
 
       // Sessions by student
@@ -264,7 +265,7 @@ export default function TeacherDashboard() {
         for (const st of studs) {
           const stSessions = sessionsByStudent[st.student_id] ?? [];
           const stAvg = avg(stSessions.map((s) => s.score));
-          if (st.student.status === "Needs Attention" || (stSessions.length > 0 && stAvg < 65)) {
+          if (st.student.status === "Needs Attention" || (stSessions.length > 0 && stAvg != null && stAvg < 65)) {
             needsAttention.push({ id: st.student_id, name: st.student.name });
           }
         }
@@ -321,7 +322,7 @@ export default function TeacherDashboard() {
 
   const totalStudents = Object.values(metricsMap).reduce((s, m) => s + m.studentCount, 0);
   const totalMaterials = Object.values(metricsMap).reduce((s, m) => s + m.materialCount, 0);
-  const allScores = Object.values(metricsMap).filter((m) => m.avgScore > 0).map((m) => m.avgScore);
+  const allScores = Object.values(metricsMap).map((m) => m.avgScore);
   const overallAvg = avg(allScores);
   const totalNeedAttention = Object.values(metricsMap).reduce((s, m) => s + m.needsAttention.length, 0);
 
@@ -346,7 +347,7 @@ export default function TeacherDashboard() {
               {[
                 { label: "Total Students", val: totalStudents, sub: `${classes.length} classes`, icon: Users, color: "bg-brand-50 text-brand-600" },
                 { label: "Total Materials", val: totalMaterials, sub: "across all classes", icon: FileText, color: "bg-read-bg text-read" },
-                { label: "Overall Avg Score", val: overallAvg > 0 ? `${overallAvg}%` : "—", sub: "all classes", icon: BarChart2, color: "bg-write-bg text-write" },
+                { label: "Overall Avg Score", val: overallAvg != null ? `${overallAvg}%` : "—", sub: "all classes", icon: BarChart2, color: "bg-write-bg text-write" },
                 { label: "Need Attention", val: totalNeedAttention, sub: "students", icon: AlertCircle, color: totalNeedAttention > 0 ? "bg-danger-bg text-danger" : "bg-gray-50 text-gray-400" },
               ].map(({ label, val, sub, icon: Icon, color }) => (
                 <div key={label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
@@ -366,7 +367,7 @@ export default function TeacherDashboard() {
                 <h2 className="text-base font-700 text-gray-900 mb-4">Class Performance</h2>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                   {classes.map((cls) => (
-                    <ClassPerformanceCard key={cls.id} cls={cls} metrics={metricsMap[cls.id] ?? { classId: cls.id, studentCount: 0, materialCount: 0, avgScore: 0, performance: { listening: 0, speaking: 0, reading: 0, writing: 0 }, needsAttention: [] }} />
+                    <ClassPerformanceCard key={cls.id} cls={cls} metrics={metricsMap[cls.id] ?? { classId: cls.id, studentCount: 0, materialCount: 0, avgScore: null, performance: { listening: null, speaking: null, reading: null, writing: null }, needsAttention: [] }} />
                   ))}
                 </div>
               </div>

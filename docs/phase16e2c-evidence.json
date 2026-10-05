@@ -1,0 +1,123 @@
+{
+  "phase": "16E.2C",
+  "date": "2026-10-05",
+  "timezone": "Asia/Jakarta",
+  "branch": "development",
+  "baselineHEAD": "6f06e108853745b97978ad946b4e97c64a7132df",
+  "findings": {
+    "F8": "CLOSED implementation and zero-score UI regression",
+    "F10": "CLOSED implementation; actual email/link and Dashboard redirect configuration remain manual checks",
+    "F13": "CLOSED implementation and component regression"
+  },
+  "suites": {
+    "frontend": {
+      "pass": 152,
+      "fail": 0,
+      "skipped": 0,
+      "files": 13
+    },
+    "backend": {
+      "pass": 69,
+      "fail": 0,
+      "skipped": 0
+    },
+    "isolatedPostgreSQL": {
+      "pass": 29,
+      "fail": 0,
+      "skipped": 1
+    },
+    "focusedScores": {
+      "pass": 31,
+      "fail": 0,
+      "skipped": 0,
+      "subset": true
+    },
+    "focusedAuth": {
+      "pass": 18,
+      "fail": 0,
+      "skipped": 0,
+      "subset": true
+    },
+    "focusedPractice": {
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0,
+      "subset": true
+    },
+    "strictMode": {
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0,
+      "subset": true
+    },
+    "recoveryRoleGuard": {
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0,
+      "subset": true
+    }
+  },
+  "checks": {
+    "frontendTypeScript": "PASS",
+    "edgeTypeScript": "PASS",
+    "pythonCompile": "PASS",
+    "productionBuild": "PASS",
+    "gitDiffCheck": "PASS",
+    "productionDeveloperRoutesAbsent": "PASS"
+  },
+  "liveBrowser": {
+    "StudentProgressReadingZeroAndWeakArea": "PASS",
+    "StudentHistoryZeroCompleted": "PASS",
+    "StudentPracticeDetailZeroWithFeedback": "PASS",
+    "StudentProfile": "PASS",
+    "ordinarySessionRecoveryRouteDenied": "PASS",
+    "LoginRendered": "PASS",
+    "RegisterRenderedWithoutSubmission": "PASS",
+    "ForgotPasswordRenderedWithoutSubmission": "PASS"
+  },
+  "skippedManual": [
+    "real recovery email delivery and callback/update E2E",
+    "Supabase Dashboard SITE_URL/redirect allow-list verification",
+    "live Teacher zero-only fixtures/role checks (mock component tests passed)",
+    "live NULL-session detail fixture (mock component test passed)",
+    "live paid generation/evaluation, registration/account mutations",
+    "true multi-connection SQL lock contention"
+  ],
+  "securityArchitectureModified": false,
+  "backendModified": false,
+  "supabaseModified": false,
+  "schemaModified": false,
+  "deployment": false,
+  "rotation": false,
+  "liveDataWrites": false,
+  "commit": false,
+  "push": false,
+  "merge": false,
+  "phase16e3Started": false,
+  "remainingConfirmedScopedDefects": [],
+  "filesChanged": [
+    "docs/phase16e2c-evidence.json",
+    "docs/phase16e2c-report.md",
+    "frontend/src/lib/password-recovery.ts",
+    "frontend/src/lib/scores.ts",
+    "frontend/src/pages/auth/ForgotPassword.tsx",
+    "frontend/src/pages/auth/Login.tsx",
+    "frontend/src/pages/auth/ResetPassword.tsx",
+    "frontend/src/pages/student/Dashboard.tsx",
+    "frontend/src/pages/student/Exercise.tsx",
+    "frontend/src/pages/student/GeneratePractice.tsx",
+    "frontend/src/pages/student/PracticeDetail.tsx",
+    "frontend/src/pages/student/Profile.tsx",
+    "frontend/src/pages/student/Progress.tsx",
+    "frontend/src/pages/teacher/Dashboard.tsx",
+    "frontend/src/pages/teacher/StudentAnalytics.tsx",
+    "frontend/src/pages/teacher/Students.tsx",
+    "frontend/src/routes.tsx",
+    "frontend/tests/auth-routes.test.tsx",
+    "frontend/tests/phase16e1-audit.test.tsx",
+    "frontend/tests/phase16e2a-routes.test.tsx",
+    "frontend/tests/phase16e2c-auth.test.tsx",
+    "frontend/tests/phase16e2c-practice.test.tsx",
+    "frontend/tests/phase16e2c-scores.test.tsx"
+  ]
+}

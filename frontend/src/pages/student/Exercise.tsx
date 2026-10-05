@@ -14,7 +14,7 @@ export default function Exercise() {
   // materialId comes from the URL: /student/practice/:chapterId/:materialId/exercise
   const { materialId } = useParams<{ chapterId: string; materialId: string }>();
   const { user } = useApp();
-  const { skill = "reading", materialTitle = "Daily Conversation", chapterTitle = "Daily Conversations" } =
+  const { skill = "reading", materialTitle = "Practice Material", chapterTitle = "Chapter" } =
     (location.state as any) ?? {};
 
   // ── AI exercise state ──────────────────────────────────────────────────────

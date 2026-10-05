@@ -164,3 +164,5 @@ it("switching accounts waits and ignores the old account's pending profile", asy
   expect(router.state.location.pathname).toBe("/teacher");
   expect(mounts).toBe(1);
 });
+
+it.each([null,{...profile(),status:"Inactive"},{...profile(),role:"owner"}])("recovery event cannot bypass missing/inactive/invalid profile",async(data)=>{auth.profile.mockResolvedValue({data,error:null});await start("/student");await event(session(),"PASSWORD_RECOVERY");expect(router.state.location.pathname).toBe("/login");expect(mounts).toBe(0);});

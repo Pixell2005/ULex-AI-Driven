@@ -1,3 +1,4 @@
+import { averageScore, hasScore } from "../../lib/scores";
 import { useNavigate } from "react-router";
 import { ChevronRight, Search, School, ChevronDown, Check, Loader2 } from "lucide-react";
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -20,7 +21,7 @@ interface DbStudent {
   className: string;
   level: string | null;
   status: string;
-  avgScore: number;
+  avgScore: number | null;
   sessionCount: number;
 }
 
@@ -34,7 +35,7 @@ const statusBadge: Record<string, string> = {
   "Needs Attention": "bg-danger-bg text-danger",
 };
 
-const avg = (arr: number[]) => arr.length === 0 ? 0 : Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+const avg = averageScore;
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
@@ -122,7 +123,7 @@ export default function TeacherStudents() {
         .in("student_id", allStudentIds)
         .not("score", "is", null);
 
-      for (const s of (sessData ?? []) as { student_id: string; score: number }[]) {
+      for (const s of (sessData ?? []).filter(hasScore) as { student_id: string; score: number }[]) {
         if (!sessionsByStudent[s.student_id]) sessionsByStudent[s.student_id] = [];
         sessionsByStudent[s.student_id].push({ score: s.score });
       }
@@ -299,8 +300,8 @@ export default function TeacherStudents() {
                     </span>
                   </td>
                   <td className="px-5 py-4 text-gray-600">{s.level ?? "—"}</td>
-                  <td className={`px-5 py-4 text-right font-700 ${s.avgScore > 0 ? scoreColor(s.avgScore) : "text-gray-400"}`}>
-                    {s.avgScore > 0 ? `${s.avgScore}%` : "—"}
+                  <td className={`px-5 py-4 text-right font-700 ${s.avgScore != null ? scoreColor(s.avgScore) : "text-gray-400"}`}>
+                    {s.avgScore != null ? `${s.avgScore}%` : "—"}
                   </td>
                   <td className="px-5 py-4 text-right text-gray-600">
                     {s.sessionCount > 0 ? s.sessionCount : "—"}
@@ -353,8 +354,8 @@ export default function TeacherStudents() {
                 </div>
               </div>
               <div className="flex items-center gap-2 flex-shrink-0">
-                <span className={`font-700 text-sm ${s.avgScore > 0 ? scoreColor(s.avgScore) : "text-gray-400"}`}>
-                  {s.avgScore > 0 ? `${s.avgScore}%` : "—"}
+                <span className={`font-700 text-sm ${s.avgScore != null ? scoreColor(s.avgScore) : "text-gray-400"}`}>
+                  {s.avgScore != null ? `${s.avgScore}%` : "—"}
                 </span>
                 <ChevronRight size={14} className="text-gray-300" />
               </div>

@@ -1,3 +1,4 @@
+import { averageScore, hasScore } from "../../lib/scores";
 import { useState, useEffect } from "react";
 import { GraduationCap, Loader2 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
@@ -11,7 +12,7 @@ interface ProfileData {
 }
 
 interface StatsData {
-  overall: number;
+  overall: number | null;
   totalSessions: number;
   bestSkill: string | null;
 }
@@ -21,9 +22,9 @@ interface StatsData {
 function capitalize(s: string) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
 function computeStats(sessions: { skill: string; score: number }[]): StatsData {
-  if (sessions.length === 0) return { overall: 0, totalSessions: 0, bestSkill: null };
+  if (sessions.length === 0) return { overall: null, totalSessions: 0, bestSkill: null };
 
-  const avg = (arr: number[]) => arr.length === 0 ? 0 : Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+  const avg = averageScore;
   const overall = avg(sessions.map((s) => s.score));
 
   const skillScores: Record<string, number[]> = {};
@@ -33,10 +34,10 @@ function computeStats(sessions: { skill: string; score: number }[]): StatsData {
   }
 
   let bestSkill: string | null = null;
-  let bestAvg = 0;
+  let bestAvg = -1;
   for (const [skill, scores] of Object.entries(skillScores)) {
     const a = avg(scores);
-    if (a > bestAvg) { bestAvg = a; bestSkill = skill; }
+    if (a != null && a > bestAvg) { bestAvg = a; bestSkill = skill; }
   }
 
   return { overall, totalSessions: sessions.length, bestSkill };
@@ -48,7 +49,7 @@ export default function StudentProfile() {
   const { user } = useApp();
 
   const [profile, setProfile] = useState<ProfileData>({ nim: null, phone: null });
-  const [stats, setStats] = useState<StatsData>({ overall: 0, totalSessions: 0, bestSkill: null });
+  const [stats, setStats] = useState<StatsData>({ overall: null, totalSessions: 0, bestSkill: null });
   const [loading, setLoading] = useState(true);
 
   const name = user?.name ?? "Student";
@@ -77,7 +78,7 @@ export default function StudentProfile() {
         .not("score", "is", null);
 
       if (sessions) {
-        setStats(computeStats(sessions as { skill: string; score: number }[]));
+        setStats(computeStats(sessions.filter(hasScore) as { skill: string; score: number }[]));
       }
 
       setLoading(false);
@@ -115,7 +116,7 @@ export default function StudentProfile() {
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
-            { label: "Overall", val: stats.overall > 0 ? `${stats.overall}%` : "—" },
+            { label: "Overall", val: stats.overall != null ? `${stats.overall}%` : "—" },
             { label: "Sessions", val: stats.totalSessions > 0 ? String(stats.totalSessions) : "—" },
             { label: "Best skill", val: stats.bestSkill ? capitalize(stats.bestSkill) : "—" },
             { label: "Level", val: user?.level ?? "—" },

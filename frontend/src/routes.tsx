@@ -3,6 +3,7 @@ import Landing from "./pages/auth/Landing";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import ForgotPassword from "./pages/auth/ForgotPassword";
+import ResetPassword from "./pages/auth/ResetPassword";
 import AcceptInvite from "./pages/auth/AcceptInvite";
 import AppShell from "./components/layout/AppShell";
 import RequireRole from "./components/auth/RequireRole";
@@ -50,6 +51,7 @@ export const router = createBrowserRouter([
   { path: "/login", Component: Login },
   { path: "/register", Component: Register },
   { path: "/forgot-password", Component: ForgotPassword },
+  { path: "/reset-password", Component: ResetPassword },
   { path: "/accept-invite", Component: AcceptInvite },
 
   {

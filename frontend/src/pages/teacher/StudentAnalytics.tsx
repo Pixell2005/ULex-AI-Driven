@@ -1,3 +1,4 @@
+import { averageScore, hasScore } from "../../lib/scores";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Star, AlertCircle, Loader2 } from "lucide-react";
@@ -31,7 +32,7 @@ interface SessionRow {
 const scoreColor = (s: number) => s >= 80 ? "text-success" : s >= 65 ? "text-write" : "text-danger";
 const skillColors: Record<string, string> = { Listening: "#3B82F6", Speaking: "#8368CA", Reading: "#10B981", Writing: "#9A8710" };
 const skillBgs: Record<string, string> = { Listening: "bg-listen-bg text-listen", Speaking: "bg-speak-bg text-speak", Reading: "bg-read-bg text-read", Writing: "bg-write-bg text-write" };
-const avg = (arr: number[]) => arr.length === 0 ? 0 : Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+const avg = averageScore;
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function fmtDate(iso: string) {
@@ -113,7 +114,7 @@ export default function StudentAnalytics() {
         .not("score", "is", null)
         .order("created_at", { ascending: false });
 
-      setSessions((sessData ?? []) as SessionRow[]);
+      setSessions((sessData ?? []).filter(hasScore) as SessionRow[]);
       setLoading(false);
     }
 
@@ -156,7 +157,7 @@ export default function StudentAnalytics() {
   for (const s of sessions) {
     if (skillScores[s.skill]) skillScores[s.skill].push(s.score);
   }
-  const skills: Record<string, number> = {};
+  const skills: Record<string, number | null> = {};
   for (const k of Object.keys(skillScores)) skills[k] = avg(skillScores[k]);
 
   // Weekly trend (ascending)
@@ -222,8 +223,8 @@ export default function StudentAnalytics() {
           </div>
           <div className="bg-gray-50 rounded-xl p-3 text-center">
             <p className="text-xs text-gray-400 mb-0.5">Avg Score</p>
-            <p className={`font-800 ${avgScore > 0 ? scoreColor(avgScore) : "text-gray-400"}`}>
-              {avgScore > 0 ? `${avgScore}%` : "—"}
+            <p className={`font-800 ${avgScore != null ? scoreColor(avgScore) : "text-gray-400"}`}>
+              {avgScore != null ? `${avgScore}%` : "—"}
             </p>
           </div>
           <div className="bg-gray-50 rounded-xl p-3 text-center">
@@ -234,7 +235,7 @@ export default function StudentAnalytics() {
       </div>
 
       {/* Skill performance */}
-      {Object.values(skills).some((v) => v > 0) && (
+      {Object.values(skills).some((v) => v != null) && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <h2 className="font-700 text-gray-900 mb-4">Skill Performance</h2>
           <div className="grid grid-cols-2 gap-3">
@@ -248,12 +249,12 @@ export default function StudentAnalytics() {
                   <div className="flex-1">
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-xs text-gray-600">{label}</span>
-                      <span className={`text-xs font-700 ${score > 0 ? scoreColor(score) : "text-gray-400"}`}>
-                        {score > 0 ? `${score}%` : "—"}
+                      <span className={`text-xs font-700 ${score != null ? scoreColor(score) : "text-gray-400"}`}>
+                        {score != null ? `${score}%` : "—"}
                       </span>
                     </div>
                     <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
-                      <div className="h-full rounded-full" style={{ width: `${score}%`, backgroundColor: skillColors[label] ?? "#9CA3AF" }} />
+                      <div className="h-full rounded-full" style={{ width: `${score ?? 0}%`, backgroundColor: skillColors[label] ?? "#9CA3AF" }} />
                     </div>
                   </div>
                 </div>

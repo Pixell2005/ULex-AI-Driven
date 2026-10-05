@@ -1,3 +1,4 @@
+import { averageScore, hasScore } from "../../lib/scores";
 import { useState, useEffect } from "react";
 import { TrendingUp, Loader2, AlertCircle, BookOpen } from "lucide-react";
 import {
@@ -16,7 +17,7 @@ interface SessionRow {
 
 interface ProgressState {
   overall: number;
-  skills: Record<string, number>;
+  skills: Record<string, number | null>;
   totalSessions: number;
   trend: { label: string; listening: number | null; speaking: number | null; reading: number | null; writing: number | null }[];
   areasToImprove: string[];
@@ -43,11 +44,12 @@ const skillConfig = [
   { key: "writing", label: "Writing", color: "#9A8710", bg: "bg-write-bg", text: "text-write" },
 ];
 
-function computeProgress(rows: SessionRow[]): ProgressState {
+export function computeProgress(input: (Omit<SessionRow, "score"> & { score: number | null })[]): ProgressState {
+  const rows = input.filter(hasScore);
   if (rows.length === 0) {
     return {
       overall: 0,
-      skills: { listening: 0, speaking: 0, reading: 0, writing: 0 },
+      skills: { listening: null, speaking: null, reading: null, writing: null },
       totalSessions: 0,
       trend: [],
       areasToImprove: [],
@@ -60,12 +62,12 @@ function computeProgress(rows: SessionRow[]): ProgressState {
     if (skillScores[r.skill]) skillScores[r.skill].push(r.score);
   }
 
-  const avg = (arr: number[]) => (arr.length === 0 ? 0 : Math.round(arr.reduce((a, b) => a + b, 0) / arr.length));
-  const skills: Record<string, number> = {};
+  const avg = averageScore;
+  const skills: Record<string, number | null> = {};
   for (const k of Object.keys(skillScores)) skills[k] = avg(skillScores[k]);
 
   const allScores = rows.map((r) => r.score);
-  const overall = avg(allScores);
+  const overall = avg(allScores)!;
 
   // Chronological trend: group by week
   const sorted = [...rows].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
@@ -92,9 +94,9 @@ function computeProgress(rows: SessionRow[]): ProgressState {
   const areasToImprove: string[] = [];
   const sortedSkills = skillConfig
     .filter(({ key }) => skillScores[key].length > 0)
-    .sort((a, b) => skills[a.key] - skills[b.key]);
+    .sort((a, b) => skills[a.key]! - skills[b.key]!);
   for (const { key, label } of sortedSkills) {
-    if (skills[key] < overall && skills[key] > 0) areasToImprove.push(`${label} practice`);
+    if (skills[key]! < overall || skills[key] === 0) areasToImprove.push(`${label} practice`);
   }
 
   return { overall, skills, totalSessions: rows.length, trend, areasToImprove };
@@ -130,7 +132,7 @@ export default function Progress() {
         return;
       }
 
-      setProgress(computeProgress((data ?? []) as SessionRow[]));
+      setProgress(computeProgress((data ?? []).filter(hasScore) as SessionRow[]));
       setLoading(false);
     }
 
@@ -207,16 +209,16 @@ export default function Progress() {
       {/* Skill cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {skillConfig.map(({ key, label, color, bg, text }) => {
-          const val = skillAvgs[key] ?? 0;
+          const val = skillAvgs[key];
           return (
             <div key={key} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
               <div className={`w-8 h-8 rounded-xl ${bg} flex items-center justify-center mb-3`}>
                 <span className={`text-xs font-800 ${text}`}>{label[0]}</span>
               </div>
               <p className="text-xs font-600 text-gray-400 uppercase tracking-wide mb-1">{label}</p>
-              <p className="text-2xl font-800 text-gray-900 mb-2">{val > 0 ? `${val}%` : "—"}</p>
+              <p className="text-2xl font-800 text-gray-900 mb-2">{val != null ? `${val}%` : "—"}</p>
               <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                <div className="h-full rounded-full" style={{ width: `${val}%`, backgroundColor: color }} />
+                <div className="h-full rounded-full" style={{ width: `${val ?? 0}%`, backgroundColor: color }} />
               </div>
             </div>
           );

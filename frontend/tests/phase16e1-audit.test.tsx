@@ -1,4 +1,4 @@
-// F12 regression plus retained F10/F13 defect reproducers; not full acceptance.
+// Regression tests for the former F10/F12/F13 reproducers.
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -16,7 +16,7 @@ let router: ReturnType<typeof createMemoryRouter>;
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   api.generate.mockReset().mockRejectedValue(new Error("Offline fixture: no AI request"));
-  api.reset.mockReset();
+  api.reset.mockReset().mockResolvedValue({error:null});
   host = document.createElement("div"); document.body.append(host); root = createRoot(host);
 });
 afterEach(async () => {
@@ -30,16 +30,18 @@ it("one generation invocation on one development StrictMode mount (F12 fixed)", 
   await render(<Exercise />, "/student/practice/:chapterId/:materialId/exercise", "/student/practice/chapter/material/exercise");
   expect(api.generate).toHaveBeenCalledTimes(1);
 });
-it("reproduces Practice Ready without exercise generation", async () => {
+it("configuration is ready without claiming exercise generation", async () => {
   vi.useFakeTimers();
   await render(<GeneratePractice />, "/student/practice/:chapterId/:materialId/generate", "/student/practice/chapter/material/generate");
   await act(async () => vi.advanceTimersByTime(3200));
-  expect(host.textContent).toContain("Practice Ready");
+  expect(host.textContent).toContain("Ready to start");
+  expect(host.textContent).not.toContain("Practice Ready");
   expect(api.generate).not.toHaveBeenCalled();
 });
-it("reproduces password-reset sent confirmation with no reset API call", async () => {
+it("empty reset submission never claims success", async () => {
   await render(<ForgotPassword />, "/forgot-password", "/forgot-password");
   await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
-  expect(host.textContent).toContain("We sent a password reset link");
+  expect(host.textContent).toContain("Enter a valid email address");
+  expect(host.textContent).not.toContain("Check your email");
   expect(api.reset).not.toHaveBeenCalled();
 });

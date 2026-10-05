@@ -9,7 +9,7 @@ import { supabase } from "../../lib/supabase";
 interface SessionRow {
   id: string;
   skill: string;
-  score: number;
+  score: number | null;
   cefr_level_at_session: string | null;
   duration_seconds: number | null;
   feedback: string | null;
@@ -159,7 +159,8 @@ export default function PracticeDetail() {
   // ── Render: session detail ──────────────────────────────────────────────────
 
   const skillLabel = capitalize(session.skill);
-  const breakdownEntries = session.score_breakdown
+  const completed = session.score != null;
+  const breakdownEntries = completed && session.score_breakdown
     ? Object.entries(session.score_breakdown).map(([name, score]) => ({
         name: name.charAt(0).toUpperCase() + name.slice(1),
         score: Number(score),
@@ -194,8 +195,8 @@ export default function PracticeDetail() {
         </div>
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-gray-50 rounded-xl p-3 text-center">
-            <p className={`text-2xl font-800 ${scoreColor(session.score)}`}>
-              {session.score}%
+            <p className={`text-2xl font-800 ${completed ? scoreColor(session.score!) : "text-gray-400"}`}>
+              {completed ? `${session.score}%` : "—"}
             </p>
             <p className="text-xs text-gray-400">Score</p>
           </div>
@@ -221,6 +222,8 @@ export default function PracticeDetail() {
           </div>
         </div>
       </div>
+
+      {!completed && <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5"><h2 className="font-700 text-gray-900">Practice not completed</h2><p className="text-sm text-gray-500 mt-1">This session has not been evaluated. No score or feedback is available.</p></div>}
 
       {/* Score Breakdown */}
       {breakdownEntries.length > 0 && (
@@ -248,7 +251,7 @@ export default function PracticeDetail() {
       )}
 
       {/* Strengths */}
-      {session.strengths && session.strengths.length > 0 && (
+      {completed && session.strengths && session.strengths.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <p className="text-xs font-700 text-success uppercase tracking-wide mb-3">
             What went well
@@ -265,7 +268,7 @@ export default function PracticeDetail() {
       )}
 
       {/* Improvements */}
-      {session.improvements && session.improvements.length > 0 && (
+      {completed && session.improvements && session.improvements.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <p className="text-xs font-700 text-warning uppercase tracking-wide mb-3">
             Areas to improve
@@ -282,7 +285,7 @@ export default function PracticeDetail() {
       )}
 
       {/* AI Feedback */}
-      {session.feedback && (
+      {completed && session.feedback && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-5 h-5 rounded-md bg-brand-50 flex items-center justify-center">

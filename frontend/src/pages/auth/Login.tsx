@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useLocation } from "react-router";
 import { Sparkles, Eye, EyeOff } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import type { Role } from "../../context/AppContext";
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
@@ -101,6 +102,7 @@ export default function Login() {
 
         {/* Form */}
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+          {(location.state as { passwordReset?: boolean } | null)?.passwordReset && <p role="status" className="text-sm text-success mb-4">Password changed successfully. Sign in with your new password.</p>}
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
               <div className="bg-danger-bg border border-danger/20 text-danger text-sm rounded-xl px-4 py-3">

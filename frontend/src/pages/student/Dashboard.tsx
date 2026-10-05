@@ -1,3 +1,4 @@
+import { averageScore, hasScore } from "../../lib/scores";
 import { useNavigate, useLocation } from "react-router";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -40,8 +41,8 @@ interface DbChapter { id: string; number: string; title: string; description: st
 interface RecentSession { id: string; skill: string; score: number; created_at: string; material_title: string | null; }
 
 interface ProgressData {
-  overall: number;
-  skills: Record<string, number>;
+  overall: number | null;
+  skills: Record<string, number | null>;
   trend: { label: string; listening: number | null; speaking: number | null; reading: number | null; writing: number | null }[];
 }
 
@@ -75,7 +76,7 @@ export default function StudentDashboard() {
   const [chapters, setChapters] = useState<DbChapter[]>([]);
   const [matCounts, setMatCounts] = useState<Record<string, number>>({});
   const [recent, setRecent] = useState<RecentSession[]>([]);
-  const [progress, setProgress] = useState<ProgressData>({ overall: 0, skills: {}, trend: [] });
+  const [progress, setProgress] = useState<ProgressData>({ overall: null, skills: {}, trend: [] });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -113,14 +114,15 @@ export default function StudentDashboard() {
       }
 
       // 3. Completed practice sessions (score IS NOT NULL)
-      const { data: sessions } = await supabase
+      const { data: sessionRows } = await supabase
         .from("practice_sessions")
         .select("id, skill, score, created_at, material_id")
         .eq("student_id", user!.id)
         .not("score", "is", null)
         .order("created_at", { ascending: false });
 
-      if (sessions && sessions.length > 0) {
+      const sessions = (sessionRows ?? []).filter(hasScore);
+      if (sessions.length > 0) {
         // Fetch material titles
         const matIds = [...new Set(sessions.map((s) => s.material_id))];
         const { data: matData } = await supabase.from("materials").select("id, title").in("id", matIds);
@@ -139,14 +141,14 @@ export default function StudentDashboard() {
         );
 
         // Progress computation
-        const avg = (arr: number[]) => arr.length === 0 ? 0 : Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
+        const avg = averageScore;
         const skillScores: Record<string, number[]> = { listening: [], speaking: [], reading: [], writing: [] };
         for (const s of sessions) {
           if (skillScores[s.skill]) skillScores[s.skill].push(s.score as number);
         }
-        const skills: Record<string, number> = {};
+        const skills: Record<string, number | null> = {};
         for (const k of Object.keys(skillScores)) skills[k] = avg(skillScores[k]);
-        const overall = avg(sessions.map((s) => s.score as number));
+        const overall = avg(sessions.map((s) => s.score as number))!;
 
         // Weekly trend
         const sorted = [...sessions].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
@@ -268,7 +270,7 @@ export default function StudentDashboard() {
             <div>
               <h2 className="text-base font-700 text-gray-900">Your Progress</h2>
               <p className="text-xs text-gray-400 mt-0.5">
-                Overall: <span className="font-800 text-gray-700">{progress.overall > 0 ? `${progress.overall}%` : "—"}</span>
+                Overall: <span className="font-800 text-gray-700">{progress.overall != null ? `${progress.overall}%` : "—"}</span>
               </p>
             </div>
             <button
@@ -289,7 +291,7 @@ export default function StudentDashboard() {
               {(() => {
                 const r2 = (80 - 14) / 2;
                 const circ2 = 2 * Math.PI * r2;
-                const off2 = circ2 - (progress.overall / 100) * circ2;
+                const off2 = circ2 - ((progress.overall ?? 0) / 100) * circ2;
                 return (
                   <svg width={80} height={80} className="-rotate-90">
                     <circle cx={40} cy={40} r={r2} fill="none" stroke="#E2D9F0" strokeWidth={7} />
@@ -300,13 +302,13 @@ export default function StudentDashboard() {
                 );
               })()}
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-base font-800 text-gray-900">{progress.overall > 0 ? `${progress.overall}%` : "—"}</span>
+                <span className="text-base font-800 text-gray-900">{progress.overall != null ? `${progress.overall}%` : "—"}</span>
               </div>
             </div>
             <div>
               <p className="text-xs font-600 text-gray-400 uppercase tracking-wide mb-0.5">Overall Performance</p>
               <p className="text-xl font-800 text-gray-900">
-                {progress.overall >= 80 ? "Excellent progress" : progress.overall >= 65 ? "Good progress" : progress.overall > 0 ? "Keep practicing" : "No data yet"}
+                {(progress.overall ?? -1) >= 80 ? "Excellent progress" : (progress.overall ?? -1) >= 65 ? "Good progress" : progress.overall != null ? "Keep practicing" : "No data yet"}
               </p>
               <p className="text-sm text-gray-500 mt-0.5">Based on your completed practice sessions.</p>
             </div>
@@ -320,16 +322,16 @@ export default function StudentDashboard() {
             {/* 4 skill cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {skillConfig.map(({ key, label, color, bg, text }) => {
-                const val = progress.skills[key] ?? 0;
+                const val = progress.skills[key];
                 return (
                   <div key={key} className="bg-gray-50 rounded-2xl p-4">
                     <div className={`w-8 h-8 rounded-xl ${bg} flex items-center justify-center mb-3`}>
                       <span className={`text-xs font-800 ${text}`}>{label[0]}</span>
                     </div>
                     <p className="text-xs font-600 text-gray-400 uppercase tracking-wide mb-1">{label}</p>
-                    <p className="text-2xl font-800 text-gray-900 mb-2">{val > 0 ? `${val}%` : "—"}</p>
+                    <p className="text-2xl font-800 text-gray-900 mb-2">{val != null ? `${val}%` : "—"}</p>
                     <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
-                      <div className="h-full rounded-full" style={{ width: `${val}%`, backgroundColor: color }} />
+                      <div className="h-full rounded-full" style={{ width: `${val ?? 0}%`, backgroundColor: color }} />
                     </div>
                   </div>
                 );

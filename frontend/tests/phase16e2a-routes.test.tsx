@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { isValidElement } from "react";
 import RequireRole from "../src/components/auth/RequireRole";
 
-vi.mock("../src/lib/supabase", () => ({ supabase: { auth: {} } }));
+vi.mock("../src/lib/supabase", () => ({ supabase: { auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } } }));
 vi.mock("react-router", async () => {
   const actual = await vi.importActual<typeof import("react-router")>("react-router");
   return { ...actual, createBrowserRouter: (routes: unknown[]) => ({ routes }) };
