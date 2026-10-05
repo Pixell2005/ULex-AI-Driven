@@ -1,0 +1,13 @@
+{
+  "trackedFilesScanned": 188,
+  "trackedEnvironmentFiles": [],
+  "secretPatternHits": [],
+  "frontendSourceFindings": [
+    {
+      "file": "frontend/src/pages/auth/Register.tsx",
+      "line": 74,
+      "category": "public locator API"
+    }
+  ],
+  "valuesPrinted": false
+}

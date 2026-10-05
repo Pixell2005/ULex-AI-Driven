@@ -1,0 +1,396 @@
+{
+  "method": "Fresh real browser sessions; local acceptance harness; metadata-only results. No credentials, signed URLs, object locators, personal contents or identifiers retained.",
+  "student": {
+    "storageAndRpc": {
+      "pass": 24,
+      "fail": 0,
+      "skipped": 2
+    },
+    "rlsAndPages": {
+      "pass": 30,
+      "fail": 0,
+      "skipped": 1
+    },
+    "activeIdentityVerified": true,
+    "materials": {
+      "authorizedObjects": 2,
+      "directGetStatuses": [
+        400,
+        400,
+        400
+      ],
+      "directPdfBytesReturned": false,
+      "authorizedSigningStatuses": [
+        200,
+        200
+      ],
+      "authorizedSignedPdfGetStatuses": [
+        200,
+        200
+      ],
+      "privateExtraction": [
+        {
+          "status": 200,
+          "pages": 47,
+          "characters": 50026
+        },
+        {
+          "status": 200,
+          "pages": 5,
+          "characters": 9455
+        }
+      ],
+      "historicalCrossClass": {
+        "backendSigning": 403,
+        "directStorageGet": 400,
+        "pdfBytesReturned": false
+      },
+      "directListing": {
+        "status": 200,
+        "visibleObjects": 0
+      }
+    },
+    "answerKeys": {
+      "anonymousStatus": 200,
+      "studentStatus": 200,
+      "visibleRows": 0
+    },
+    "paymentProof": {
+      "directGet": 400,
+      "backendSigning": 403
+    },
+    "privateTables": {
+      "allReadStatuses": 200,
+      "scopeVerifiedAgainstTrustedInventory": true,
+      "visibleRows": {
+        "profiles": 1,
+        "classes": 1,
+        "class_students": 1,
+        "materials": 2,
+        "practice_sessions": 18,
+        "level_recommendations": 0,
+        "registrations": 0,
+        "exercise_questions": 0
+      }
+    },
+    "rpcAuthorization": {
+      "anonymousReview": 401,
+      "studentReview": 403,
+      "anonymousJournal": 401,
+      "studentJournal": 403,
+      "beginApproval": 403,
+      "completeApproval": 403,
+      "backendReview": 403,
+      "deployedApprovalEdge": 403,
+      "missingMaterialDelete": 404,
+      "mutation": false
+    },
+    "pagesPassed": [
+      "Landing",
+      "Login",
+      "Register",
+      "Forgot Password",
+      "Reset Password rejects ordinary session",
+      "Accept Invite",
+      "Teacher root denied",
+      "Teacher nested denied",
+      "Admin root denied",
+      "Admin nested denied",
+      "Student Dashboard",
+      "ChooseChapter",
+      "Result missing-state safety",
+      "History",
+      "Progress",
+      "Profile",
+      "ChooseMaterial",
+      "MaterialDetail",
+      "GeneratePractice Ready to start",
+      "PracticeDetail completed zero 0%",
+      "PracticeDetail unfinished"
+    ],
+    "directDocumentNavigation": true,
+    "skipped": [
+      "Direct material INSERT/DELETE: no disposable Storage fixture",
+      "Live recommendation/registration/capacity mutations: no disposable fixture",
+      "Paid Exercise generation/evaluation and live persistence"
+    ]
+  },
+  "teacher": {
+    "skipped": [
+      "Cross-class material: no material outside authorized classes",
+      "Cross-Teacher read: no other Teacher class fixture",
+      "Direct material INSERT/DELETE: no disposable Storage fixture",
+      "Live recommendation Pending/Approved/Rejected INSERT: no rollback/disposable fixture",
+      "Live recommendation/registration/capacity mutations: no disposable fixture"
+    ],
+    "directDocumentNavigation": true,
+    "privateTables": {
+      "allReadStatuses": 200,
+      "visibleRows": {
+        "practice_sessions": 24,
+        "registrations": 0,
+        "class_students": 1,
+        "level_recommendations": 0,
+        "classes": 2,
+        "materials": 3,
+        "exercise_questions": 0,
+        "profiles": 2
+      },
+      "scopeVerifiedAgainstTrustedInventory": true,
+      "practiceSessionScope": "18 taught-Student sessions plus 6 own sessions, permitted by migration 002 own-session policy"
+    },
+    "storageAndRpc": {
+      "fail": 0,
+      "pass": 27,
+      "skipped": 4
+    },
+    "rlsAndPages": {
+      "fail": 0,
+      "pass": 20,
+      "skipped": 1
+    },
+    "rpcAuthorization": {
+      "completeApproval": 403,
+      "deployedApprovalEdge": 403,
+      "anonymousJournal": 401,
+      "teacherJournal": 403,
+      "beginApproval": 403,
+      "teacherReview": 403,
+      "missingMaterialDelete": 404,
+      "anonymousReview": 401,
+      "backendReview": 403,
+      "mutation": false
+    },
+    "pagesPassed": [
+      "Student root denied",
+      "Student nested denied",
+      "Admin root denied",
+      "Admin nested denied",
+      "Teacher Dashboard",
+      "Students",
+      "Materials",
+      "AddMaterial",
+      "Profile",
+      "StudentAnalytics",
+      "LevelRecommendation"
+    ],
+    "answerKeys": {
+      "anonymousStatus": 200,
+      "teacherStatus": 200,
+      "visibleRows": 0
+    },
+    "materials": {
+      "directPdfBytesReturned": false,
+      "privateExtraction": [
+        {
+          "characters": 50026,
+          "pages": 47,
+          "status": 200
+        },
+        {
+          "characters": 1688,
+          "pages": 1,
+          "status": 200
+        },
+        {
+          "characters": 9455,
+          "pages": 5,
+          "status": 200
+        }
+      ],
+      "authorizedSigningStatuses": [
+        200,
+        200,
+        200
+      ],
+      "directGetStatuses": [
+        400,
+        400,
+        400
+      ],
+      "authorizedSignedPdfGetStatuses": [
+        200,
+        200,
+        200
+      ],
+      "directListing": {
+        "visibleObjects": 0,
+        "status": 200
+      }
+    },
+    "activeIdentityVerified": true,
+    "paymentProof": {
+      "directGet": 400,
+      "backendSigning": 403
+    },
+    "canonicalHelpers": {
+      "activeTeacher": true,
+      "taughtStudent": true
+    },
+    "testCorrection": "Initial harness omitted own-session SELECT allowance; corrected expectation only, then reran to confirm every returned row belongs to self or taught Student. No application or policy changes."
+  },
+  "admin": {
+    "answerKeys": {
+      "adminStatus": 200,
+      "visibleRows": 0,
+      "anonymousStatus": 200
+    },
+    "privateTables": {
+      "allReadStatuses": 200,
+      "matchesTrustedInventory": true,
+      "visibleRows": {
+        "registrations": 4,
+        "practice_sessions": 24,
+        "class_students": 1,
+        "level_recommendations": 0,
+        "materials": 3,
+        "exercise_questions": 0,
+        "classes": 2,
+        "profiles": 7
+      }
+    },
+    "directDocumentNavigation": true,
+    "paymentProof": {
+      "directGet": 400,
+      "backendSigning": 200,
+      "signedGet": 200
+    },
+    "skipped": [
+      "Cross-class material: Admin authorized for every current class",
+      "Direct material INSERT/DELETE: no disposable fixture",
+      "Live recommendation/registration/capacity mutations: no disposable fixture",
+      "Populated RecommendationReview: no existing recommendation"
+    ],
+    "materials": {
+      "privateExtraction": [
+        {
+          "characters": 50026,
+          "pages": 47,
+          "status": 200
+        },
+        {
+          "characters": 1688,
+          "pages": 1,
+          "status": 200
+        },
+        {
+          "characters": 9455,
+          "pages": 5,
+          "status": 200
+        }
+      ],
+      "authorizedSignedPdfGetStatuses": [
+        200,
+        200,
+        200
+      ],
+      "directPdfBytesReturned": false,
+      "directGetStatuses": [
+        400,
+        400,
+        400
+      ],
+      "authorizedSigningStatuses": [
+        200,
+        200,
+        200
+      ],
+      "directListing": {
+        "visibleObjects": 0,
+        "status": 200
+      }
+    },
+    "rpcAuthorization": {
+      "adminJournal": 403,
+      "deployedNonPendingApprovalEdge": 409,
+      "missingMaterialDelete": 404,
+      "backendMissingReview": 404,
+      "completeMissing": {
+        "code": "P0002",
+        "status": 500
+      },
+      "adminInvalidDecision": {
+        "code": "23514",
+        "status": 400
+      },
+      "mutation": false,
+      "nonPendingBegin": {
+        "code": "23514",
+        "storedStatus": "Approved",
+        "status": 400
+      },
+      "anonymousReview": 401,
+      "anonymousJournal": 401,
+      "beginMissing": {
+        "code": "P0002",
+        "status": 500
+      }
+    },
+    "rlsAndPages": {
+      "fail": 0,
+      "skipped": 1,
+      "pass": 31
+    },
+    "storageAndRpc": {
+      "fail": 0,
+      "skipped": 3,
+      "pass": 26
+    },
+    "pagesPassed": [
+      "Student root denied",
+      "Student nested denied",
+      "Teacher root denied",
+      "Teacher nested denied",
+      "Admin Dashboard",
+      "Registrations",
+      "Classes",
+      "Students",
+      "Teachers",
+      "Levels",
+      "Recommendations",
+      "Profile",
+      "StudentDetail",
+      "RegistrationDetail",
+      "RecommendationReview safe absent target"
+    ],
+    "activeIdentityVerified": true
+  },
+  "anonymous": {
+    "rlsAndPages": {
+      "pass": 21,
+      "fail": 0,
+      "skipped": 0
+    },
+    "pagesPassed": [
+      "Landing",
+      "Login",
+      "Register",
+      "Forgot Password",
+      "Reset Password invalid-context denial",
+      "Accept Invite",
+      "Student root redirects Login",
+      "Student nested redirects Login",
+      "Teacher root redirects Login",
+      "Teacher nested redirects Login",
+      "Admin root redirects Login",
+      "Admin nested redirects Login"
+    ],
+    "date": "2026-10-06",
+    "signedOutVerified": true,
+    "mutation": false,
+    "privateTables": {
+      "allReadStatuses": 200,
+      "visibleRows": {
+        "registrations": 0,
+        "class_students": 0,
+        "level_recommendations": 0,
+        "classes": 0,
+        "materials": 0,
+        "practice_sessions": 0,
+        "profiles": 0,
+        "exercise_questions": 0
+      }
+    },
+    "directDocumentNavigation": true
+  }
+}
