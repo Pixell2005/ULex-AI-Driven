@@ -3,7 +3,8 @@ import { useNavigate, useLocation, useParams } from "react-router";
 import { ArrowLeft, ArrowRight, Play, Pause, Mic, Square, RotateCcw, Clock, Volume2, Loader2, AlertCircle } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
-import { generateExercise, evaluateExercise, transcribeAudio, generateTTS, type ExerciseResponse, type EvaluateResponse } from "../../lib/backend";
+import { evaluateExercise, transcribeAudio, generateTTS, type ExerciseResponse, type EvaluateResponse } from "../../lib/backend";
+import { generateForAction } from "../../lib/practice-generation";
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -20,6 +21,9 @@ export default function Exercise() {
   const [aiExercise, setAiExercise] = useState<ExerciseResponse | null>(null);
   const [aiLoading, setAiLoading] = useState(true);
   const [aiError, setAiError] = useState("");
+  const [generationAttempt, setGenerationAttempt] = useState(0);
+  const level = user?.level ?? "B1";
+  const actionKey = JSON.stringify([user?.id, (location.state as any)?.practiceActionId ?? location.key, materialId, skill, level]);
 
   // ── Answer / interaction state ─────────────────────────────────────────────
   const [currentQ, setCurrentQ] = useState(0);
@@ -96,12 +100,13 @@ export default function Exercise() {
       return;
     }
 
-    const level = user?.level ?? "B1";
+    let active = true;
     setAiLoading(true);
     setAiError("");
 
-    generateExercise({ material_id: materialId, level, skill })
+    generateForAction(actionKey, { material_id: materialId, level, skill })
       .then(async (data) => {
+        if (!active) return;
         setAiExercise(data);
         setAnswers({});
         setCurrentQ(0);
@@ -113,6 +118,7 @@ export default function Exercise() {
           setTtsError("");
           try {
             const blob = await generateTTS({ text: data.script, level });
+            if (!active) return;
             const url  = URL.createObjectURL(blob);
             // Revoke the previous objectURL if one exists.
             setAudioUrl((prev) => {
@@ -120,21 +126,22 @@ export default function Exercise() {
               return url;
             });
           } catch (ttsErr: unknown) {
+            if (!active) return;
             const msg = ttsErr instanceof Error ? ttsErr.message : String(ttsErr);
             setTtsError(`Audio generation failed: ${msg}`);
           } finally {
-            setTtsLoading(false);
+            if (active) setTtsLoading(false);
           }
         }
       })
       .catch((err: Error) => {
-        setAiError(err.message);
+        if (active) setAiError(err.message);
       })
       .finally(() => {
-        setAiLoading(false);
+        if (active) setAiLoading(false);
       });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    return () => { active = false; };
+  }, [actionKey, materialId, level, skill, generationAttempt]);
 
   // ── Revoke objectURL on unmount to prevent memory leaks ──────────────────────
   useEffect(() => {
@@ -416,6 +423,8 @@ export default function Exercise() {
             <div>
               <p className="font-700 text-red-700 mb-1">Could not generate exercise</p>
               <p className="text-sm text-red-600 leading-relaxed">{aiError || "Unknown error."}</p>
+              <button onClick={() => setGenerationAttempt(value => value + 1)}
+                className="mt-4 mr-4 text-sm font-700 text-red-600 underline">Retry</button>
               <button
                 onClick={() => navigate(-1)}
                 className="mt-4 text-sm font-700 text-red-600 underline"

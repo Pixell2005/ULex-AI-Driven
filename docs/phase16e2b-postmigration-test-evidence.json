@@ -1,0 +1,59 @@
+{
+  "phase": "16E.2B post-migration",
+  "date": "2026-10-05",
+  "branch": "development",
+  "migration005Active": true,
+  "productionCodeModifiedThisVerification": false,
+  "suites": {
+    "frontend": {
+      "pass": 94,
+      "fail": 0,
+      "skipped": 0,
+      "files": 10
+    },
+    "backend": {
+      "pass": 69,
+      "fail": 0,
+      "skipped": 0
+    },
+    "isolatedPostgreSQL": {
+      "pass": 29,
+      "fail": 0,
+      "skipped": 1
+    },
+    "focusedFrontend": {
+      "pass": 26,
+      "fail": 0,
+      "skipped": 0,
+      "subsetOfFull": true
+    },
+    "focusedBackend": {
+      "pass": 39,
+      "fail": 0,
+      "skipped": 0,
+      "subsetOfFull": true
+    }
+  },
+  "checks": {
+    "frontendTypeScript": "PASS",
+    "edgeTypeScript": "PASS (installed SDK types plus test-only Deno ambient; Deno CLI unavailable)",
+    "pythonCompile": "PASS",
+    "productionBuild": "PASS",
+    "gitDiffCheck": "PASS"
+  },
+  "liveWrites": false,
+  "deploymentPerformed": false,
+  "rotationPerformed": false,
+  "commit": false,
+  "push": false,
+  "phase16e2cStarted": false,
+  "deploymentGap": [
+    "approve-registration lacks provisioning RPC integration and paginated Auth lookup",
+    "create-teacher lacks paginated Auth lookup"
+  ],
+  "liveBrowser": {
+    "pass": 77,
+    "fail": 0,
+    "skipped": 9
+  }
+}

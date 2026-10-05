@@ -1,0 +1,67 @@
+{
+  "method": "independent read-only deployed bundle downloads and function metadata via authenticated CLI; exact normalized local-source comparison",
+  "results": [
+    {
+      "function": "approve-registration",
+      "downloadStatus": "PASS",
+      "deployedVersion": 5,
+      "deployedStatus": "ACTIVE",
+      "updatedAt": 1791179529109,
+      "files": [
+        {
+          "file": "approve-registration/index.ts",
+          "present": true,
+          "hash": "0dd8b98e952a642b9471b7cbf6054559b8043d96c5a69771d69a77f77ba6e2ac",
+          "matchesLocal": true
+        },
+        {
+          "file": "_shared/auth-users.ts",
+          "present": true,
+          "hash": "443a872399335fcae3f081d604403adea9bf11fe329df1a49d99be8b6abe9afd",
+          "matchesLocal": true
+        },
+        {
+          "file": "_shared/registration-approval.ts",
+          "present": true,
+          "hash": "08d0074e5f9395d204b6232e70e2870f7f7f9816832a4cf92b3ee73fec953567",
+          "matchesLocal": true
+        }
+      ],
+      "paginatedLookupReferenced": true,
+      "paginationLoopVerified": true,
+      "beginRPCReferenced": true,
+      "completeRPCReferenced": true,
+      "legacyFirstPageLookupPresent": false,
+      "allExpectedFilesMatchLocal": true
+    },
+    {
+      "function": "create-teacher",
+      "downloadStatus": "PASS",
+      "deployedVersion": 5,
+      "deployedStatus": "ACTIVE",
+      "updatedAt": 1791179534868,
+      "files": [
+        {
+          "file": "create-teacher/index.ts",
+          "present": true,
+          "hash": "f05167a24728991f48fa6d60ddff3f5224135c9294a4661aad78f3b458475a52",
+          "matchesLocal": true
+        },
+        {
+          "file": "_shared/auth-users.ts",
+          "present": true,
+          "hash": "443a872399335fcae3f081d604403adea9bf11fe329df1a49d99be8b6abe9afd",
+          "matchesLocal": true
+        }
+      ],
+      "paginatedLookupReferenced": true,
+      "paginationLoopVerified": true,
+      "beginRPCReferenced": false,
+      "completeRPCReferenced": false,
+      "legacyFirstPageLookupPresent": false,
+      "allExpectedFilesMatchLocal": true
+    }
+  ],
+  "deploymentPerformedByAgent": false,
+  "result": "PASS"
+}

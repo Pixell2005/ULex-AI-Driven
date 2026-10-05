@@ -1,7 +1,7 @@
 // supabase/functions/approve-registration/index.ts
 //
 // Edge Function: approve-registration
-// Purpose: Atomically approves a student registration by:
+// Purpose: Retryable invitation plus atomic database provisioning (migration 005).
 //   1. [AUTH] Verifying caller is an authenticated, active Admin
 //   2. Validating the registration and target class
 //   3. Creating a Supabase Auth user (invite flow — student sets own password via email)
@@ -13,6 +13,7 @@
 // Security: Uses SUPABASE_SERVICE_ROLE_KEY from Edge Function secrets (never in frontend)
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { approveRegistration, ApprovalError } from "../_shared/registration-approval.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -135,163 +136,19 @@ Deno.serve(async (req: Request) => {
     );
   }
 
-  // ── All privileged operations below use the service-role client ───────────
-  const supabase = serviceClient;
-
-  // ── Step 1: Fetch and validate the registration ───────────────────────────
-  const { data: registration, error: regError } = await supabase
-    .from("registrations")
-    .select("id, name, email, nim, phone, status, payment_proof_url")
-    .eq("id", registration_id)
-    .single();
-
-  if (regError || !registration) {
-    return new Response(
-      JSON.stringify({ error: "Registration not found" }),
-      { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+  // RPCs preserve caller identity and recheck Active Admin inside each transaction.
+  try {
+    const result = await approveRegistration(userClient, serviceClient.auth.admin,
+      registration_id, assigned_class_id,
+      `${Deno.env.get("SITE_URL") ?? supabaseUrl}/accept-invite`);
+    return new Response(JSON.stringify(result), {
+      status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (error) {
+    const status = error instanceof ApprovalError ? error.status : 502;
+    const message = error instanceof ApprovalError ? error.message : "Approval outcome unconfirmed. Reload and retry for reconciliation.";
+    return new Response(JSON.stringify({ error: message }), {
+      status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
-
-  if (registration.status !== "Pending") {
-    return new Response(
-      JSON.stringify({
-        error: `Registration is already ${registration.status}. Only Pending registrations can be approved.`,
-      }),
-      { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
-
-  // ── Step 2: Validate the assigned class ───────────────────────────────────
-  const { data: cls, error: clsError } = await supabase
-    .from("classes")
-    .select("id, name, status, capacity")
-    .eq("id", assigned_class_id)
-    .single();
-
-  if (clsError || !cls) {
-    return new Response(
-      JSON.stringify({ error: "Assigned class not found" }),
-      { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
-
-  if (cls.status !== "Active") {
-    return new Response(
-      JSON.stringify({ error: "Cannot assign student to an inactive class" }),
-      { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
-
-  // ── Step 3: Check for an existing Auth user with this email ───────────────
-  // Prevents duplicate account creation on retry.
-  const { data: existingUsers, error: listError } = await supabase.auth.admin.listUsers();
-  if (listError) {
-    console.error("Failed to list users:", listError);
-    return new Response(
-      JSON.stringify({ error: "Failed to verify existing accounts" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
-  const alreadyExists = existingUsers.users.some(
-    (u) => u.email?.toLowerCase() === registration.email.toLowerCase()
-  );
-  if (alreadyExists) {
-    return new Response(
-      JSON.stringify({
-        error: "An account with this email already exists. The registration may have already been approved.",
-      }),
-      { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
-
-  // ── Step 4: Create the Auth user via invite (student sets own password) ───
-  const { data: inviteData, error: inviteError } = await supabase.auth.admin.inviteUserByEmail(
-    registration.email,
-    {
-      data: {
-        name: registration.name,
-        role: "student",
-      },
-      redirectTo: `${Deno.env.get("SITE_URL") ?? supabaseUrl}/accept-invite`,
-    }
-  );
-
-  if (inviteError || !inviteData?.user) {
-    console.error("Auth invite error:", inviteError);
-    return new Response(
-      JSON.stringify({ error: "Failed to create student account. Please try again." }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
-
-  const authUserId = inviteData.user.id;
-
-  // ── Step 5: Insert the profiles row ──────────────────────────────────────
-  const { error: profileError } = await supabase.from("profiles").insert({
-    id: authUserId,
-    name: registration.name,
-    email: registration.email.toLowerCase(),
-    role: "student",
-    nim: registration.nim,
-    phone: registration.phone ?? null,
-    status: "Active",
-  });
-
-  if (profileError) {
-    console.error("Profile insert error:", profileError);
-    // Roll back: delete the newly created auth user
-    await supabase.auth.admin.deleteUser(authUserId);
-    return new Response(
-      JSON.stringify({ error: "Failed to create student profile. Account creation rolled back." }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
-
-  // ── Step 6: Insert the class_students row ─────────────────────────────────
-  const { error: classStudentError } = await supabase.from("class_students").insert({
-    class_id: assigned_class_id,
-    student_id: authUserId,
-  });
-
-  if (classStudentError) {
-    console.error("class_students insert error:", classStudentError);
-    // Roll back: remove profile (auth user cascade will handle auth.users)
-    await supabase.from("profiles").delete().eq("id", authUserId);
-    await supabase.auth.admin.deleteUser(authUserId);
-    return new Response(
-      JSON.stringify({ error: "Failed to enroll student in class. Account creation rolled back." }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
-
-  // ── Step 7: Update the registration to Approved ───────────────────────────
-  const { error: updateError } = await supabase
-    .from("registrations")
-    .update({ status: "Approved", assigned_class_id })
-    .eq("id", registration_id);
-
-  if (updateError) {
-    console.error("Registration update error:", updateError);
-    // The auth user, profile, and class enrollment are already created.
-    // Only the status update failed — do not roll back account creation.
-    // Log and return a partial-success warning.
-    return new Response(
-      JSON.stringify({
-        warning: "Student account created and enrolled, but registration status could not be updated. Please refresh.",
-        auth_user_id: authUserId,
-      }),
-      { status: 207, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
-
-  // ── Success ───────────────────────────────────────────────────────────────
-  return new Response(
-    JSON.stringify({
-      success: true,
-      message: `Student account created for ${registration.email}. An invitation email has been sent.`,
-      auth_user_id: authUserId,
-      class_name: cls.name,
-    }),
-    { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-  );
 });

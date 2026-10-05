@@ -62,6 +62,9 @@ class PrivateGenerationTests(unittest.TestCase):
                         self.assertEqual(download.call_args.args[0], f'https://fixture.invalid/storage/v1/object/materials/{path}')
                         self.assertIn('Authorization', download.call_args.kwargs['headers'])
                         self.assertEqual(insert.call_count, 2)
+                        self.assertEqual([call.args[0] for call in insert.call_args_list], ['practice_sessions', 'exercise_questions'])
+                        self.assertEqual(insert.call_args_list[1].args[1]['session_id'], SESSION)
+                        self.assertEqual(response.json()['session_id'], SESSION)
                         self.assertNotIn('correct_index', response.json())
 
     def test_unenrolled_no_download_ai_or_persistence(self):
@@ -136,7 +139,7 @@ class PrivateGenerationTests(unittest.TestCase):
         cases=[('teacher',USER,USER,good,200),('student',USER,USER,good,403),('admin',USER,USER,good,403),('teacher',SESSION,USER,good,403),('teacher',USER,SESSION,good,403),('teacher',USER,USER,f'{SESSION}/{USER}/{MATERIAL}.pdf',403),('teacher',USER,USER,'legacy.pdf',409)]
         for role, owner, uploader, path, expected in cases:
             row={'id':MATERIAL,'class_id':OTHER,'added_by':uploader,'file_url':path}
-            with self.subTest(role=role,path=path,owner=owner,uploader=uploader), patch('app.routes.materials._fetch_and_authorize',return_value=row), patch('app.routes.materials._get_profile',return_value={**ACTIVE,'role':role}), patch('app.routes.materials.supabase_get_one',return_value={'teacher_id':owner}), patch('app.routes.materials.supabase_delete_object') as remove, patch('app.routes.materials.supabase_delete') as delete:
+            with self.subTest(role=role,path=path,owner=owner,uploader=uploader), patch('app.routes.materials._fetch_and_authorize',return_value=row), patch('app.routes.materials._get_profile',return_value={**ACTIVE,'role':role}), patch('app.routes.materials.supabase_get_one',return_value={'teacher_id':owner}), patch('app.routes.materials.supabase_delete_object') as remove, patch('app.routes.materials.supabase_delete',return_value={'id':MATERIAL}) as delete:
                 response=self.client.delete(f'/api/materials/{MATERIAL}')
                 self.assertEqual(response.status_code,expected,response.text)
                 self.assertEqual(remove.call_count,int(expected==200)); self.assertEqual(delete.call_count,int(expected==200))

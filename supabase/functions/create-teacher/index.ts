@@ -12,6 +12,7 @@
 // Security: Uses SUPABASE_SERVICE_ROLE_KEY from Edge Function secrets (never in frontend)
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { findAuthUser } from "../_shared/auth-users.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -149,12 +150,15 @@ Deno.serve(async (req: Request) => {
   const supabase = serviceClient;
 
   // ── Step 1: Check for duplicate in profiles table ─────────────────────────
-  const { data: existingProfile } = await supabase
+  const { data: existingProfile, error: existingProfileError } = await supabase
     .from("profiles")
     .select("id, email")
     .eq("email", normalizedEmail)
     .maybeSingle();
 
+  if (existingProfileError) {
+    return new Response(JSON.stringify({ error: "Failed to verify existing profiles" }), { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  }
   if (existingProfile) {
     return new Response(
       JSON.stringify({ error: "A profile with this email already exists." }),
@@ -163,17 +167,13 @@ Deno.serve(async (req: Request) => {
   }
 
   // ── Step 2: Check for duplicate in Auth users ─────────────────────────────
-  const { data: userList, error: listError } = await supabase.auth.admin.listUsers();
-  if (listError) {
-    console.error("Failed to list auth users:", listError);
-    return new Response(
-      JSON.stringify({ error: "Failed to verify existing accounts" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+  let authEmailExists;
+  try { authEmailExists = await findAuthUser(supabase.auth.admin, normalizedEmail); }
+  catch {
+    return new Response(JSON.stringify({ error: "Failed to verify existing accounts" }), {
+      status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
   }
-  const authEmailExists = userList.users.some(
-    (u) => u.email?.toLowerCase() === normalizedEmail
-  );
   if (authEmailExists) {
     return new Response(
       JSON.stringify({ error: "An account with this email already exists in authentication." }),
@@ -216,9 +216,14 @@ Deno.serve(async (req: Request) => {
   if (profileError) {
     console.error("Teacher profile insert error:", profileError);
     // Roll back: delete the newly created auth user
-    await supabase.auth.admin.deleteUser(authUserId);
+    let cleanupConfirmed = false;
+    try {
+      const { error: rollbackError } = await supabase.auth.admin.deleteUser(authUserId);
+      cleanupConfirmed = !rollbackError;
+    } catch { /* An ambiguous deletion is not a confirmed rollback. */ }
+    if (!cleanupConfirmed) return new Response(JSON.stringify({ error: "Teacher provisioning incomplete; account cleanup could not be confirmed. Admin reconciliation required." }), { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     return new Response(
-      JSON.stringify({ error: "Failed to create teacher profile. Invitation rolled back." }),
+      JSON.stringify({ error: "Failed to create teacher profile. Auth account removal confirmed. The sent invitation email cannot be recalled." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

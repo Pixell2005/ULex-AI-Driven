@@ -32,19 +32,18 @@ def record(check, ok, evidence):
 
 def run():
     app.dependency_overrides.clear()
-    # Reuse the existing persisted-state fixture to expose compensation limits.
+    # F5 now delegates to a transaction; transport failure must not claim success.
+    # Actual SQL rollback is covered by phase16e2b_sql.mjs, not this HTTP mock.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from test_admin_review import AdminReviewTests
     from test_phase16e2a_security import fixture_pdf
-    case = AdminReviewTests("test_rollback_failure_reports_reconciliation")
+    case = AdminReviewTests("test_timeout_no_compensation_no_false_success")
     try:
         case.setUp()
-        case.failure = "before"
-        case.rollback_failure = True
+        case.operation.side_effect = RuntimeError("offline transaction outcome unconfirmed")
         response = case.post()
-        status = case.rows["level_recommendations"]["status"]
-        level = case.rows["profiles"]["cefr_level"]
-        record("recommendation remains consistent after second-write and compensation failures", status != "Approved" or level == "A2", {"status": response.status_code, "recommendationStatus": status, "studentLevel": level, "targetLevel": "A2", "successReported": response.status_code == 200})
+        record("atomic recommendation transport failure never reports success", response.status_code == 502,
+               {"status": response.status_code, "successReported": response.status_code == 200, "SQLAtomicity": "separate isolated PostgreSQL tests"})
     finally:
         case.tearDown()
         case.doCleanups()

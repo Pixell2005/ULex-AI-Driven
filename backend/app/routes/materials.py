@@ -138,10 +138,12 @@ def delete_material(material_id: uuid.UUID, user: AuthenticatedUser = Depends(ge
             raise ValueError("Invalid object name")
         # Preserve metadata on Storage failure so an authorized retry remains possible.
         supabase_delete_object(_MATERIALS_BUCKET, path)
-        supabase_delete("materials", {"id": str(material_id), "file_url": row["file_url"], "added_by": user.user_id})
+        deleted = supabase_delete("materials", {"id": str(material_id), "file_url": row["file_url"], "added_by": user.user_id})
+        if not deleted or str(deleted.get("id")) != str(material_id):
+            raise HTTPException(409, "Storage cleanup completed, but metadata deletion was not confirmed. Reload and retry if the material remains.")
         return {"success": True, "id": str(material_id)}
     except (ValueError, RuntimeError):
-        raise HTTPException(502, "Material deletion could not be completed.")
+        raise HTTPException(502, "Material deletion could not be confirmed. Metadata is retained when possible; reload and retry cleanup. Storage may already be removed.")
 
 
 # ── GET /api/materials/{material_id} ─────────────────────────────────────────

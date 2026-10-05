@@ -1,0 +1,110 @@
+{
+  "phase": "16E.2B",
+  "date": "2026-10-05",
+  "timezone": "Asia/Jakarta",
+  "branch": "development",
+  "baselineHEAD": "eb84cb1fac53964422eeca0540d55e4c570156ce",
+  "migration005": {
+    "generated": true,
+    "isolatedPostgreSQLApplied": true,
+    "isolatedReapply": true,
+    "liveApplied": false,
+    "priorMigrationsModified": false
+  },
+  "execution": {
+    "liveDatabaseWrites": false,
+    "liveStorageMutations": false,
+    "authInvitations": false,
+    "paidAI": false,
+    "rotation": false,
+    "deployment": false,
+    "commit": false,
+    "push": false
+  },
+  "suites": {
+    "frontend": {
+      "pass": 94,
+      "fail": 0,
+      "skipped": 0,
+      "files": 10
+    },
+    "backend": {
+      "pass": 69,
+      "fail": 0,
+      "skipped": 0
+    },
+    "focusedStrictMode": {
+      "pass": 6,
+      "fail": 0,
+      "skipped": 0,
+      "includedInFrontend": true
+    },
+    "edgeHelpersAndEntryPoints": {
+      "pass": 20,
+      "fail": 0,
+      "skipped": 0,
+      "includedInFrontend": true
+    },
+    "isolatedSQL": {
+      "pass": 29,
+      "fail": 0,
+      "skipped": 1,
+      "runtime": "PostgreSQL/PGlite 0.5.8",
+      "liveSupabase": false
+    }
+  },
+  "checks": {
+    "frontendTypeScript": "PASS",
+    "edgeTypeScriptWithSupabaseTypesAndDenoAmbient": "PASS",
+    "pythonCompile": "PASS",
+    "productionBuild": "PASS",
+    "productionDeveloperRouteClientAbsent": "PASS",
+    "priorMigrationIntegrity": "PASS",
+    "diffCheck": "PASS"
+  },
+  "limits": [
+    "Multi-connection lock contention skipped; competing finalizations tested in serialized PostgreSQL runtime",
+    "Migration-dependent live RPC checks skipped until user confirms 005 application",
+    "Live Auth users/invitations/approval and recommendation CEFR mutations skipped without disposable fixtures",
+    "Live destructive material deletion skipped without disposable fixture",
+    "Live persisted generation row counts and paid AI skipped",
+    "Current/legacy anonymous material GET and role/proof HTTP checks not freshly rerun; prior 16E.2A evidence preserved",
+    "Deno CLI unavailable; real entrypoints tested by TypeScript transpilation with injected SDK/env",
+    "Registration Auth invite cannot be atomic with PostgreSQL; journal allows retry, unconfirmed outcomes do not claim rollback",
+    "Storage deletion cannot be atomic with metadata; cleanup gap is an explicit failure with retry semantics",
+    "Frontend action deduplication is browser-runtime scoped, not distributed idempotency across reload/tabs or ambiguous server commits"
+  ],
+  "remainingUnchangedFindings": [
+    "F8",
+    "F10",
+    "F13"
+  ],
+  "changedFiles": [
+    "backend/app/routes/admin.py",
+    "backend/app/routes/evaluate.py",
+    "backend/app/routes/materials.py",
+    "backend/app/services/supabase_service.py",
+    "backend/tests/phase16e1_audit.py",
+    "backend/tests/phase16e2b_sql.mjs",
+    "backend/tests/phase16e2b-deno.d.ts",
+    "backend/tests/test_admin_review.py",
+    "backend/tests/test_phase16_security.py",
+    "backend/tests/test_phase16e2a_security.py",
+    "backend/tests/test_phase16e2b_persistence.py",
+    "docs/phase16e2b-offline-evidence.json",
+    "docs/phase16e2b-report.md",
+    "docs/phase16e2b-sql-evidence.json",
+    "frontend/src/lib/practice-generation.ts",
+    "frontend/src/pages/student/Exercise.tsx",
+    "frontend/src/pages/student/GeneratePractice.tsx",
+    "frontend/tests/phase16e1-audit.test.tsx",
+    "frontend/tests/phase16e2b-edge-entrypoints.test.tsx",
+    "frontend/tests/phase16e2b-edge.test.tsx",
+    "frontend/tests/phase16e2b-generation.test.tsx",
+    "supabase/functions/_shared/auth-users.ts",
+    "supabase/functions/_shared/registration-approval.ts",
+    "supabase/functions/approve-registration/index.ts",
+    "supabase/functions/create-teacher/index.ts",
+    "supabase/migrations/005_phase16e2b_consistency.sql"
+  ]
+}

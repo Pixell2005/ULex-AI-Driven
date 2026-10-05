@@ -1,0 +1,91 @@
+{
+  "method": "BEGIN READ ONLY / catalog SELECT / ROLLBACK via authenticated CLI Management API",
+  "liveDataMutations": false,
+  "result": "PASS",
+  "reason": null,
+  "catalog": {
+    "capacityTrigger": [
+      {
+        "definition": "CREATE TRIGGER class_students_capacity_guard BEFORE INSERT OR UPDATE ON public.class_students FOR EACH ROW EXECUTE FUNCTION enforce_class_capacity()",
+        "enabled": "O",
+        "name": "class_students_capacity_guard"
+      }
+    ],
+    "enrollmentPrimaryKey": "PRIMARY KEY (class_id, student_id)",
+    "functions": [
+      {
+        "anonExecute": false,
+        "arguments": "p_registration_id uuid, p_class_id uuid",
+        "authenticatedExecute": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "name": "begin_registration_approval",
+        "securityDefiner": true,
+        "serviceExecute": false,
+        "bodyMatchesMigration005": true,
+        "bodyHash": "a09205028fd0bd16249396259f884d852e387d51fdeef8528ea52043d0322bea"
+      },
+      {
+        "anonExecute": false,
+        "arguments": "p_registration_id uuid, p_class_id uuid, p_auth_user_id uuid",
+        "authenticatedExecute": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "name": "complete_registration_approval",
+        "securityDefiner": true,
+        "serviceExecute": false,
+        "bodyMatchesMigration005": true,
+        "bodyHash": "a8b4eee933b87d2422c82865fac32beafeecf657f9b993079b34fa132ff57d57"
+      },
+      {
+        "anonExecute": false,
+        "arguments": "",
+        "authenticatedExecute": false,
+        "config": [
+          "search_path=\"\""
+        ],
+        "name": "enforce_class_capacity",
+        "securityDefiner": true,
+        "serviceExecute": false,
+        "bodyMatchesMigration005": true,
+        "bodyHash": "13d6ab6728150368eacf3d3ae43a4ec75281b4fb07a3552495d35d72738b5e3b"
+      },
+      {
+        "anonExecute": false,
+        "arguments": "p_recommendation_id uuid, p_decision text",
+        "authenticatedExecute": true,
+        "config": [
+          "search_path=\"\""
+        ],
+        "name": "review_level_recommendation",
+        "securityDefiner": true,
+        "serviceExecute": false,
+        "bodyMatchesMigration005": true,
+        "bodyHash": "c2ec05ab52b3be39ee61349abd9eb9cd498f89dfee7eb234f3632890c66e0283"
+      }
+    ],
+    "journal": {
+      "anonRead": false,
+      "authenticatedRead": false,
+      "exists": true,
+      "rls": true
+    },
+    "recommendationPolicies": [
+      {
+        "command": "INSERT",
+        "name": "level_recommendations_insert_guard",
+        "predicate": "(rls_is_teacher() AND (teacher_id = auth.uid()) AND rls_teacher_sees_student(student_id) AND (status = 'Pending'::text))",
+        "type": "RESTRICTIVE"
+      },
+      {
+        "command": "INSERT",
+        "name": "level_recommendations_insert_teacher",
+        "predicate": "(rls_is_teacher() AND (teacher_id = auth.uid()) AND rls_teacher_sees_student(student_id) AND (status = 'Pending'::text))",
+        "type": "PERMISSIVE"
+      }
+    ],
+    "zeroTargetAbsent": true
+  }
+}

@@ -1,4 +1,4 @@
-// Reproducers assert CURRENT defects; passing tests do not mean acceptance passed.
+// F12 regression plus retained F10/F13 defect reproducers; not full acceptance.
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -26,9 +26,9 @@ async function render(element: React.ReactNode, path: string, entry: string) {
   router = createMemoryRouter([{ path, element }], { initialEntries: [entry] });
   await act(async () => root.render(<StrictMode><RouterProvider router={router} /></StrictMode>));
 }
-it("reproduces two generation invocations on one development StrictMode mount", async () => {
+it("one generation invocation on one development StrictMode mount (F12 fixed)", async () => {
   await render(<Exercise />, "/student/practice/:chapterId/:materialId/exercise", "/student/practice/chapter/material/exercise");
-  expect(api.generate).toHaveBeenCalledTimes(2);
+  expect(api.generate).toHaveBeenCalledTimes(1);
 });
 it("reproduces Practice Ready without exercise generation", async () => {
   vi.useFakeTimers();

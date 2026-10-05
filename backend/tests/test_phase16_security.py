@@ -112,12 +112,12 @@ def evaluate_skill(skill):
         with patch("app.routes.evaluate.supabase_get_one", side_effect=[
             {"id": SESSION, "student_id": USER, "skill": skill, "cefr_level_at_session": "B1"},
             {"id": OTHER, "question_text": "Test question", "correct_index": 1},
-        ]), patch("app.core.authorization.supabase_get_one", return_value=ACTIVE), patch("app.routes.evaluate.supabase_update_one") as update, patch("app.routes.evaluate.evaluate_writing", new_callable=AsyncMock, return_value=result) as writing, patch("app.routes.evaluate.evaluate_speaking", new_callable=AsyncMock, return_value=result) as speaking:
+        ]), patch("app.core.authorization.supabase_get_one", return_value=ACTIVE), patch("app.routes.evaluate.supabase_update_one", return_value={"id": SESSION}) as update, patch("app.routes.evaluate.evaluate_writing", new_callable=AsyncMock, return_value=result) as writing, patch("app.routes.evaluate.evaluate_speaking", new_callable=AsyncMock, return_value=result) as speaking:
             response = self.client.post("/api/ai/evaluate", json={"session_id": SESSION, "answer": answer, "duration_seconds": 10, "answers": {"0": 1}})
             self.assertEqual(response.status_code, 200)
             self.assertNotIn("correct_index", response.json())
             self.assertEqual(response.json()["score"], 100 if skill in ("reading", "listening") else 75)
-            self.assertEqual(update.call_args.kwargs["filters"], {"id": SESSION})
+            self.assertEqual(update.call_args.kwargs["filters"], {"id": SESSION, "student_id": USER})
             self.assertEqual(update.call_args.kwargs["data"]["duration_seconds"], 10)
             if skill == "speaking":
                 speaking.assert_awaited_once_with(question="Test question", transcript=answer, level="B1")

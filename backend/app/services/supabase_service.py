@@ -137,9 +137,10 @@ def supabase_insert(table: str, data: dict) -> dict:
     )
 
 
-def supabase_delete(table: str, filters: dict[str, str]) -> None:
+def supabase_delete(table: str, filters: dict[str, str]) -> dict | None:
     """
     DELETE rows matched by equality filters. Used for rollback of incomplete writes.
+    Returns the first deleted row, or None when no deleted row is confirmed.
     Raises RuntimeError on network/API errors.
     """
     _validate_config()
@@ -151,7 +152,7 @@ def supabase_delete(table: str, filters: dict[str, str]) -> None:
 
     try:
         with httpx.Client(timeout=_TIMEOUT) as client:
-            response = client.delete(_rest_url(table), headers=_headers(), params=params)
+            response = client.delete(_rest_url(table), headers={**_headers(), "Prefer": "return=representation"}, params=params)
     except httpx.HTTPError as exc:
         raise RuntimeError(f"Supabase REST DELETE network error: {type(exc).__name__}") from exc
 
@@ -159,6 +160,35 @@ def supabase_delete(table: str, filters: dict[str, str]) -> None:
         raise RuntimeError(
             f"Supabase REST DELETE error {response.status_code}: {response.text}"
         )
+    rows = response.json() if response.content else []
+    return rows[0] if rows else None
+
+
+class RPCError(RuntimeError):
+    def __init__(self, status: int):
+        self.status = status
+        super().__init__("Database operation could not be confirmed.")
+
+
+def supabase_user_rpc(function: str, data: dict, authorization: str) -> dict:
+    """Preserve the verified caller JWT so auth.uid() and Active Admin checks run in SQL."""
+    _validate_config()
+    if not authorization.startswith("Bearer "):
+        raise RPCError(401)
+    with httpx.Client(timeout=_TIMEOUT) as client:
+        response = client.post(_rest_url(f"rpc/{function}"),
+                               headers={**_headers(), "Authorization": authorization}, json=data)
+    if response.status_code != 200:
+        try:
+            code = response.json().get("code")
+        except (ValueError, AttributeError):
+            code = None
+        status = {"23514": 409, "23505": 409, "P0002": 404, "42501": 403}.get(code, response.status_code)
+        raise RPCError(status)
+    result = response.json()
+    if not isinstance(result, dict) or result.get("success") is not True:
+        raise RPCError(502)
+    return result
 
 
 # ── Storage helpers (Phase 16A.2) ─────────────────────────────────────────────

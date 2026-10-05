@@ -234,11 +234,13 @@ async def evaluate_session(
         update_payload["answers"] = body.answers
 
     try:
-        supabase_update_one(
+        persisted = supabase_update_one(
             table="practice_sessions",
-            filters={"id": body.session_id},
+            filters={"id": body.session_id, "student_id": str(session_row["student_id"])},
             data=update_payload,
         )
+        if not persisted or str(persisted.get("id")) != body.session_id:
+            raise HTTPException(409, "Practice session changed or disappeared; evaluation was not saved.")
     except RuntimeError as exc:
         raise HTTPException(status_code=502, detail=f"Failed to update practice session: {exc}")
 

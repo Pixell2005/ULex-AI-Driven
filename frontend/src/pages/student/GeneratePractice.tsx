@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router";
 import { CheckCircle2, Sparkles, ArrowRight } from "lucide-react";
 
@@ -16,6 +16,7 @@ export default function GeneratePractice() {
 
   const [completedSteps, setCompletedSteps] = useState(0);
   const [ready, setReady] = useState(false);
+  const started = useRef(false);
 
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -27,8 +28,10 @@ export default function GeneratePractice() {
   }, []);
 
   function startExercise() {
+    if (started.current) return;
+    started.current = true;
     navigate(`/student/practice/${chapterId}/${materialId}/exercise`, {
-      state: { skill, materialTitle, chapterTitle },
+      state: { skill, materialTitle, chapterTitle, practiceActionId: crypto.randomUUID() },
     });
   }
 

@@ -1,0 +1,232 @@
+{
+  "method": "real authenticated browser sessions; reads and confirmed absent-target/invalid-decision/no-Pending error probes; no credentials exported",
+  "liveDataMutations": false,
+  "admin": {
+    "verifiedActiveSession": true,
+    "materials": [
+      {
+        "targetIndex": 1,
+        "directGET": 400,
+        "signing": 200,
+        "signedGET": 200,
+        "privateExtraction": 200,
+        "pages": 47,
+        "characters": 50026
+      },
+      {
+        "targetIndex": 2,
+        "directGET": 400,
+        "signing": 200,
+        "signedGET": 200,
+        "privateExtraction": 200,
+        "pages": 1,
+        "characters": 1688
+      },
+      {
+        "targetIndex": 3,
+        "directGET": 400,
+        "signing": 200,
+        "signedGET": 200,
+        "privateExtraction": 200,
+        "pages": 5,
+        "characters": 9455
+      }
+    ],
+    "answerKeys": {
+      "status": 200,
+      "rows": 0
+    },
+    "proof": {
+      "directGET": 400,
+      "signing": 200,
+      "signedGET": 200
+    },
+    "rpc": {
+      "anonymousReview": {
+        "status": 401,
+        "code": "42501"
+      },
+      "adminInvalidDecision": {
+        "status": 400,
+        "code": "23514"
+      },
+      "missingBegin": {
+        "status": 500,
+        "code": "P0002"
+      },
+      "missingComplete": {
+        "status": 500,
+        "code": "P0002"
+      },
+      "nonPendingBegin": {
+        "status": 400,
+        "code": "23514",
+        "storedStatus": "Approved"
+      }
+    },
+    "journal": {
+      "anonymousStatus": 401,
+      "adminStatus": 403,
+      "errorCode": "42501",
+      "contentsPrinted": false
+    },
+    "backendReview": {
+      "anonymousStatus": 401,
+      "adminMissingStatus": 404
+    },
+    "deployedEdgeNonPending": 409,
+    "missingMaterialDelete": 404,
+    "totals": {
+      "pass": 26,
+      "fail": 0,
+      "skipped": 3
+    }
+  },
+  "teacher": {
+    "verifiedActiveSession": true,
+    "materials": [
+      {
+        "targetIndex": 1,
+        "directGET": 400,
+        "signing": 200,
+        "signedGET": 200,
+        "privateExtraction": 200,
+        "pages": 47,
+        "characters": 50026
+      },
+      {
+        "targetIndex": 2,
+        "directGET": 400,
+        "signing": 200,
+        "signedGET": 200,
+        "privateExtraction": 200,
+        "pages": 1,
+        "characters": 1688
+      },
+      {
+        "targetIndex": 3,
+        "directGET": 400,
+        "signing": 200,
+        "signedGET": 200,
+        "privateExtraction": 200,
+        "pages": 5,
+        "characters": 9455
+      }
+    ],
+    "answerKeys": {
+      "status": 200,
+      "rows": 0
+    },
+    "proof": {
+      "directGET": 400,
+      "signing": 403
+    },
+    "rpc": {
+      "review": {
+        "status": 403,
+        "code": "42501"
+      },
+      "begin": {
+        "status": 403,
+        "code": "42501"
+      },
+      "complete": {
+        "status": 403,
+        "code": "42501"
+      }
+    },
+    "journal": {
+      "status": 403,
+      "code": "42501"
+    },
+    "backendReview": 403,
+    "deployedApprovalEdge": 403,
+    "missingMaterialDelete": 404,
+    "canonicalActiveTeacher": true,
+    "canonicalTeacherStudentRelationship": true,
+    "totals": {
+      "pass": 27,
+      "fail": 0,
+      "skipped": 4
+    },
+    "skipped": [
+      "No unrelated Teacher class material",
+      "No disposable direct Storage write fixture",
+      "No disposable recommendation INSERT fixture",
+      "No disposable registration/review/capacity mutation fixture"
+    ]
+  },
+  "student": {
+    "verifiedActiveSession": true,
+    "materials": [
+      {
+        "targetIndex": 1,
+        "directGET": 400,
+        "signing": 200,
+        "signedGET": 200,
+        "privateExtraction": 200,
+        "pages": 47,
+        "characters": 50026
+      },
+      {
+        "targetIndex": 3,
+        "directGET": 400,
+        "signing": 200,
+        "signedGET": 200,
+        "privateExtraction": 200,
+        "pages": 5,
+        "characters": 9455
+      }
+    ],
+    "historicalCrossClass": {
+      "targetIndex": 2,
+      "sameHistoricalMaterial": true,
+      "directGET": 400,
+      "pdfBytesReturned": false,
+      "backendSigning": 403
+    },
+    "answerKeys": {
+      "status": 200,
+      "rows": 0
+    },
+    "proof": {
+      "directGET": 400,
+      "signing": 403
+    },
+    "rpc": {
+      "review": {
+        "status": 403,
+        "code": "42501"
+      },
+      "begin": {
+        "status": 403,
+        "code": "42501"
+      },
+      "complete": {
+        "status": 403,
+        "code": "42501"
+      }
+    },
+    "journal": {
+      "status": 403,
+      "code": "42501"
+    },
+    "backendReview": 403,
+    "deployedApprovalEdge": 403,
+    "missingMaterialDelete": 404,
+    "totals": {
+      "pass": 24,
+      "fail": 0,
+      "skipped": 2
+    },
+    "skipped": [
+      "No disposable direct Storage write fixture",
+      "No disposable registration/review/capacity mutation fixture"
+    ]
+  },
+  "totals": {
+    "pass": 77,
+    "fail": 0,
+    "skipped": 9
+  }
+}
