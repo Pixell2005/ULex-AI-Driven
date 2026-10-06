@@ -3,7 +3,7 @@ import { useNavigate, useLocation, useParams } from "react-router";
 import { ArrowLeft, ArrowRight, Play, Pause, Mic, Square, RotateCcw, Clock, Volume2, Loader2, AlertCircle } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
-import { evaluateExercise, transcribeAudio, generateTTS, type ExerciseResponse, type EvaluateResponse } from "../../lib/backend";
+import { evaluateExercise, transcribeAudio, generateSessionAudio, type ExerciseResponse, type EvaluateResponse } from "../../lib/backend";
 import { generateForAction } from "../../lib/practice-generation";
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -66,8 +66,11 @@ export default function Exercise() {
 
   const skillLabel = skill.charAt(0).toUpperCase() + skill.slice(1);
 
-  // AI generates exactly 1 question, so totalQuestions is always 1
-  const totalQuestions = 1;
+  const objectiveQuestions = aiExercise?.questions?.length ? aiExercise.questions :
+    aiExercise?.options ? [{ question_index: 0, question: aiExercise.question, options: aiExercise.options }] : [];
+  const totalQuestions = objectiveQuestions.length || 1;
+  const allAnswered = objectiveQuestions.length > 0 && objectiveQuestions.every(q => answers[q.question_index] !== undefined);
+  const submittingRef = useRef(false);
 
   // ── Speaking: transcribe recorded blob then update state ───────────────────
   async function handleTranscribe() {
@@ -113,11 +116,11 @@ export default function Exercise() {
         sessionStartRef.current = Date.now();
 
         // ── Auto-generate TTS for listening exercises ────────────────────────
-        if (data.skill === "listening" && data.script) {
+        if (data.skill === "listening") {
           setTtsLoading(true);
           setTtsError("");
           try {
-            const blob = await generateTTS({ text: data.script, level });
+            const blob = await generateSessionAudio(data.session_id);
             if (!active) return;
             const url  = URL.createObjectURL(blob);
             // Revoke the previous objectURL if one exists.
@@ -216,6 +219,8 @@ export default function Exercise() {
   // (score/feedback plus duration_seconds/answers sent below).
   //
   async function handleSubmit() {
+    if (submittingRef.current || ((skill === "reading" || skill === "listening") && !allAnswered)) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setSubmitPhase("saving");
     setSubmitError("");
@@ -300,9 +305,9 @@ export default function Exercise() {
         const evaluationAnswer =
           skill === "writing"
             ? writingText
-            : String(answers[0] ?? "");
+            : undefined;
 
-        if (!evaluationAnswer) {
+        if (skill === "writing" && !evaluationAnswer) {
           setSubmitError("No answer to evaluate. Please select an option before submitting.");
           return;
         }
@@ -335,7 +340,7 @@ export default function Exercise() {
           chapterTitle,
           answers,
           writingText,
-          level:          user?.level ?? "Intermediate",
+          level:          aiExercise?.level ?? level,
           sessionId,
           // Real evaluation — null for speaking (not yet evaluated)
           score:          evaluation?.score ?? null,
@@ -351,6 +356,7 @@ export default function Exercise() {
       console.error("Exercise: unexpected error in handleSubmit:", err);
       setSubmitError(`An unexpected error occurred: ${msg}. Please try again.`);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
       setSubmitPhase("saving");
     }
@@ -439,10 +445,24 @@ export default function Exercise() {
   }
 
   // ── Derived display values from AI exercise ────────────────────────────────
-  const aiQuestion    = aiExercise.question;
-  const aiOptions     = aiExercise.options ?? [];
+  const aiQuestion    = objectiveQuestions[currentQ]?.question ?? aiExercise.question;
+  const aiOptions     = objectiveQuestions[currentQ]?.options ?? [];
   const aiPassage     = aiExercise.passage ?? "";
   const aiInstruction = aiExercise.instruction;
+
+  function ObjectiveNavigation({ audioUnavailable = false }: { audioUnavailable?: boolean }) {
+    return <div className="flex gap-3 mt-5">
+      {currentQ > 0 && <button onClick={() => setCurrentQ(q => q - 1)} disabled={submitting}
+        className="px-4 py-3 rounded-xl border border-gray-200 text-sm font-700">Previous</button>}
+      {currentQ < totalQuestions - 1 ?
+        <button onClick={() => setCurrentQ(q => q + 1)} disabled={answers[currentQ] === undefined || submitting}
+          className="flex-1 bg-brand-600 text-white py-3 rounded-xl font-700 text-sm disabled:opacity-40">Next</button> :
+        <button onClick={handleSubmit} disabled={!allAnswered || submitting || audioUnavailable}
+          className="flex-1 bg-brand-600 text-white py-3 rounded-xl font-700 text-sm hover:bg-brand-700 disabled:opacity-40 transition-colors">
+          {submitting ? "Evaluating…" : audioUnavailable ? "Audio unavailable" : "Submit Practice"}
+        </button>}
+    </div>;
+  }
 
   // ── Listening: toggle real audio play/pause ──────────────────────────────
   function toggleAudio() {
@@ -527,13 +547,8 @@ export default function Exercise() {
                     </div>
                   </div>
                 </div>
-                {aiExercise.script && (
-                  <p className="text-xs text-listen font-500 italic border-t border-listen/20 pt-3 mt-2 leading-relaxed">
-                    {aiExercise.script}
-                  </p>
-                )}
                 <p className="text-xs text-listen font-500 text-center mt-2">
-                  Do not read ahead — listen first, then answer.
+                  Listen, then answer. You can replay the audio.
                 </p>
               </div>
             )}
@@ -549,6 +564,8 @@ export default function Exercise() {
                 <button
                   key={i}
                   onClick={() => setAnswers((a) => ({ ...a, [currentQ]: i }))}
+                  disabled={submitting}
+                  aria-pressed={answers[currentQ] === i}
                   className={`w-full text-left px-4 py-3.5 rounded-xl border-2 text-sm font-500 transition-all ${
                     answers[currentQ] === i
                       ? "border-listen bg-listen-bg text-listen"
@@ -562,18 +579,7 @@ export default function Exercise() {
             </div>
           </div>
 
-          <div className="flex gap-3">
-            <button
-              onClick={handleSubmit}
-              disabled={answers[currentQ] === undefined || submitting || ttsLoading || !!ttsError}
-              className="flex-1 bg-brand-600 text-white py-3 rounded-xl font-700 text-sm hover:bg-brand-700 disabled:opacity-40 transition-colors"
-            >
-              {submitting ? (submitPhase === "evaluating" ? "Evaluating…" : "Saving…") :
-               ttsLoading ? "Generating audio…" :
-               ttsError   ? "Audio unavailable" :
-               "Submit Practice"}
-            </button>
-          </div>
+          <ObjectiveNavigation audioUnavailable={ttsLoading || !!ttsError || !audioUrl} />
         </div>
       </div>
     );
@@ -776,6 +782,8 @@ export default function Exercise() {
                   <button
                     key={i}
                     onClick={() => setAnswers((a) => ({ ...a, [currentQ]: i }))}
+                    disabled={submitting}
+                    aria-pressed={answers[currentQ] === i}
                     className={`w-full text-left px-4 py-3.5 rounded-xl border-2 text-sm font-500 transition-all ${
                       answers[currentQ] === i
                         ? "border-read bg-read-bg text-read"
@@ -787,15 +795,7 @@ export default function Exercise() {
                   </button>
                 ))}
               </div>
-              <div className="flex gap-3 mt-5">
-                <button
-                  onClick={handleSubmit}
-                  disabled={answers[currentQ] === undefined || submitting}
-                  className="flex-1 bg-brand-600 text-white py-2.5 rounded-xl font-700 text-sm hover:bg-brand-700 disabled:opacity-40 transition-colors"
-                >
-                  {submitting ? (submitPhase === "evaluating" ? "Evaluating…" : "Saving…") : "Submit"}
-                </button>
-              </div>
+              <ObjectiveNavigation />
             </div>
           </div>
         </div>

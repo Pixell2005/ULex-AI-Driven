@@ -11,6 +11,8 @@ class PersistenceTests(unittest.TestCase):
     def setUp(self):
         app.dependency_overrides[get_current_user]=lambda:IDENTITY
         self.client=TestClient(app)
+        question_read=patch("app.routes.evaluate.supabase_select",return_value=[{"question_index":0,"correct_index":1,"options":["A","B","C","D"]}])
+        question_read.start(); self.addCleanup(question_read.stop)
     def tearDown(self): app.dependency_overrides.clear(); self.client.close()
     def test_zero_or_wrong_session_update_never_success(self):
         for row in (None, {}, {'id':OTHER}):

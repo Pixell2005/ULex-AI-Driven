@@ -19,6 +19,7 @@ from app.main import app
 from app.core.auth import get_current_user
 from app.core.config import settings
 from app.services.openai_service import ExerciseData
+from app.services.exercise_design import ExerciseQuestion
 from app.services.supabase_service import extract_storage_path
 from test_phase16_security import USER, OTHER, MATERIAL, SESSION, IDENTITY, ACTIVE
 
@@ -41,6 +42,8 @@ class PrivateGenerationTests(unittest.TestCase):
         app.dependency_overrides.clear()
         app.dependency_overrides[get_current_user] = lambda: IDENTITY
         self.client = TestClient(app)
+        context=patch("app.routes.ai.load_recent_context", return_value=([], []))
+        context.start(); self.addCleanup(context.stop)
 
     def tearDown(self):
         app.dependency_overrides.clear()
@@ -52,8 +55,8 @@ class PrivateGenerationTests(unittest.TestCase):
                 with self.subTest(skill=skill, legacy=legacy):
                     path = f'{OTHER}/{USER}/{MATERIAL}.pdf' if not legacy else f'{MATERIAL}.pdf'
                     locator = f'https://fixture.invalid/storage/v1/object/public/materials/{path}' if legacy else path
-                    exercise = ExerciseData(question='Question', instruction='Instruction', options=['A','B'] if skill in ('reading','listening') else None, correct_index=1 if skill in ('reading','listening') else None, passage='Passage' if skill=='reading' else None, script='Script' if skill=='listening' else None)
-                    with patch.object(settings, 'SUPABASE_URL', 'https://fixture.invalid'), patch('app.routes.ai.supabase_get_one', return_value={'id': MATERIAL, 'class_id': OTHER, 'file_url': locator}), patch('app.core.authorization.supabase_get_one', side_effect=[ACTIVE, {'class_id': OTHER}]), patch('app.services.supabase_service.httpx.Client') as factory, patch('app.services.pdf_service.httpx.get', side_effect=AssertionError('Public HTTP forbidden')), patch('app.routes.ai.generate_exercise', new_callable=AsyncMock, return_value=exercise) as ai, patch('app.routes.ai.supabase_insert', side_effect=[{'id': SESSION}, {'id': MATERIAL}]) as insert:
+                    exercise = ExerciseData(question='Question', instruction='Instruction', options=['A','B','C','D'] if skill in ('reading','listening') else None, correct_index=1 if skill in ('reading','listening') else None, passage='Passage' if skill=='reading' else None, script='Script' if skill=='listening' else None, questions=[ExerciseQuestion(f'Question {i}', ['A','B','C','D'], 1, 'detail', 'standard', {}) for i in range(5)] if skill in ('reading','listening') else [])
+                    with patch.object(settings, 'SUPABASE_URL', 'https://fixture.invalid'), patch('app.routes.ai.supabase_get_one', return_value={'id': MATERIAL, 'class_id': OTHER, 'file_url': locator, 'status':'Active', 'role':'student', 'cefr_level':'B1'}), patch('app.core.authorization.supabase_get_one', side_effect=[ACTIVE, {'class_id': OTHER}]), patch('app.services.supabase_service.httpx.Client') as factory, patch('app.services.pdf_service.httpx.get', side_effect=AssertionError('Public HTTP forbidden')), patch('app.routes.ai.generate_exercise', new_callable=AsyncMock, return_value=exercise) as ai, patch('app.routes.ai.supabase_insert', side_effect=[{'id': SESSION}, {'id': MATERIAL}]) as insert, patch('app.routes.ai.supabase_insert_many',return_value=[]) as batch:
                         download = factory.return_value.__enter__.return_value.get
                         download.return_value = httpx.Response(200, content=fixture_pdf())
                         response = self.client.post('/api/ai/exercise', json={'material_id': MATERIAL, 'level': 'B1', 'skill': skill})
@@ -61,9 +64,12 @@ class PrivateGenerationTests(unittest.TestCase):
                         self.assertIn('Private fixture', ai.call_args.kwargs['material_text'])
                         self.assertEqual(download.call_args.args[0], f'https://fixture.invalid/storage/v1/object/materials/{path}')
                         self.assertIn('Authorization', download.call_args.kwargs['headers'])
-                        self.assertEqual(insert.call_count, 2)
-                        self.assertEqual([call.args[0] for call in insert.call_args_list], ['practice_sessions', 'exercise_questions'])
-                        self.assertEqual(insert.call_args_list[1].args[1]['session_id'], SESSION)
+                        self.assertEqual(insert.call_count, 1 if skill in ('reading','listening') else 2)
+                        if skill in ('reading','listening'):
+                            self.assertEqual(len(batch.call_args.args[1]), 5)
+                            self.assertTrue(all(r['session_id']==SESSION for r in batch.call_args.args[1]))
+                        else:
+                            self.assertEqual(insert.call_args_list[1].args[1]['session_id'], SESSION)
                         self.assertEqual(response.json()['session_id'], SESSION)
                         self.assertNotIn('correct_index', response.json())
 
@@ -90,7 +96,7 @@ class PrivateGenerationTests(unittest.TestCase):
 
     def test_unsafe_locator_never_downloaded(self):
         for locator in ('https://attacker.invalid/file.pdf', '../other.pdf', '/absolute.pdf', 'a?token=x', 'a%2fb.pdf'):
-            with self.subTest(locator=locator), patch('app.routes.ai.supabase_get_one', return_value={'id': MATERIAL, 'file_url': locator}), patch('app.routes.ai.require_material_access'), patch('app.routes.ai.extract_from_private_storage') as pdf:
+            with self.subTest(locator=locator), patch('app.routes.ai.supabase_get_one', return_value={'id': MATERIAL, 'file_url': locator, 'status':'Active', 'role':'student', 'cefr_level':'B1'}), patch('app.routes.ai.require_material_access'), patch('app.routes.ai.extract_from_private_storage') as pdf:
                 self.assertEqual(self.client.post('/api/ai/exercise', json={'material_id': MATERIAL, 'level': 'B1', 'skill': 'reading'}).status_code, 422)
                 pdf.assert_not_called()
 

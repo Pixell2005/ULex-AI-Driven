@@ -28,6 +28,9 @@ class SecurityTests(unittest.TestCase):
     def setUp(self):
         app.dependency_overrides.clear()
         self.client = TestClient(app)
+        self.question_read = patch("app.routes.evaluate.supabase_select", return_value=[{"question_index": 0, "question_text": "Test question", "correct_index": 1, "options": ["A", "B", "C", "D"]}])
+        self.question_read.start()
+        self.addCleanup(self.question_read.stop)
 
     def tearDown(self):
         app.dependency_overrides.clear()

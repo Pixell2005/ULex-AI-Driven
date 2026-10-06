@@ -10,10 +10,11 @@ The correct answer remains entirely server-side; it is never returned to the cli
 import uuid
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+import json
 from pydantic import BaseModel, Field
 
-from app.services.supabase_service import supabase_get_one, supabase_update_one
+from app.services.supabase_service import supabase_get_one, supabase_update_one, supabase_select
 from app.services.openai_service import evaluate_writing, evaluate_speaking, EvaluationResult
 from app.core.auth import get_current_user, AuthenticatedUser
 from app.core.authorization import require_session_owner
@@ -25,7 +26,7 @@ router = APIRouter(prefix="/api/ai", tags=["AI"])
 
 class EvaluateRequest(BaseModel):
     session_id: str = Field(..., description="UUID of the practice_sessions row to evaluate")
-    answer: str     = Field(..., min_length=1, max_length=10_000, description="Student's submitted answer text")
+    answer: Optional[str] = Field(None, min_length=1, max_length=10_000, description="Student's submitted answer text")
     # Optional submit-time metadata persisted onto the SAME practice_sessions row.
     duration_seconds: Optional[int]  = Field(None, ge=0, le=86_400)
     answers:          Optional[dict] = Field(None, description="Answer payload stored in practice_sessions.answers")
@@ -44,39 +45,33 @@ class EvaluateResponse(BaseModel):
 
 # ── Objective scoring helpers ──────────────────────────────────────────────────
 
-def _score_objective(submitted_index: int, correct_index: int) -> EvaluationResult:
-    """
-    Deterministic scoring for reading/listening.
-    Correct answer is stored server-side in exercise_questions.correct_index.
-    Client never sends or receives the correct_index.
-    """
-    is_correct = submitted_index == correct_index
-    score = 100 if is_correct else 0
-
-    if is_correct:
-        feedback     = "Correct! Well done — your answer matches the expected response."
-        strengths    = ["You identified the correct answer.", "Good reading/listening comprehension."]
-        improvements = []
-    else:
-        feedback     = "Incorrect. Review the passage or audio again and try to identify the key information."
-        strengths    = []
-        improvements = [
-            "Re-read or re-listen to the material carefully.",
-            "Focus on the specific details asked in the question.",
-        ]
-
+def _score_objective(correct_count: int, total: int) -> EvaluationResult:
+    score = round(correct_count / total * 100)
     return EvaluationResult(
-        score=score,
-        feedback=feedback,
-        strengths=strengths,
-        improvements=improvements,
-        score_breakdown={"comprehension": score},
+        score=score, feedback=f'You answered {correct_count} of {total} questions correctly.',
+        strengths=['Good comprehension.'] if correct_count else [],
+        improvements=['Review the passage or replay the audio and focus on the question details.'] if correct_count < total else [],
+        score_breakdown={'comprehension': score},
     )
+
+
+async def reject_duplicate_keys(request: Request) -> None:
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError('Duplicate JSON key')
+            result[key] = value
+        return result
+    try:
+        json.loads(await request.body(), object_pairs_hook=unique)
+    except ValueError:
+        raise HTTPException(400, 'Malformed answer payload or duplicate question index.')
 
 
 # ── Endpoint ──────────────────────────────────────────────────────────────────
 
-@router.post("/evaluate", response_model=EvaluateResponse)
+@router.post("/evaluate", response_model=EvaluateResponse, dependencies=[Depends(reject_duplicate_keys)])
 async def evaluate_session(
     body: EvaluateRequest,
     _user: AuthenticatedUser = Depends(get_current_user),
@@ -87,8 +82,8 @@ async def evaluate_session(
     Pipeline:
       1. Validate session_id (400)
       2. Fetch practice_sessions row (404 / 502)
-      3. Reject speaking skill — transcription not yet implemented (400)
-      4. Fetch exercise_questions row (404 / 502)
+      3. Verify ownership and supported skill
+      4. Fetch all objective questions or the productive task (404 / 502)
       5. Evaluate:
            reading/listening → deterministic correct_index comparison
            writing           → OpenAI structured evaluation
@@ -109,7 +104,7 @@ async def evaluate_session(
 
     # ── Step 2: Fetch the practice_sessions row ───────────────────────────────
     # student_id fetched here for ownership check (Phase 15C).
-    SESSION_COLS = "id,student_id,skill,cefr_level_at_session,writing_text"
+    SESSION_COLS = "id,student_id,skill,cefr_level_at_session,writing_text,question_count"
     try:
         session_row = supabase_get_one(
             table="practice_sessions",
@@ -131,34 +126,28 @@ async def evaluate_session(
     if skill not in ("reading", "listening", "writing", "speaking"):
         raise HTTPException(status_code=400, detail=f"Unsupported skill for evaluation: '{skill}'.")
 
-    # ── Step 4: Fetch exercise_questions row (question_index = 0) ────────────
-    QUESTION_COLS = "id,question_text,correct_index,options,reading_passage"
+    # Objective evaluation loads every indexed question, not only position zero.
     try:
-        question_row = supabase_get_one(
-            table="exercise_questions",
-            filters={"session_id": body.session_id, "question_index": "0"},
-            columns=QUESTION_COLS,
-        )
-    except (ValueError, RuntimeError) as exc:
-        raise HTTPException(status_code=502, detail=f"Supabase error fetching question: {exc}")
-
+        if skill in ('reading', 'listening'):
+            question_rows = supabase_select('exercise_questions', {
+                'session_id': f'eq.{body.session_id}',
+                'select': 'question_index,question_text,correct_index,options',
+                'order': 'question_index.asc',
+            })
+            question_row = question_rows[0] if question_rows else None
+        else:
+            question_row = supabase_get_one('exercise_questions', {'session_id': body.session_id, 'question_index': '0'}, 'id,question_text')
+    except (ValueError, RuntimeError):
+        raise HTTPException(502, 'Could not retrieve stored exercise questions.')
     if question_row is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"No exercise question found for session '{body.session_id}'.",
-        )
-
-    question_text = question_row.get("question_text", "")
-    correct_index = question_row.get("correct_index")   # stays server-side only
-
-    # ── Step 5: Evaluate ──────────────────────────────────────────────────────
-    evaluation: EvaluationResult
+        raise HTTPException(404, 'No exercise questions found for this session.')
+    question_text = question_row.get('question_text', '')
 
     if skill == "speaking":
         # Speaking — OpenAI subjective evaluation from Whisper transcript.
         # Evaluation is restricted to text-observable criteria; pronunciation
         # and audio quality are explicitly excluded from the prompt.
-        transcript = body.answer.strip()
+        transcript = (body.answer or '').strip()
         if not transcript:
             raise HTTPException(
                 status_code=400,
@@ -180,27 +169,30 @@ async def evaluate_session(
         except RuntimeError as exc:
             raise HTTPException(status_code=502, detail=str(exc))
 
-    elif skill in ("reading", "listening"):
-        # Objective evaluation — correct_index comparison
-        try:
-            submitted_index = int(body.answer)
-        except ValueError:
-            raise HTTPException(
-                status_code=400,
-                detail="For reading/listening, 'answer' must be the 0-based integer index of the chosen option."
-            )
-
-        if correct_index is None:
-            raise HTTPException(
-                status_code=422,
-                detail="No correct_index stored for this question. Cannot evaluate objectively.",
-            )
-
-        evaluation = _score_objective(submitted_index, int(correct_index))
+    elif skill in ('reading', 'listening'):
+        total = len(question_rows)
+        if [q.get('question_index') for q in question_rows] != list(range(total)) or session_row.get('question_count') not in (None, total):
+            raise HTTPException(422, 'Stored exercise question set is inconsistent.')
+        selections = body.answers
+        # Preserve old one-question sessions without permitting a five-question bypass.
+        if selections is None and total == 1 and body.answer in ('0', '1', '2', '3'):
+            selections = {'0': int(body.answer)}
+        if not isinstance(selections, dict) or set(selections) != {str(i) for i in range(total)}:
+            raise HTTPException(400, 'Answer every question exactly once using its question index.')
+        correct_count = 0
+        for i, question in enumerate(question_rows):
+            options, key, selected = question.get('options'), question.get('correct_index'), selections[str(i)]
+            if not isinstance(options, list) or len(options) < 2 or type(key) is not int or not 0 <= key < len(options):
+                raise HTTPException(422, 'Stored objective question is invalid.')
+            if type(selected) is not int or not 0 <= selected < len(options):
+                raise HTTPException(400, 'Selections must be valid integer option indexes.')
+            correct_count += selected == key
+        evaluation = _score_objective(correct_count, total)
+        body.answers = selections  # Persist only the validated complete answer map.
 
     else:
         # Writing — OpenAI subjective evaluation
-        if not body.answer.strip():
+        if not (body.answer or '').strip():
             raise HTTPException(status_code=400, detail="Writing answer cannot be empty.")
 
         try:

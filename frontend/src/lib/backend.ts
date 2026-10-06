@@ -33,6 +33,12 @@ export interface ExerciseRequest {
   skill: string;
 }
 
+export interface ExerciseQuestion {
+  question_index: number;
+  question: string;
+  options: string[];
+}
+
 export interface ExerciseResponse {
   success: boolean;
   /** practice_sessions row created by the backend for this exercise. */
@@ -45,6 +51,7 @@ export interface ExerciseResponse {
   options: string[] | null;
   passage: string | null;
   script: string | null;
+  questions?: ExerciseQuestion[];
 }
 
 // ── Shared fetch helpers ──────────────────────────────────────────────────────
@@ -120,8 +127,8 @@ export async function generateExercise(body: ExerciseRequest): Promise<ExerciseR
 
 export interface EvaluateRequest {
   session_id: string;
-  /** Reading/listening: stringified option index ("0","1","2","3"). Writing: full text. */
-  answer: string;
+  /** Writing/Speaking text; legacy one-question objective compatibility. */
+  answer?: string;
   /** Optional submit-time metadata stored on the same practice_sessions row. */
   duration_seconds?: number;
   answers?: Record<string, unknown>;
@@ -216,6 +223,13 @@ export async function generateTTS(body: { text: string; level: string }): Promis
   }
 
   // Response is audio/mpeg binary — read as Blob, not JSON.
+  return res.blob();
+}
+
+/** Fetch Listening audio by owned session; the script never enters application state. */
+export async function generateSessionAudio(sessionId: string): Promise<Blob> {
+  const res = await authenticatedFetch(`/api/ai/tts/session/${sessionId}`, { method: "POST" });
+  if (!res.ok) throw new Error(`Audio generation failed (${res.status}). Please try again.`);
   return res.blob();
 }
 

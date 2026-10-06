@@ -13,8 +13,9 @@ from pydantic import BaseModel, Field
 
 from app.core.config import settings
 from app.services.openai_service import generate_test_question, generate_exercise
-from app.services.supabase_service import supabase_get_one, supabase_insert, supabase_delete, extract_storage_path
+from app.services.supabase_service import supabase_get_one, supabase_insert, supabase_delete, supabase_insert_many, extract_storage_path
 from app.services.pdf_service import extract_from_private_storage
+from app.services.exercise_design import load_recent_context, LEVELS
 from app.routes.admin import require_admin
 from app.core.auth import get_current_user, AuthenticatedUser
 from app.core.authorization import require_material_access
@@ -73,6 +74,12 @@ class ExerciseRequest(BaseModel):
     skill: str       = Field(..., pattern=r"^(reading|writing|listening|speaking)$", examples=["reading"])
 
 
+class SafeQuestion(BaseModel):
+    question_index: int
+    question: str
+    options: list[str]
+
+
 class ExerciseResponse(BaseModel):
     """
     Public API response for a generated exercise.
@@ -94,7 +101,8 @@ class ExerciseResponse(BaseModel):
     question:      str
     options:       Optional[list[str]]
     passage:       Optional[str]
-    script:        Optional[str]   # listening — TTS audio is fetched separately
+    script:        Optional[str] = None  # never return the listening transcript
+    questions:     list[SafeQuestion] = Field(default_factory=list)
 
 
 @router.post("/exercise", response_model=ExerciseResponse)
@@ -103,7 +111,7 @@ async def generate_exercise_endpoint(
     _user: AuthenticatedUser = Depends(get_current_user),
 ) -> ExerciseResponse:
     """
-    Generate ONE structured CEFR-aligned practice exercise from a PDF material.
+    Generate one personalized practice (five MCQs or one productive task) from a PDF material.
 
     Pipeline:
       1. Validate material_id as UUID (400)
@@ -140,6 +148,20 @@ async def generate_exercise_endpoint(
     # require_material_access raises 403 for unauthorized roles/enrollment.
     require_material_access(user=_user, material_row=row)
 
+    # CEFR comes from the verified profile, never a browser-provided Student ID/level.
+    try:
+        profile = supabase_get_one('profiles', {'id': _user.user_id}, 'id,role,status,cefr_level')
+        if not profile or profile.get('status') != 'Active':
+            raise HTTPException(403, 'An active profile is required.')
+        level = profile.get('cefr_level')
+        if level not in LEVELS:
+            if profile.get('role') == 'student':
+                raise HTTPException(409, 'Your CEFR level must be assigned before practice.')
+            level = body.level  # Existing authorized Teacher/Admin previews.
+        recent_questions, recent_scores = load_recent_context(_user.user_id, body.material_id, body.skill)
+    except (ValueError, RuntimeError):
+        raise HTTPException(502, 'Could not load personalized practice context.')
+
     # ── Step 3: Download + extract PDF text ───────────────────────────────────
     try:
         object_path = extract_storage_path(row["file_url"], "materials")
@@ -159,8 +181,10 @@ async def generate_exercise_endpoint(
     try:
         exercise = await generate_exercise(
             material_text=pdf_result.text,
-            level=body.level,
+            level=level,
             skill=body.skill,
+            recent_questions=recent_questions,
+            recent_scores=recent_scores,
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=f"Exercise generation error: {exc}")
@@ -171,11 +195,8 @@ async def generate_exercise_endpoint(
     # student_id comes ONLY from the verified Supabase JWT, never the request body.
     # The answer key is written here and never leaves the server.
     is_objective = body.skill in ("reading", "listening")
-    if is_objective and exercise.correct_index is None:
-        raise HTTPException(
-            status_code=502,
-            detail="Generated exercise has no answer key; please try again.",
-        )
+    if is_objective and (len(exercise.questions) != 5 or any(type(q.correct_index) is not int or not 0 <= q.correct_index < 4 or len(q.options) != 4 for q in exercise.questions)):
+        raise HTTPException(502, 'Generated question set is invalid; please try again.')
 
     try:
         session_row = supabase_insert(
@@ -184,8 +205,8 @@ async def generate_exercise_endpoint(
                 "student_id":            _user.user_id,
                 "material_id":           body.material_id,
                 "skill":                 body.skill,
-                "cefr_level_at_session": body.level,
-                "question_count":        1 if is_objective else None,
+                "cefr_level_at_session": level,
+                "question_count":        5 if is_objective else None,
             },
         )
         session_id = session_row["id"]
@@ -193,18 +214,19 @@ async def generate_exercise_endpoint(
         raise HTTPException(status_code=502, detail="Failed to create practice session.")
 
     try:
-        supabase_insert(
-            "exercise_questions",
-            {
-                "session_id":      session_id,
-                "skill":           body.skill,
-                "question_index":  0,
-                "question_text":   exercise.question,
-                "options":         exercise.options,
-                "correct_index":   exercise.correct_index if is_objective else None,
-                "reading_passage": exercise.passage,
-            },
-        )
+        if is_objective:
+            supabase_insert_many('exercise_questions', [
+                {'session_id': session_id, 'skill': body.skill, 'question_index': i,
+                 'question_text': q.question, 'options': q.options, 'correct_index': q.correct_index,
+                 'reading_passage': exercise.passage if body.skill == 'reading' else exercise.script}
+                for i, q in enumerate(exercise.questions)
+            ])
+        else:
+            supabase_insert('exercise_questions', {
+                'session_id': session_id, 'skill': body.skill, 'question_index': 0,
+                'question_text': exercise.question, 'options': None, 'correct_index': None,
+                'reading_passage': None,
+            })
     except RuntimeError:
         # Rollback: exercise_questions cascades from practice_sessions.
         try:
@@ -218,11 +240,12 @@ async def generate_exercise_endpoint(
         success=True,
         session_id=session_id,
         material_id=body.material_id,
-        level=body.level,
+        level=level,
         skill=body.skill,
-        instruction=exercise.instruction,
-        question=exercise.question,
-        options=exercise.options,
-        passage=exercise.passage,
-        script=exercise.script,
+        instruction="Listen to the audio and answer all five questions." if body.skill == "listening" else exercise.instruction,
+        question="" if is_objective else exercise.question,
+        options=None,
+        passage=exercise.passage if body.skill == "reading" else None,
+        script=None,
+        questions=[SafeQuestion(question_index=i, question=q.question, options=q.options) for i, q in enumerate(exercise.questions)],
     )

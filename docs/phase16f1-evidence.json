@@ -1,0 +1,47 @@
+{
+  "phase": "16F.1",
+  "date": "2026-10-06",
+  "branch": "development",
+  "baselineHEAD": "f1d71eef9c0fa08bedaaac4bb91d0b692be4d0cb",
+  "suites": {
+    "frontend": {
+      "pass": 162,
+      "fail": 0,
+      "skipped": 0,
+      "files": 14
+    },
+    "backend": {
+      "pass": 94,
+      "fail": 0,
+      "skipped": 0
+    },
+    "isolatedSQL": {
+      "pass": 29,
+      "fail": 0,
+      "skipped": 1
+    },
+    "privateExtraction": {
+      "pass": 3,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "checks": {
+    "typescript": "PASS",
+    "pythonCompile": "PASS",
+    "productionBuild": "PASS",
+    "diffCheck": "PASS",
+    "listeningTranscriptHidden": "PASS",
+    "noMigration": true,
+    "noLiveWrites": true,
+    "noPaidCalls": true,
+    "noDeployment": true
+  },
+  "limits": [
+    "paid AI/TTS/Whisper E2E skipped",
+    "live generation/evaluation mutations skipped",
+    "lexical similarity cannot detect every semantic paraphrase",
+    "quote validation does not prove all semantic grounding",
+    "multi-connection SQL contention skipped"
+  ]
+}

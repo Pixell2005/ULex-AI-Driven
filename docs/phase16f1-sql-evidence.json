@@ -1,0 +1,132 @@
+{
+  "method": "isolated in-memory PostgreSQL/PGlite; real migrations 001-005; fixture Auth/Storage schemas; no network or live writes",
+  "results": [
+    {
+      "check": "005 applies after 001-004 and reapplies in isolated PostgreSQL",
+      "result": "PASS"
+    },
+    {
+      "check": "F5 approve changes both rows from stored recommendation",
+      "result": "PASS"
+    },
+    {
+      "check": "F5 reject leaves CEFR unchanged",
+      "result": "PASS"
+    },
+    {
+      "check": "F5 duplicate decision denied",
+      "result": "PASS"
+    },
+    {
+      "check": "F5 stale CEFR rejects both writes",
+      "result": "PASS"
+    },
+    {
+      "check": "F5 initially unset CEFR can be approved from stored target",
+      "result": "PASS"
+    },
+    {
+      "check": "F5 inactive Student rejected without decision change",
+      "result": "PASS"
+    },
+    {
+      "check": "F5 zero-match Student update does not approve recommendation",
+      "result": "PASS"
+    },
+    {
+      "check": "F5 zero-match and failure in second write rolls back first",
+      "result": "PASS"
+    },
+    {
+      "check": "F5 inactive Admin denied inside SQL",
+      "result": "PASS"
+    },
+    {
+      "check": "F5 Teacher/Student/anonymous RPC denied",
+      "result": "PASS"
+    },
+    {
+      "check": "F6 normal approval creates profile/enrollment and Approved atomically",
+      "result": "PASS"
+    },
+    {
+      "check": "F6 retry stable journal + final transaction replay idempotent",
+      "result": "PASS"
+    },
+    {
+      "check": "F6 pre-005 matching existing profile and full existing enrollment reconciles",
+      "result": "PASS"
+    },
+    {
+      "check": "F6 existing matching profile without enrollment is reused once",
+      "result": "PASS"
+    },
+    {
+      "check": "F6 changed person or retry class cannot reuse prior provisioning intent",
+      "result": "PASS"
+    },
+    {
+      "check": "F6 conflicting profile or unrelated Auth account rejected",
+      "result": "PASS"
+    },
+    {
+      "check": "F6 only Pending may begin; concurrent rejection preserved",
+      "result": "PASS"
+    },
+    {
+      "check": "F6 final status zero-match rolls back profile and enrollment",
+      "result": "PASS"
+    },
+    {
+      "check": "F6 journal failure rolls back all database provisioning",
+      "result": "PASS"
+    },
+    {
+      "check": "F11 below capacity succeeds; exactly full rejects begin before invite",
+      "result": "PASS"
+    },
+    {
+      "check": "F11 seat taken between preparation and finalization rejects atomic provisioning",
+      "result": "PASS"
+    },
+    {
+      "check": "F11 trigger protects direct enrollment and full idempotent existing enrollment",
+      "result": "PASS"
+    },
+    {
+      "check": "F11 two competing finalizations cannot exceed one remaining seat (serialized runtime)",
+      "result": "PASS"
+    },
+    {
+      "check": "security: journal browser denied and canonical guards unchanged",
+      "result": "PASS"
+    },
+    {
+      "check": "security: anonymous private table SELECT returns no rows",
+      "result": "PASS"
+    },
+    {
+      "check": "security: all five answer keys and direct material/proof reads denied for every browser role",
+      "result": "PASS"
+    },
+    {
+      "check": "security: new RPC ACLs restrict execution; no service-role caller identity substitution",
+      "result": "PASS"
+    },
+    {
+      "check": "security: Pending Teacher recommendation only, Approved/Rejected rejected",
+      "result": "PASS"
+    }
+  ],
+  "totals": {
+    "pass": 29,
+    "fail": 0,
+    "skipped": 1
+  },
+  "skipped": [
+    {
+      "check": "True simultaneous multi-connection lock contention",
+      "reason": "PGlite is single-connection; competing finalizations and row locking tested, not multi-process concurrency"
+    }
+  ]
+}

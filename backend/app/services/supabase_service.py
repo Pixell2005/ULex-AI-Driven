@@ -40,6 +40,34 @@ def _validate_config() -> None:
 
 # ── Public helpers ────────────────────────────────────────────────────────────
 
+def supabase_select(table: str, params: dict[str, str]) -> list[dict]:
+    """Server-only filtered/ordered reads, including bounded history queries."""
+    _validate_config()
+    try:
+        with httpx.Client(timeout=_TIMEOUT) as client:
+            response = client.get(_rest_url(table), headers=_headers(), params=params)
+        if response.status_code != 200 or not isinstance(response.json(), list):
+            raise RuntimeError('Supabase ordered read failed.')
+        return response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise RuntimeError('Supabase ordered read failed.') from exc
+
+
+def supabase_insert_many(table: str, rows: list[dict]) -> list[dict]:
+    """Insert a question set in one PostgREST transaction; confirm every row."""
+    _validate_config()
+    try:
+        with httpx.Client(timeout=_TIMEOUT) as client:
+            response = client.post(_rest_url(table), headers={**_headers(), 'Prefer': 'return=representation'}, json=rows)
+        saved = response.json() if response.status_code in (200, 201) else None
+        if not isinstance(saved, list) or len(saved) != len(rows):
+            raise RuntimeError('Supabase question batch insert was not confirmed.')
+        if {(r.get('session_id'), r.get('question_index')) for r in saved} != {(r['session_id'], r['question_index']) for r in rows}:
+            raise RuntimeError('Supabase question batch identity mismatch.')
+        return saved
+    except (httpx.HTTPError, ValueError) as exc:
+        raise RuntimeError('Supabase question batch insert failed.') from exc
+
 def supabase_get_one(table: str, filters: dict[str, str], columns: str = "*") -> dict | None:
     """
     Fetch a single row from a Supabase table by equality filters.

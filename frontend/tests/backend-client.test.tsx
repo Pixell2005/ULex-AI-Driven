@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const auth = vi.hoisted(() => ({ getSession: vi.fn() }));
 vi.mock("../src/lib/supabase", () => ({ supabase: { auth } }));
-import { authenticatedFetch, generateExercise, evaluateExercise, generateTTS, transcribeAudio, reviewLevelRecommendation, getPaymentProofUrl, getMaterialDownloadUrl, testAIQuestion, uploadMaterial, deleteMaterial } from "../src/lib/backend";
+import { authenticatedFetch, generateExercise, generateSessionAudio, evaluateExercise, generateTTS, transcribeAudio, reviewLevelRecommendation, getPaymentProofUrl, getMaterialDownloadUrl, testAIQuestion, uploadMaterial, deleteMaterial } from "../src/lib/backend";
 
 const fetchMock = vi.fn();
 beforeEach(() => {
@@ -86,4 +86,20 @@ it.each([["proof", getPaymentProofUrl], ["material", getMaterialDownloadUrl]] as
   fetchMock.mockResolvedValue({ ok: true, json: async () => ({ url: "test-signed-url", expires_in: 300 }) });
   expect(await call("id")).toBe("test-signed-url");
   expect(fetchMock.mock.calls[0][1].headers.get("Authorization")).toBe("Bearer test-only-token");
+});
+
+it("session audio sends only the owned session locator with current JWT", async () => {
+  await generateSessionAudio("owned-session");
+  const [url,init]=fetchMock.mock.calls[0];
+  expect(url).toMatch(/\/api\/ai\/tts\/session\/owned-session$/);
+  expect(init.method).toBe("POST");expect(init.body).toBeUndefined();
+  expect(init.headers.get("Authorization")).toBe("Bearer test-only-token");
+});
+it("session audio cannot send a request while logged out", async () => {
+  auth.getSession.mockResolvedValue({data:{session:null},error:null});
+  await expect(generateSessionAudio("owned-session")).rejects.toThrow("Authentication required");expect(fetchMock).not.toHaveBeenCalled();
+});
+it("session audio failure is propagated without transcript data", async () => {
+  fetchMock.mockResolvedValue({ok:false,status:403});
+  await expect(generateSessionAudio("owned-session")).rejects.toThrow("403");
 });

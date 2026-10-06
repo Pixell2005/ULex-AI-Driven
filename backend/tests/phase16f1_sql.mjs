@@ -1,0 +1,10 @@
+import {readFile} from 'node:fs/promises';
+const root=new URL('../../',import.meta.url);
+let source=await readFile(new URL('phase16e2b_sql.mjs',import.meta.url),'utf8');
+source=source.replace("new URL('../../', import.meta.url)",`new URL(${JSON.stringify(root.href)})`).replaceAll('phase16e2b-sql-evidence.json','phase16f1-sql-evidence.json');
+const oldInsert=`await q("INSERT INTO exercise_questions(session_id,question_index,skill,question_text,correct_index) VALUES($1,0,'reading','Fixture',1)",[session]);`;
+if(!source.includes(oldInsert))throw new Error('Expected security fixture missing');
+source=source.replace(oldInsert,`for(let i=0;i<5;i++) await q("INSERT INTO exercise_questions(session_id,question_index,skill,question_text,correct_index) VALUES($1,$2,'reading','Fixture',1)",[session,i]);`);
+source=source.replace("assert.equal((await q('SELECT correct_index FROM exercise_questions')).length,1);","assert.equal((await q('SELECT correct_index FROM exercise_questions')).length,5);");
+source=source.replace('security: answer keys and direct material/proof reads denied for every browser role','security: all five answer keys and direct material/proof reads denied for every browser role');
+await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));

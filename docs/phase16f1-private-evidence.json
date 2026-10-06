@@ -1,0 +1,32 @@
+{
+  "method": "Read-only real private Storage/PDF parser; anonymous GET separate from extraction; no generated rows or paid AI",
+  "results": [
+    {
+      "targetIndex": 1,
+      "privateExtraction": "PASS",
+      "pages": 47,
+      "characters": 50026,
+      "anonymousActualGetStatus": 400,
+      "anonymousPdfBytes": false,
+      "publicHTTPUsedForExtraction": false
+    },
+    {
+      "targetIndex": 2,
+      "privateExtraction": "PASS",
+      "pages": 1,
+      "characters": 1688,
+      "anonymousActualGetStatus": 400,
+      "anonymousPdfBytes": false,
+      "publicHTTPUsedForExtraction": false
+    },
+    {
+      "targetIndex": 3,
+      "privateExtraction": "PASS",
+      "pages": 5,
+      "characters": 9455,
+      "anonymousActualGetStatus": 400,
+      "anonymousPdfBytes": false,
+      "publicHTTPUsedForExtraction": false
+    }
+  ]
+}

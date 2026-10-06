@@ -15,11 +15,38 @@ from pydantic import BaseModel, Field
 from app.services.openai_service import generate_tts, TTS_MAX_CHARS
 from app.core.config import settings
 from app.core.auth import AuthenticatedUser
-from app.core.authorization import require_active_user
+from app.core.authorization import require_active_user, require_session_owner
+from app.services.supabase_service import supabase_get_one
+import uuid
 
 router = APIRouter(prefix="/api/ai", tags=["AI"])
 
 _VALID_LEVELS = {"A1", "A2", "B1", "B2", "C1", "C2"}
+
+
+@router.post('/tts/session/{session_id}', response_class=Response)
+async def session_audio(session_id: str, user: AuthenticatedUser = Depends(require_active_user)) -> Response:
+    """Synthesize the stored script without disclosing it to the browser."""
+    try:
+        uuid.UUID(session_id)
+    except ValueError:
+        raise HTTPException(400, 'Invalid session ID.')
+    try:
+        session = supabase_get_one('practice_sessions', {'id': session_id}, 'id,student_id,skill,cefr_level_at_session')
+        if not session:
+            raise HTTPException(404, 'Practice session not found.')
+        require_session_owner(user, session)
+        if session.get('skill') != 'listening':
+            raise HTTPException(400, 'This session is not a Listening practice.')
+        question = supabase_get_one('exercise_questions', {'session_id': session_id, 'question_index': '0'}, 'reading_passage')
+        if not question or not question.get('reading_passage'):
+            raise HTTPException(422, 'Listening audio source is unavailable.')
+        audio = await generate_tts(question['reading_passage'], session.get('cefr_level_at_session') or 'B1')
+    except ValueError:
+        raise HTTPException(422, 'Listening audio source is invalid.')
+    except RuntimeError:
+        raise HTTPException(502, 'Listening audio could not be generated.')
+    return Response(content=audio, media_type='audio/mpeg')
 
 
 # ── Request schema ────────────────────────────────────────────────────────────
