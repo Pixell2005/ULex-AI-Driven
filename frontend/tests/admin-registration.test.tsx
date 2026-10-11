@@ -38,12 +38,12 @@ async function click(text: string, exact = true) {
 async function approve() { await start(); await click("Approve Student"); await click("Fixture Class", false); await click("Confirm Approval", false); }
 it("partial Edge approval warning never displays approved success", async () => {
   db.fetch.mockResolvedValue({ ok: true, status: 207, json: async () => ({ warning: "Account created but registration status update failed" }) });
-  await approve(); expect(host.textContent).toContain("registration status update failed");
+  await approve(); expect(host.textContent).toContain("Reload before retrying");
   expect(host.textContent).not.toContain("Student approved");
 });
 it("Edge response must explicitly confirm approval", async () => {
   db.fetch.mockResolvedValue({ ok: true, json: async () => ({}) });
-  await approve(); expect(host.textContent).toContain("Approval could not be confirmed");
+  await approve(); expect(host.textContent).toContain("Reload before retrying");
   expect(host.textContent).not.toContain("Student approved");
 });
 it("confirmed Edge approval preserves trusted JWT workflow", async () => {

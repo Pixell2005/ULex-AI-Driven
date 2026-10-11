@@ -1,3 +1,4 @@
+import { userError } from "../../lib/errors";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
@@ -96,7 +97,7 @@ export default function RegistrationDetail() {
 
       if (cancelled) return;
       if (error) {
-        console.error("Failed to fetch registration:", error);
+        console.error("ULex RegistrationDetail: request event");
         setRegError("Registration not found or could not be loaded.");
       } else {
         setRegistration(data);
@@ -115,7 +116,7 @@ export default function RegistrationDetail() {
     setProofLoading(true);
     getPaymentProofUrl(registration.id)
       .then((url) => { if (!cancelled) setProofSignedUrl(url); })
-      .catch((err) => console.error("Failed to load proof URL:", err))
+      .catch((err) => console.error("RegistrationDetail: proof access failed"))
       .finally(() => { if (!cancelled) setProofLoading(false); });
     return () => { cancelled = true; };
   }, [registration?.id, registration?.payment_proof_url]);
@@ -133,7 +134,7 @@ export default function RegistrationDetail() {
         .order("name");
 
       if (error) {
-        console.error("Failed to fetch classes:", error);
+        console.error("ULex RegistrationDetail: request event");
         setClasses([]);
         setActionError("Could not load active classes. Reopen approval to retry.");
       } else {
@@ -198,8 +199,8 @@ export default function RegistrationDetail() {
         throw new Error(responseData.warning ?? responseData.error ?? "Approval could not be confirmed. Reload before retrying.");
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Could not approve registration. Please try again.";
-      console.error("Approve Edge Function error:", err);
+      const message = userError(err);
+      console.error("ULex RegistrationDetail: request event");
       setActionError(message);
       setSubmitting(false);
       return;
@@ -228,7 +229,7 @@ export default function RegistrationDetail() {
     setSubmitting(false);
 
     if (error || !rejected) {
-      console.error("Reject failed:", error);
+      console.error("ULex RegistrationDetail: request event");
       setActionError("Could not reject registration. Please try again.");
       return;
     }

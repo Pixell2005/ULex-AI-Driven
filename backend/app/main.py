@@ -34,3 +34,24 @@ app.include_router(tts.router)
 app.include_router(auth.router)
 app.include_router(storage.router)
 app.include_router(admin.router)
+
+from app.core.safe_errors import http_error, validation_error
+from starlette.exceptions import HTTPException
+from fastapi.exceptions import RequestValidationError
+app.add_exception_handler(HTTPException, http_error)
+app.add_exception_handler(RequestValidationError, validation_error)
+
+@app.middleware('http')
+async def controlled_failure(request, call_next):
+    try:
+        return await call_next(request)
+    except Exception as exc:
+        # Never log exception bodies, request bodies, credentials or locators.
+        import logging
+        from fastapi.responses import JSONResponse
+        logging.getLogger('ulex').error('Unexpected request failure category=%s', type(exc).__name__)
+        return JSONResponse(status_code=500, content={'detail': "We couldn't complete this right now. Please try again."})
+
+# Outermost scope starts before request validation; only metadata reaches disk.
+from app.core.generation_diagnostics import middleware as generation_diagnostics
+app.middleware('http')(generation_diagnostics)

@@ -62,7 +62,7 @@ export default function Register() {
       .upload(storagePath, paymentProof, { cacheControl: "3600", upsert: false });
 
     if (uploadError) {
-      console.error("Storage upload error:", uploadError);
+      console.error("ULex Register: request event");
       setSubmitError("Failed to upload payment proof. Please try again.");
       setSubmitting(false);
       return;
@@ -86,11 +86,11 @@ export default function Register() {
     });
 
     if (insertError) {
-      console.error("Registration insert error:", insertError);
+      console.error("ULex Register: request event");
       // Note: payment proof file is NOT rolled back from Storage.
       // The bucket is private and anonymous DELETE is not permitted.
       // Orphan files can be cleaned up by an admin later if needed.
-      console.warn("Orphan payment proof may remain in Storage:", storagePath);
+      console.warn("ULex Register: request event");
       setSubmitError(getErrorMessage(insertError.code));
       setSubmitting(false);
       return;

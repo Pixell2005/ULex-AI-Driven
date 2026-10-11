@@ -66,7 +66,7 @@ export default function History() {
         .order("created_at", { ascending: false });
 
       if (fetchErr) {
-        console.error("History: failed to load sessions:", fetchErr);
+        console.error("ULex History: request event");
         setError("Could not load practice history. Please try again.");
         setLoading(false);
         return;

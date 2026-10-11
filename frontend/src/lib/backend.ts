@@ -6,6 +6,8 @@
  * The OpenAI API key lives only on the server — it is never sent here.
  */
 
+import { UserSafeError, safeError } from "./errors";
+import { validReview } from "./review";
 import { supabase } from "./supabase";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL as string;
@@ -28,6 +30,7 @@ export interface AITestResponse {
 }
 
 export interface ExerciseRequest {
+  action_id: string;
   material_id: string;
   level: string;
   skill: string;
@@ -66,16 +69,31 @@ export interface ExerciseResponse {
  * - The token is never logged or included in error messages.
  */
 export async function authenticatedFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  const { data, error } = await supabase.auth.getSession();
-  const accessToken = data?.session?.access_token;
-  if (error || !accessToken) {
-    throw new Error("Authentication required");
-  }
-
-  const headers = new Headers(init.headers);
-  headers.set("Authorization", `Bearer ${accessToken}`);
-
-  return fetch(`${BACKEND_URL}${path}`, { ...init, headers });
+  const controller = new AbortController();
+  const timeout = /^\/api\/ai\/(exercise|evaluate|transcribe|tts)/.test(path) ? 240000 : 30000;
+  let timer: ReturnType<typeof setTimeout>;
+  let cancel: () => void = () => {};
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => { controller.abort(); reject(new UserSafeError("TIMEOUT")); }, timeout);
+    cancel = () => { controller.abort(); reject(new UserSafeError("NETWORK")); };
+    if (init.signal?.aborted) cancel();
+    else init.signal?.addEventListener("abort", cancel, { once: true });
+  });
+  try {
+    return await Promise.race([deadline, (async () => {
+      const { data, error } = await supabase.auth.getSession();
+      if (controller.signal.aborted) throw new UserSafeError("TIMEOUT");
+      const accessToken = data?.session?.access_token;
+      if (error || !accessToken) throw new UserSafeError("ACCESS_DENIED");
+      const headers = new Headers(init.headers);
+      headers.set("Authorization", `Bearer ${accessToken}`);
+      const response = await fetch(`${BACKEND_URL}${path}`, { ...init, headers, signal: controller.signal });
+      // Deadline covers body consumption as well as headers/session retrieval.
+      const bytes = await response.arrayBuffer();
+      return new Response(response.status === 204 ? null : bytes, { status: response.status, statusText: response.statusText, headers: response.headers });
+    })()]);
+  } catch (error) { throw safeError(error instanceof UserSafeError ? error : new TypeError("Network failure")); }
+  finally { clearTimeout(timer!); init.signal?.removeEventListener("abort", cancel); }
 }
 
 function _jsonInit(body: unknown): RequestInit {
@@ -86,22 +104,33 @@ function _jsonInit(body: unknown): RequestInit {
   };
 }
 
-async function _handleJson<T>(res: Response): Promise<T> {
-
-  if (!res.ok) {
-    let detail = res.statusText;
-    try {
-      const json = await res.json();
-      detail = json?.detail ?? detail;
-    } catch {
-      // ignore JSON parse failure
-    }
-    throw new Error(`Backend error ${res.status}: ${detail}`);
-  }
-
-  return res.json() as Promise<T>;
+const object = (v: any) => v && typeof v === "object" && !Array.isArray(v);
+const text = (v: any) => typeof v === "string" && !!v.trim();
+const strings = (v: any) => v === null || (Array.isArray(v) && v.every((x: any) => typeof x === "string"));
+const skills = ["reading", "writing", "listening", "speaking"];
+const invalid = () => new UserSafeError("TEMPORARY_SERVICE", undefined, "The response could not be confirmed. Reload before retrying.");
+async function _handleJson<T>(res: Response, guard: (v: any) => boolean = v => object(v) && v.success === true): Promise<T> {
+  let value: any;
+  try { value = await res.json(); } catch { throw res.ok ? invalid() : safeError(null, res.status); }
+  if (!res.ok) throw safeError(value, res.status);
+  if (!guard(value)) throw invalid();
+  return value as T;
 }
-
+function exerciseShape(v: any): boolean {
+  if (!object(v) || "correct_index" in v || v.success !== true || !["session_id", "material_id", "level", "instruction"].every(k => text(v[k])) || !skills.includes(v.skill)) return false;
+  if (v.skill === "writing" || v.skill === "speaking") return text(v.question);
+  return Array.isArray(v.questions) && v.questions.length === 5 && v.questions.every((q: any, i: number) => object(q) && q.question_index === i && text(q.question) && Array.isArray(q.options) && q.options.length === 4 && q.options.every(text) && new Set(q.options).size === 4 && !("correct_index" in q)) &&
+    (v.skill === "reading" ? text(v.passage) : v.script === null);
+}
+function evaluationShape(v: any): boolean {
+  return object(v) && v.success === true && text(v.session_id) && skills.includes(v.skill) && Number.isInteger(v.score) && v.score >= 0 && v.score <= 100 && typeof v.feedback === "string" && strings(v.strengths) && strings(v.improvements) &&
+    (v.score_breakdown === null || (object(v.score_breakdown) && Object.values(v.score_breakdown).every(x => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 100)));
+}
+async function evaluationResponse(res: Response): Promise<EvaluateResponse> {
+  const data = await _handleJson<EvaluateResponse>(res, evaluationShape);
+  if (!validReview(data.review)) data.review = null;
+  return data;
+}
 // ── Public API ────────────────────────────────────────────────────────────────
 
 /**
@@ -122,7 +151,7 @@ export async function testAIQuestion(body: AITestRequest): Promise<AITestRespons
  */
 export async function generateExercise(body: ExerciseRequest): Promise<ExerciseResponse> {
   const res = await authenticatedFetch("/api/ai/exercise", _jsonInit(body));
-  return _handleJson<ExerciseResponse>(res);
+  return _handleJson<ExerciseResponse>(res, exerciseShape);
 }
 
 export interface EvaluateRequest {
@@ -143,6 +172,52 @@ export interface EvaluateResponse {
   strengths: string[] | null;
   improvements: string[] | null;
   score_breakdown: Record<string, number> | null;
+  review?: LearningReview | null;
+}
+
+export interface LearningReview {
+  version: 1;
+  correct_count?: number;
+  total_questions?: number;
+  transcript?: string | null;
+  question_reviews?: {
+    question_index: number; question: string; selected_option: number;
+    selected_answer: string; correct_answer: string; is_correct: boolean;
+    explanation: string; evidence: string | null; tip: string | null;
+    legacy_review?: boolean;
+    question_type?: string;
+    selected_explanation?: string | null;
+  }[];
+  criteria_reviews?: {
+    criterion: string; score: number; what_was_good: string; issue: string | null;
+    evidence_from_student_answer: string | null; correction: string | null;
+    explanation: string; improved_example: string | null; practice_tip: string;
+  }[];
+  improved_version?: string | null;
+  basis?: string;
+}
+
+export async function getPracticeReview(sessionId: string): Promise<EvaluateResponse> {
+  const res = await authenticatedFetch(`/api/ai/review/${encodeURIComponent(sessionId)}`);
+  return evaluationResponse(res);
+}
+
+export type AccountRole = "student" | "teacher";
+const accountPath = (role: AccountRole, id: string) => `/api/admin/accounts/${role}/${encodeURIComponent(id)}`;
+export async function editAdminAccount(role: AccountRole, id: string, fields: { name: string; phone: string | null; nim?: string }) {
+  return _handleJson(await authenticatedFetch(accountPath(role, id), { ..._jsonInit(fields), method: "PATCH" }));
+}
+export async function setInitialLevel(id: string, level: string) {
+  return _handleJson(await authenticatedFetch(`${accountPath("student", id)}/initial-level`, _jsonInit({ level })));
+}
+export async function setAdminAccountStatus(role: AccountRole, id: string, status: "Active" | "Needs Attention") {
+  return _handleJson(await authenticatedFetch(`${accountPath(role, id)}/status`, _jsonInit({ status })));
+}
+export async function resetAdminAccountPassword(role: AccountRole, id: string) {
+  return _handleJson(await authenticatedFetch(`${accountPath(role, id)}/password-reset`, { method: "POST" }));
+}
+export async function changeStudentEnrollment(id: string, classId: string, remove = false) {
+  return _handleJson(await authenticatedFetch(`${accountPath("student", id)}/classes/${encodeURIComponent(classId)}`, { method: remove ? "DELETE" : "PUT" }));
 }
 
 /**
@@ -153,7 +228,7 @@ export interface EvaluateResponse {
  */
 export async function evaluateExercise(body: EvaluateRequest): Promise<EvaluateResponse> {
   const res = await authenticatedFetch("/api/ai/evaluate", _jsonInit(body));
-  return _handleJson<EvaluateResponse>(res);
+  return evaluationResponse(res);
 }
 
 export interface TranscribeResponse {
@@ -180,18 +255,7 @@ export async function transcribeAudio(audioBlob: Blob, filename = "recording.web
     // Do NOT set Content-Type — browser sets it with the correct boundary automatically.
   });
 
-  if (!res.ok) {
-    let detail = res.statusText;
-    try {
-      const json = await res.json();
-      detail = json?.detail ?? detail;
-    } catch {
-      // ignore
-    }
-    throw new Error(`Transcription error ${res.status}: ${detail}`);
-  }
-
-  return res.json() as Promise<TranscribeResponse>;
+  return _handleJson<TranscribeResponse>(res, v => object(v) && v.success === true && text(v.transcript) && !/^\(?no speech detected\)?$/i.test(v.transcript.trim()) && typeof v.filename === "string" && Number.isInteger(v.size_bytes) && v.size_bytes > 0);
 }
 
 /**
@@ -211,26 +275,21 @@ export async function transcribeAudio(audioBlob: Blob, filename = "recording.web
 export async function generateTTS(body: { text: string; level: string }): Promise<Blob> {
   const res = await authenticatedFetch("/api/ai/tts", _jsonInit(body));
 
-  if (!res.ok) {
-    let detail = res.statusText;
-    try {
-      const json = await res.json();
-      detail = json?.detail ?? detail;
-    } catch {
-      // ignore — response may not be JSON when it's an audio error
-    }
-    throw new Error(`TTS error ${res.status}: ${detail}`);
-  }
-
-  // Response is audio/mpeg binary — read as Blob, not JSON.
-  return res.blob();
+  return audioResponse(res);
 }
 
 /** Fetch Listening audio by owned session; the script never enters application state. */
 export async function generateSessionAudio(sessionId: string): Promise<Blob> {
   const res = await authenticatedFetch(`/api/ai/tts/session/${sessionId}`, { method: "POST" });
-  if (!res.ok) throw new Error(`Audio generation failed (${res.status}). Please try again.`);
-  return res.blob();
+  return audioResponse(res);
+}
+
+async function audioResponse(res: Response): Promise<Blob> {
+  if (!res.ok) { await _handleJson(res); throw invalid(); }
+  const blob = await res.blob();
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (!blob.type.startsWith("audio/mpeg") || bytes.length < 10 || !(bytes[0] === 73 && bytes[1] === 68 && bytes[2] === 51 && [2,3,4].includes(bytes[3]) && bytes.slice(6,10).every(x => x < 128) || bytes[0] === 255 && (bytes[1] & 224) === 224 && (bytes[1] & 6) !== 0)) throw new UserSafeError("TEMPORARY_SERVICE", undefined, "Audio could not be prepared right now. Please try again.");
+  return blob;
 }
 
 // ── Signed URL helpers (Phase 16A.2) ──────────────────────────────────────────
@@ -246,13 +305,13 @@ interface SignedUrlResponse {
  */
 export async function getMaterialDownloadUrl(materialId: string): Promise<string> {
   const res = await authenticatedFetch(`/api/materials/${materialId}/download-url`);
-  const data = await _handleJson<SignedUrlResponse>(res);
+  const data = await _handleJson<SignedUrlResponse>(res, v => object(v) && text(v.url) && /^https?:\/\//.test(v.url) && Number.isInteger(v.expires_in) && v.expires_in > 0);
   return data.url;
 }
 
 export async function uploadMaterial(form: FormData): Promise<void> {
   const res = await authenticatedFetch("/api/materials", { method: "POST", body: form });
-  await _handleJson(res);
+  await _handleJson(res, v => object(v) && text(v.id));
 }
 
 export async function deleteMaterial(materialId: string): Promise<void> {
@@ -267,7 +326,7 @@ export async function deleteMaterial(materialId: string): Promise<void> {
  */
 export async function getPaymentProofUrl(registrationId: string): Promise<string> {
   const res = await authenticatedFetch(`/api/storage/proof/${registrationId}`);
-  const data = await _handleJson<SignedUrlResponse>(res);
+  const data = await _handleJson<SignedUrlResponse>(res, v => object(v) && text(v.url) && /^https?:\/\//.test(v.url) && Number.isInteger(v.expires_in) && v.expires_in > 0);
   return data.url;
 }
 
@@ -275,7 +334,7 @@ export async function reviewLevelRecommendation(id: string, decision: "approve" 
   const res = await authenticatedFetch(`/api/admin/recommendations/${id}/review`, _jsonInit({ decision }));
   const data = await _handleJson<{ success: boolean; id: string; status: string; cefr_level: string | null }>(res);
   if (data.success !== true || data.id !== id || data.status !== (decision === "approve" ? "Approved" : "Rejected")) {
-    throw new Error("Review could not be confirmed. Reload the recommendation before retrying.");
+    throw invalid();
   }
   return data;
 }

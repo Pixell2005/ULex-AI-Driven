@@ -38,7 +38,7 @@ export default function ChooseChapter() {
         .order("sort_order");
 
       if (chapError || !chapRows) {
-        console.error("ChooseChapter: failed to load chapters:", chapError);
+        console.error("ULex ChooseChapter: request event");
         setLoading(false);
         return;
       }
@@ -67,7 +67,7 @@ export default function ChooseChapter() {
         .in("class_id", classIds);
 
       if (matError || !matRows) {
-        console.error("ChooseChapter: failed to load material counts:", matError);
+        console.error("ULex ChooseChapter: request event");
         setLoading(false);
         return;
       }

@@ -243,7 +243,7 @@ export default function MaterialDetail() {
                 const url = await getMaterialDownloadUrl(mat!.id);
                 window.open(url, "_blank", "noopener,noreferrer");
               } catch (err) {
-                console.error("Failed to get download URL:", err);
+                console.error("ULex MaterialDetail: request event");
                 alert("Could not open document. Please try again.");
               }
             }}

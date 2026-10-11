@@ -89,7 +89,7 @@ function ClassDetail({ cls, teachers, onBack, onRefresh }: ClassDetailProps) {
       .eq("id", cls.id).select("id").maybeSingle();
     setSavingName(false);
     if (error || !updated) {
-      console.error("Save name error:", error);
+      console.error("ULex Classes: request event");
       setNameError("Failed to save. Please try again.");
       return;
     }
@@ -107,7 +107,7 @@ function ClassDetail({ cls, teachers, onBack, onRefresh }: ClassDetailProps) {
       .eq("id", cls.id).select("id").maybeSingle();
     setSavingTeacher(false);
     if (error || !updated) {
-      console.error("Save teacher error:", error);
+      console.error("ULex Classes: request event");
       setTeacherError("Failed to assign teacher. Please try again.");
       return;
     }
@@ -323,7 +323,7 @@ function AddClassModal({ teachers, onSaved, onClose }: AddClassModalProps) {
 
     setSaving(false);
     if (insertError) {
-      console.error("Create class error:", insertError);
+      console.error("ULex Classes: request event");
       setError("Failed to create class. Please try again.");
       return;
     }

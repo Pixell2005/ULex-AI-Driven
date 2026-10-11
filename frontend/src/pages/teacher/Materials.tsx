@@ -1,3 +1,4 @@
+import { userError } from "../../lib/errors";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -25,6 +26,7 @@ interface DbChapter {
 }
 
 interface DbMaterial {
+  deletion_state?: "active" | "pending_delete";
   id: string;
   title: string;
   description: string | null;
@@ -113,7 +115,7 @@ export default function Materials() {
     setLoadingMaterials(true);
     const { data, error } = await supabase
       .from("materials")
-      .select("id, title, description, file_name, file_size_bytes, file_url, created_at, chapter_id")
+      .select("*")
       .eq("class_id", classId)
       .order("created_at");
 
@@ -142,7 +144,7 @@ export default function Materials() {
       await deleteMaterial(matId);
       await loadMaterials(selectedClassId);
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : "Material deletion failed.");
+      window.alert(userError(err));
     }
 
     setDeleting(false);
@@ -362,6 +364,7 @@ export default function Materials() {
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="font-600 text-gray-900 text-sm">{mat.title}</p>
+                              {mat.deletion_state === "pending_delete" && <p className="text-xs text-danger">Cleanup pending — unavailable for practice. Retry deletion to finish.</p>}
                               <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-400">
                                 <span className="flex items-center gap-1">
                                   <HardDrive size={10} />{fmt(mat.file_size_bytes)}
@@ -378,7 +381,7 @@ export default function Materials() {
                                     const url = await getMaterialDownloadUrl(mat.id);
                                     window.open(url, "_blank", "noopener,noreferrer");
                                   } catch (err) {
-                                    console.error("Failed to get download URL:", err);
+                                    console.error("ULex Materials: request event");
                                   }
                                 }}
                                 className="flex items-center gap-1.5 text-xs font-500 text-gray-600 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-brand-300 hover:text-brand-600 transition-colors"

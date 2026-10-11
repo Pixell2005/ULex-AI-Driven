@@ -1,3 +1,5 @@
+import { getPracticeReview, type LearningReview as Review } from "../../lib/backend";
+import LearningReview from "../../components/LearningReview";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Clock, Loader2, AlertCircle } from "lucide-react";
@@ -67,13 +69,17 @@ export default function PracticeDetail() {
   const [materialTitle, setMaterialTitle] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [review, setReview] = useState<Review | null>(null);
+  const [reviewError, setReviewError] = useState("");
 
   useEffect(() => {
     if (!user?.id || !id) return;
 
+    let active = true;
     async function load() {
       setLoading(true);
       setError("");
+      setReview(null); setReviewError("");
 
       // Fetch the practice session. RLS enforces ownership.
       const { data, error: fetchErr } = await supabase
@@ -86,7 +92,7 @@ export default function PracticeDetail() {
         .maybeSingle();
 
       if (fetchErr) {
-        console.error("PracticeDetail: fetch error:", fetchErr);
+        console.error("ULex PracticeDetail: request event");
         setError("Could not load practice session.");
         setLoading(false);
         return;
@@ -98,7 +104,16 @@ export default function PracticeDetail() {
         return;
       }
 
+      if (!active) return;
       setSession(data as SessionRow);
+      if (data.score != null) {
+        try {
+          const result = await getPracticeReview(id!);
+          if (active) setReview(result.review ?? null);
+        } catch {
+          if (active) setReviewError("Detailed review could not be loaded. Your saved score and feedback are shown below.");
+        }
+      }
 
       // Fetch material title
       if (data.material_id) {
@@ -114,6 +129,7 @@ export default function PracticeDetail() {
     }
 
     load();
+    return () => { active = false; };
   }, [user?.id, id]);
 
   // ── Render: loading / error ─────────────────────────────────────────────────
@@ -297,6 +313,8 @@ export default function PracticeDetail() {
         </div>
       )}
 
+      {completed && <LearningReview key={id} review={review} />}
+      {completed && reviewError && <p role="status" className="text-sm text-gray-500">{reviewError}</p>}
       <button
         onClick={() => navigate("/student/practice")}
         className="w-full bg-brand-600 text-white py-3 rounded-xl font-700 text-sm hover:bg-brand-700 transition-colors"

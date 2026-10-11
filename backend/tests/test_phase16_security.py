@@ -56,7 +56,7 @@ class SecurityTests(unittest.TestCase):
     def test_unenrolled_student_blocked_before_pdf_or_ai(self):
         self.sign_in()
         with patch("app.routes.ai.supabase_get_one", return_value={"id": MATERIAL, "class_id": OTHER}), patch("app.core.authorization.supabase_get_one", side_effect=[ACTIVE, None]), patch("app.routes.ai.extract_from_private_storage") as pdf, patch("app.routes.ai.generate_exercise", new_callable=AsyncMock) as ai:
-            response = self.client.post("/api/ai/exercise", json={"material_id": MATERIAL, "level": "B1", "skill": "reading"})
+            response = self.client.post("/api/ai/exercise", json={"action_id": SESSION, "material_id": MATERIAL, "level": "B1", "skill": "reading"})
             pdf.assert_not_called()
             ai.assert_not_called()
         self.assertEqual(response.status_code, 403)
@@ -87,7 +87,7 @@ def missing_auth(path, body=None, files=None):
     return check
 
 for name, path, body, files in [
-    ("exercise", "/api/ai/exercise", {"material_id": MATERIAL, "level": "B1", "skill": "reading"}, None),
+    ("exercise", "/api/ai/exercise", {"action_id": SESSION, "material_id": MATERIAL, "level": "B1", "skill": "reading"}, None),
     ("evaluate", "/api/ai/evaluate", {"session_id": SESSION, "answer": "0"}, None),
     ("tts", "/api/ai/tts", {"text": "Hello", "level": "B1"}, None),
     ("transcribe", "/api/ai/transcribe", None, {"audio": ("test.webm", b"test", "audio/webm")}),
@@ -120,7 +120,7 @@ def evaluate_skill(skill):
             self.assertEqual(response.status_code, 200)
             self.assertNotIn("correct_index", response.json())
             self.assertEqual(response.json()["score"], 100 if skill in ("reading", "listening") else 75)
-            self.assertEqual(update.call_args.kwargs["filters"], {"id": SESSION, "student_id": USER})
+            self.assertEqual(update.call_args.kwargs["filters"], {"id": SESSION, "student_id": USER, "score": None})
             self.assertEqual(update.call_args.kwargs["data"]["duration_seconds"], 10)
             if skill == "speaking":
                 speaking.assert_awaited_once_with(question="Test question", transcript=answer, level="B1")

@@ -54,7 +54,7 @@ export default function Registrations() {
         .order("created_at", { ascending: false });
 
       if (fetchError) {
-        console.error("Failed to fetch registrations:", fetchError);
+        console.error("ULex Registrations: request event");
         setError("Failed to load registrations. Please refresh to try again.");
       } else {
         setRegistrations(data ?? []);

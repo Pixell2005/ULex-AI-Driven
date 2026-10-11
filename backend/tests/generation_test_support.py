@@ -1,0 +1,80 @@
+"""Safe RPC transport fixture; real transaction semantics are tested in PGlite."""
+def safe_rpc(name, params):
+    if name == 'recover_generated_practice':
+        return None
+    objective = params['p_skill'] in ('reading','listening')
+    return {'success': True, 'session_id': '33333333-3333-4333-8333-333333333333',
+        'material_id':params['p_material'], 'level':params['p_level'], 'skill':params['p_skill'],
+        'instruction':'Listen to the audio and answer all five questions.' if params['p_skill']=='listening' else params['p_instruction'],
+        'question':'' if objective else params['p_questions'][0]['question'], 'options':None,
+        'passage':params['p_passage'] if params['p_skill']=='reading' else None,'script':None,
+        'questions':[{'question_index':i,'question':q['question'],'options':q['options']} for i,q in enumerate(params['p_questions'])] if objective else []}
+
+
+def semantic_transport(create):
+    """SDK fixture for invented legacy TRANSPORT tests, not semantic accuracy.
+
+    Explicit fixture verdicts are used only for the garden Reading transport
+    fixtures. New semantic tests provide independent positive/negative verdicts.
+    Never use this helper with private captures or real-provider accuracy claims.
+    """
+    import json
+    from types import SimpleNamespace as NS
+    from unittest.mock import AsyncMock
+    async def dispatch(**kwargs):
+        fmt=kwargs.get('response_format',{}).get('json_schema',{})
+        if fmt.get('name')!='ulex_reading_semantic_verdicts':
+            return await create(**kwargs)
+        candidates=json.loads(kwargs['messages'][1]['content'])['candidates']
+        rows=[]
+        for row in candidates:
+            kind=row['question_type']
+            # Explicit adversarial transport fixture markers, not a validator.
+            rejected=row['options'][row['proposed_correct_index']] in ('Unsupported rocket','An unsupported rocket','PRIVATE_UNSUPPORTED_ANSWER')
+            reason={'vocabulary':'SUPPORTED_CONTEXTUAL_DEFINITION','main_idea':'SUPPORTED_MAIN_IDEA',
+                    'cause_effect':'SUPPORTED_CAUSAL_RELATION','inference':'SUPPORTED_CONSERVATIVE_INFERENCE',
+                    'implication':'SUPPORTED_CONSERVATIVE_INFERENCE'}.get(kind,'SUPPORTED_PARAPHRASE')
+            rows.append({'candidate_index':row['candidate_index'],
+                'semantic_verdict':'CONTRADICTED' if rejected else 'SUPPORTED',
+                'unique_answer':not rejected,'supported_option_index':None if rejected else row['proposed_correct_index'],
+                'type_compatible':True,
+                'reason_code':'INSUFFICIENT_SUPPORT' if rejected else reason,
+                **review_wire(kind,row['proposed_correct_index'],not rejected)})
+        return NS(choices=[NS(message=NS(content=json.dumps({'results':rows})))])
+    return AsyncMock(side_effect=dispatch)
+
+
+def review_wire(kind, key=0, supported=True):
+    """Invented transport metadata only; does not claim semantic model accuracy."""
+    correct = {
+        'detail': 'The supplied sentence identifies the particular fact asked about in this question.',
+        'main_idea': 'Together, the details in the supplied context describe the overall topic of this text.',
+        'vocabulary': 'The word is used with this meaning in the surrounding sentence and context.',
+        'cause_effect': 'The stated condition leads to the outcome identified in the supplied context.',
+        'inference': 'The stated clue suggests this conservative conclusion about the situation.',
+        'implication': 'The stated clue suggests this conservative conclusion about the situation.',
+    }.get(kind, 'The supplied context identifies the particular relationship asked about in this question.')
+    return {'correct_answer_explanation': correct if supported else None,
+            'option_assessments': [{'option_index':i,'assessment':'SUPPORTED' if i==key else 'NOT_SUPPORTED',
+                'explanation':f'The supplied context establishes this fact for option {i+1}.' if i==key else f'The claim in option {i+1} lacks the required support from the supplied context.'} for i in range(4)] if supported else []}
+
+
+def attach_review(exercise):
+    from app.services.semantic_review_contract import metadata, provenance
+    for q in exercise.questions:
+        kind=getattr(q,'question_type','detail');q.question_type=kind
+        wire=review_wire(kind,q.correct_index)
+        context=exercise.passage if kind in ('main_idea','interpretation','implication','purpose') else exercise.passage[:1600]
+        q.review_metadata=metadata(q,wire['correct_answer_explanation'],wire['option_assessments'],provenance(exercise.passage,context,kind))
+    return exercise
+
+
+def assert_review_function_preservation(testcase, root, name):
+    """Requested metadata extension; all unrelated function ASTs stay unchanged."""
+    import ast, hashlib, json
+    before=json.loads((root/'docs/reading-semantic-review-baseline.json').read_text(encoding='utf-8'))
+    allowed={'backend/app/services/reading_semantics.py':{'response_format','_contract_failure','parse_results','verify','finalize'},
+             'backend/app/services/exercise_design.py':set()}
+    for node in ast.parse((root/name).read_text(encoding='utf-8')).body:
+        if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name not in allowed.get(name,set()):
+            testcase.assertEqual(hashlib.sha256(ast.dump(node,include_attributes=False).encode()).hexdigest(),before['functions'][name][node.name],node.name)

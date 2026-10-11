@@ -18,6 +18,8 @@ class Settings(BaseSettings):
 
     # ── Server ─────────────────────────────────────────────────────────────────
     APP_ENV: str = "development"
+    GENERATION_DIAGNOSTICS: bool = True  # additionally gated to development/test
+    GENERATION_DEEP_DIAGNOSTICS: bool = False  # sensitive local excerpts; never production
     API_HOST: str = "0.0.0.0"
     API_PORT: int = 8000
 

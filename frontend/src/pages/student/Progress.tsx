@@ -126,7 +126,7 @@ export default function Progress() {
         .order("created_at", { ascending: true });
 
       if (fetchErr) {
-        console.error("Progress: fetch error:", fetchErr);
+        console.error("ULex Progress: request event");
         setError("Could not load progress data.");
         setLoading(false);
         return;

@@ -122,6 +122,7 @@ def _check_teacher_material_access(user_id: str, material_row: dict) -> None:
 def require_material_access(
     user: AuthenticatedUser,
     material_row: dict,
+    allow_pending: bool = False,
 ) -> None:
     """
     Top-level material access gate.
@@ -138,24 +139,19 @@ def require_material_access(
         HTTP 502 — Supabase unreachable.
     """
     profile = _get_profile(user.user_id)
-    role    = profile.get("role", "")
-
+    role = profile.get("role", "")
     if role == "admin":
-        return  # Admin sees everything
-
-    if role == "teacher":
+        pass
+    elif role == "teacher":
         _check_teacher_material_access(user.user_id, material_row)
-        return
-
-    if role == "student":
+    elif role == "student":
         _check_student_material_access(user.user_id, str(material_row.get("class_id", "")))
-        return
-
-    # Unknown role → deny
-    raise HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail="Access denied: unrecognised user role.",
-    )
+    else:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Access denied: unrecognised user role.")
+    # Authorize first: unauthorized callers must not learn cleanup state.
+    if material_row.get("deletion_state", "active") != "active" and not allow_pending:
+        raise HTTPException(409, "This material is pending cleanup and is unavailable for practice.")
 
 
 # ── Practice session ownership ────────────────────────────────────────────────

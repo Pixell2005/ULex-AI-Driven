@@ -88,7 +88,7 @@ export default function ChooseMaterial() {
         .order("created_at");
 
       if (matError) {
-        console.error("ChooseMaterial: failed to load materials:", matError);
+        console.error("ULex ChooseMaterial: request event");
         setMats([]);
       } else {
         setMats(matRows ?? []);

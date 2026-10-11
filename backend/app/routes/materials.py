@@ -20,7 +20,7 @@ from app.services.supabase_service import (
     supabase_get_one,
     extract_storage_path,
     supabase_create_signed_url,
-    supabase_insert, supabase_delete, supabase_upload_object, supabase_delete_object,
+    supabase_insert, supabase_delete, supabase_update_one, supabase_upload_object, supabase_delete_object,
 )
 from app.services.pdf_service import extract_from_private_storage
 from app.core.auth import get_current_user, AuthenticatedUser
@@ -51,7 +51,7 @@ class MaterialResponse(BaseModel):
 
 # ── Helper ────────────────────────────────────────────────────────────────────
 
-def _fetch_and_authorize(material_id: str, user: AuthenticatedUser) -> dict:
+def _fetch_and_authorize(material_id: str, user: AuthenticatedUser, allow_pending: bool = False) -> dict:
     """Validate UUID, fetch material row, run authorization. Returns the row."""
     try:
         uuid.UUID(material_id)
@@ -62,7 +62,7 @@ def _fetch_and_authorize(material_id: str, user: AuthenticatedUser) -> dict:
         row = supabase_get_one(
             table="materials",
             filters={"id": material_id},
-            columns=_COLUMNS,
+            columns="*",
         )
     except ValueError as exc:
         raise HTTPException(status_code=500, detail=str(exc))
@@ -73,7 +73,7 @@ def _fetch_and_authorize(material_id: str, user: AuthenticatedUser) -> dict:
         raise HTTPException(status_code=404, detail=f"Material '{material_id}' not found.")
 
     # Authorization: 404 fires first, then 403
-    require_material_access(user=user, material_row=row)
+    require_material_access(user=user, material_row=row, allow_pending=allow_pending)
     return row
 
 
@@ -123,7 +123,7 @@ async def upload_material(
 @router.delete("/{material_id}")
 def delete_material(material_id: uuid.UUID, user: AuthenticatedUser = Depends(get_current_user)):
     try:
-        row = _fetch_and_authorize(str(material_id), user)
+        row = _fetch_and_authorize(str(material_id), user, allow_pending=True)
         _require_teacher_class(user, str(row["class_id"]))
         if str(row["added_by"]) != user.user_id:
             raise HTTPException(403, "Only the uploading Teacher may delete this material.")
@@ -136,14 +136,24 @@ def delete_material(material_id: uuid.UUID, user: AuthenticatedUser = Depends(ge
         uuid.UUID(parts[2].removesuffix(".pdf"))
         if not parts[2].endswith(".pdf"):
             raise ValueError("Invalid object name")
-        # Preserve metadata on Storage failure so an authorized retry remains possible.
+        # Durably retire before touching Storage; missing 007 fails closed here.
+        if row.get('deletion_state') != 'pending_delete':
+            if supabase_get_one('practice_sessions', {'material_id': str(material_id)}, 'id'):
+                raise HTTPException(409, 'This material is used in practice history and cannot be deleted.')
+            marked = supabase_update_one('materials',
+                {'id': str(material_id), 'file_url': row['file_url'], 'added_by': user.user_id, 'deletion_state': 'active'},
+                {'deletion_state': 'pending_delete'})
+            if not marked or marked.get('deletion_state') != 'pending_delete':
+                raise HTTPException(409, 'Material cleanup could not be confirmed. Reload before retrying.')
+        # Storage batch delete is idempotent: absent objects return an empty list.
+        # A Storage/network failure leaves the durable pending row for retry.
         supabase_delete_object(_MATERIALS_BUCKET, path)
-        deleted = supabase_delete("materials", {"id": str(material_id), "file_url": row["file_url"], "added_by": user.user_id})
+        deleted = supabase_delete("materials", {"id": str(material_id), "file_url": row["file_url"], "added_by": user.user_id, "deletion_state": "pending_delete"})
         if not deleted or str(deleted.get("id")) != str(material_id):
             raise HTTPException(409, "Storage cleanup completed, but metadata deletion was not confirmed. Reload and retry if the material remains.")
         return {"success": True, "id": str(material_id)}
     except (ValueError, RuntimeError):
-        raise HTTPException(502, "Material deletion could not be confirmed. Metadata is retained when possible; reload and retry cleanup. Storage may already be removed.")
+        raise HTTPException(502, "Material cleanup is pending. Reload and retry cleanup; this material is unavailable for practice.")
 
 
 # ── GET /api/materials/{material_id} ─────────────────────────────────────────

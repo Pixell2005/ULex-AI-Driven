@@ -1,3 +1,5 @@
+import ReadingWorkspace from "../../components/ReadingWorkspace";
+import { userError } from "../../lib/errors";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, useParams } from "react-router";
 import { ArrowLeft, ArrowRight, Play, Pause, Mic, Square, RotateCcw, Clock, Volume2, Loader2, AlertCircle } from "lucide-react";
@@ -22,8 +24,16 @@ export default function Exercise() {
   const [aiLoading, setAiLoading] = useState(true);
   const [aiError, setAiError] = useState("");
   const [generationAttempt, setGenerationAttempt] = useState(0);
-  const level = user?.level ?? "B1";
-  const actionKey = JSON.stringify([user?.id, (location.state as any)?.practiceActionId ?? location.key, materialId, skill, level]);
+  const level = user?.level ?? "";
+  const missingLevelMessage = "Your English level has not been assigned yet. Please contact your administrator before starting practice.";
+  const [fallbackActionId] = useState(() => crypto.randomUUID());
+  const practiceActionId = (location.state as any)?.practiceActionId ?? fallbackActionId;
+  const actionKey = JSON.stringify([user?.id, practiceActionId, materialId, skill, level]);
+  useEffect(() => {
+    if (!(location.state as any)?.practiceActionId) {
+      navigate(location.pathname + location.search, { replace: true, state: { ...(location.state as any ?? {}), practiceActionId } });
+    }
+  }, [practiceActionId, location.pathname, location.search, location.state, navigate]);
 
   // ── Answer / interaction state ─────────────────────────────────────────────
   const [currentQ, setCurrentQ] = useState(0);
@@ -86,10 +96,12 @@ export default function Exercise() {
     try {
       const ext = blob.type.includes("webm") ? "recording.webm" : "recording.ogg";
       const result = await transcribeAudio(blob, ext);
-      setTranscript(result.transcript || "(No speech detected)");
+      if (typeof result.transcript !== "string" || !result.transcript.trim() || /^\(?no speech detected\)?$/i.test(result.transcript.trim())) throw new Error("No speech was detected");
+      setTranscript(result.transcript.trim());
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setTranscribeError(`Transcription failed: ${msg}`);
+      const msg = userError(err);
+      setTranscript("");
+      setTranscribeError(msg);
     } finally {
       setTranscribing(false);
     }
@@ -103,11 +115,12 @@ export default function Exercise() {
       return;
     }
 
+    if (!level) { setAiError(missingLevelMessage); setAiLoading(false); return; }
     let active = true;
     setAiLoading(true);
     setAiError("");
 
-    generateForAction(actionKey, { material_id: materialId, level, skill })
+    generateForAction(actionKey, { action_id: practiceActionId, material_id: materialId, level, skill })
       .then(async (data) => {
         if (!active) return;
         setAiExercise(data);
@@ -130,7 +143,7 @@ export default function Exercise() {
             });
           } catch (ttsErr: unknown) {
             if (!active) return;
-            const msg = ttsErr instanceof Error ? ttsErr.message : String(ttsErr);
+            const msg = userError(ttsErr);
             setTtsError(`Audio generation failed: ${msg}`);
           } finally {
             if (active) setTtsLoading(false);
@@ -138,7 +151,7 @@ export default function Exercise() {
         }
       })
       .catch((err: Error) => {
-        if (active) setAiError(err.message);
+        if (active) setAiError(userError(err));
       })
       .finally(() => {
         if (active) setAiLoading(false);
@@ -200,7 +213,7 @@ export default function Exercise() {
       setIsRecording(true);
       setRecordingTime(0);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = userError(err);
       setTranscribeError(`Microphone access denied: ${msg}`);
     }
   }
@@ -226,16 +239,7 @@ export default function Exercise() {
     setSubmitError("");
 
     try {
-      // ── Step 0: Auth check ────────────────────────────────────────────────────
-      const { data: { session: authSession }, error: sessionCheckError } =
-        await supabase.auth.getSession();
-
-      if (sessionCheckError || !authSession) {
-        const msg = sessionCheckError?.message ?? "No active Supabase session found.";
-        console.error("Exercise/handleSubmit: auth session missing:", sessionCheckError);
-        setSubmitError(`Authentication error: ${msg}. Please log out and log in again.`);
-        return;
-      }
+      // authenticatedFetch reads the current session with a deadline for every backend call.
 
       if (!materialId) {
         setSubmitError("Material ID is missing. Please navigate back and try again.");
@@ -281,17 +285,17 @@ export default function Exercise() {
         }
         setSubmitPhase("evaluating");
         try {
-          console.log("Exercise: calling /api/ai/evaluate for speaking session", sessionId);
+          console.log("ULex Exercise: request event");
           evaluation = await evaluateExercise({
             session_id: sessionId,
             answer:     transcript,
             duration_seconds: durationSeconds,
             answers:          answersPayload ?? undefined,
           });
-          console.log("Exercise: speaking evaluation received, score:", evaluation.score);
+          console.log("ULex Exercise: request event");
         } catch (evalErr: unknown) {
-          const msg = evalErr instanceof Error ? evalErr.message : String(evalErr);
-          console.error("Exercise: speaking evaluation failed:", msg);
+          const msg = userError(evalErr);
+          console.error("ULex Exercise: request event");
           // Show error with retry option — the session is already saved.
           setSpeakingEvalPending(true);
           return; // Stay on the Exercise page.
@@ -313,17 +317,17 @@ export default function Exercise() {
         }
 
         try {
-          console.log("Exercise: calling /api/ai/evaluate for session", sessionId);
+          console.log("ULex Exercise: request event");
           evaluation = await evaluateExercise({
             session_id: sessionId,
             answer:     evaluationAnswer,
             duration_seconds: durationSeconds,
             answers:          answersPayload ?? undefined,
           });
-          console.log("Exercise: evaluation received, score:", evaluation.score);
+          console.log("ULex Exercise: request event");
         } catch (evalErr: unknown) {
-          const msg = evalErr instanceof Error ? evalErr.message : String(evalErr);
-          console.error("Exercise: /api/ai/evaluate failed:", evalErr);
+          const msg = userError(evalErr);
+          console.error("ULex Exercise: request event");
           setSubmitError(
             `Exercise saved but evaluation failed: ${msg}. ` +
             `You can retry or go back. Your session (${sessionId}) is already saved.`
@@ -333,7 +337,7 @@ export default function Exercise() {
       }
 
       // ── Step 5: Navigate to Result with real evaluation data ─────────────────
-      navigate("/student/result", {
+      navigate(`/student/result?session=${encodeURIComponent(sessionId)}`, {
         state: {
           skill,
           materialTitle,
@@ -348,12 +352,13 @@ export default function Exercise() {
           strengths:      evaluation?.strengths ?? null,
           improvements:   evaluation?.improvements ?? null,
           score_breakdown: evaluation?.score_breakdown ?? null,
+          review: evaluation?.review ?? null,
         },
       });
 
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.error("Exercise: unexpected error in handleSubmit:", err);
+      const msg = userError(err);
+      console.error("ULex Exercise: request event");
       setSubmitError(`An unexpected error occurred: ${msg}. Please try again.`);
     } finally {
       submittingRef.current = false;
@@ -429,13 +434,13 @@ export default function Exercise() {
             <div>
               <p className="font-700 text-red-700 mb-1">Could not generate exercise</p>
               <p className="text-sm text-red-600 leading-relaxed">{aiError || "Unknown error."}</p>
-              <button onClick={() => setGenerationAttempt(value => value + 1)}
-                className="mt-4 mr-4 text-sm font-700 text-red-600 underline">Retry</button>
+              {aiError !== missingLevelMessage && <button onClick={() => setGenerationAttempt(value => value + 1)}
+                className="mt-4 mr-4 text-sm font-700 text-red-600 underline">Retry</button>}
               <button
-                onClick={() => navigate(-1)}
+                onClick={() => aiError === missingLevelMessage ? navigate("/student/practice") : navigate(-1)}
                 className="mt-4 text-sm font-700 text-red-600 underline"
               >
-                Go back
+                {aiError === missingLevelMessage ? "Back to Practice" : "Go back"}
               </button>
             </div>
           </div>
@@ -750,54 +755,13 @@ export default function Exercise() {
   // ── READING ─────────────────────────────────────────────────────────────────
   if (skill === "reading") {
     return (
-      <div className="max-w-5xl mx-auto pb-16">
+      <div className="max-w-7xl mx-auto pb-8">
         <Header />
         <SubmitErrorBanner />
         <div className="px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* Passage */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-6 h-6 rounded-lg bg-read-bg flex items-center justify-center">
-                  <span className="text-read text-xs font-800">P</span>
-                </div>
-                <p className="text-sm font-700 text-gray-700">Reading Passage</p>
-              </div>
-              <div className="prose text-sm text-gray-700 leading-relaxed space-y-4 max-h-96 lg:max-h-none overflow-y-auto">
-                {aiPassage.split("\n\n").map((para, i) => (
-                  <p key={i}>{para}</p>
-                ))}
-              </div>
-            </div>
-
-            {/* Question */}
-            <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col">
-              <p className="text-xs font-600 text-gray-400 uppercase tracking-wide mb-1">
-                Question {currentQ + 1} of {totalQuestions}
-              </p>
-              <p className="text-xs text-gray-500 mb-3 italic">{aiInstruction}</p>
-              <p className="font-700 text-gray-900 text-base mb-5 leading-snug">{aiQuestion}</p>
-              <div className="space-y-2.5 flex-1">
-                {aiOptions.map((opt, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setAnswers((a) => ({ ...a, [currentQ]: i }))}
-                    disabled={submitting}
-                    aria-pressed={answers[currentQ] === i}
-                    className={`w-full text-left px-4 py-3.5 rounded-xl border-2 text-sm font-500 transition-all ${
-                      answers[currentQ] === i
-                        ? "border-read bg-read-bg text-read"
-                        : "border-gray-200 hover:border-read/40 hover:bg-read-bg/30 text-gray-700"
-                    }`}
-                  >
-                    <span className="font-700 mr-2 text-gray-400">{String.fromCharCode(65 + i)}.</span>
-                    {opt}
-                  </button>
-                ))}
-              </div>
-              <ObjectiveNavigation />
-            </div>
-          </div>
+          <ReadingWorkspace passage={aiPassage} instruction={aiInstruction}
+            questions={objectiveQuestions} current={currentQ} selected={answers[currentQ]} disabled={submitting}
+            onSelect={i => setAnswers(a => ({ ...a, [currentQ]: i }))} navigation={<ObjectiveNavigation />} />
         </div>
       </div>
     );

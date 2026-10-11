@@ -1,3 +1,4 @@
+import { userError } from "../../lib/errors";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, CheckCircle2, Star, Loader2, AlertCircle } from "lucide-react";
@@ -158,8 +159,8 @@ export default function LevelRecommendation() {
 
       setSubmitted(true);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to submit recommendation.";
-      console.error("LevelRecommendation: submit error:", msg);
+      const msg = userError(err);
+      console.error("ULex LevelRecommendation: request event");
       setSubmitError(msg);
     } finally {
       setSubmitting(false);

@@ -1,3 +1,4 @@
+import { userError } from "../../lib/errors";
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router";
 import { Sparkles, Eye, EyeOff } from "lucide-react";
@@ -35,7 +36,7 @@ export default function Login() {
       if (authError?.message?.toLowerCase().includes("invalid")) {
         setError("Invalid email or password. Please try again.");
       } else {
-        setError(authError?.message ?? "Sign in failed. Please try again.");
+        setError(userError(authError));
       }
       return;
     }

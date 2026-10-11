@@ -1,0 +1,35 @@
+export type ErrorCode = "ACTION_REQUIRED" | "ACCESS_DENIED" | "NOT_FOUND" | "VALIDATION" | "TEMPORARY_SERVICE" | "NETWORK" | "TIMEOUT";
+const messages: Record<ErrorCode, string> = {
+  ACTION_REQUIRED: "Your English level has not been assigned yet. Please contact your administrator before starting practice.",
+  ACCESS_DENIED: "You do not have permission to access this resource.",
+  NOT_FOUND: "This item is no longer available.",
+  VALIDATION: "Please check the information and try again.",
+  TEMPORARY_SERVICE: "We couldn't complete this right now. Please try again.",
+  NETWORK: "Unable to connect. Check your connection and try again.",
+  TIMEOUT: "This is taking longer than expected. Please try again.",
+};
+export class UserSafeError extends Error {
+  constructor(public code: ErrorCode, public status?: number, message = messages[code]) { super(message); }
+}
+// Output is always our own text, never an upstream diagnostic or URL.
+export function safeError(error: unknown, status?: number): UserSafeError {
+  if (error instanceof UserSafeError) return error;
+  const value = error as { message?: unknown; code?: unknown; detail?: unknown } | null;
+  status ??= typeof (value as any)?.status === "number" ? (value as any).status : undefined;
+  const detail = value?.detail;
+  const message = typeof detail === "string" ? detail : typeof (detail as any)?.message === "string" ? (detail as any).message : typeof value?.message === "string" ? value.message : "";
+  if (/level.*(?:assign|missing)|cefr.*(?:assign|missing)/i.test(message)) return new UserSafeError("ACTION_REQUIRED", status);
+  if (/class.*(?:full|capacity)|capacity.*class/i.test(message)) return new UserSafeError("VALIDATION", status, "This class is full. Please choose another class.");
+  if (/nim.*(?:use|duplicate)|identifier.*(?:use|duplicate)/i.test(message)) return new UserSafeError("VALIDATION", status, "This Student identifier is already in use.");
+  if (/already.*complet|completed.*different/i.test(message)) return new UserSafeError("VALIDATION", status, "This practice is already completed. Open the saved result; a different submission cannot replace it.");
+  if (/no speech.*detect/i.test(message)) return new UserSafeError("VALIDATION", status, "No speech was detected. Please record your answer again.");
+  if (/pending.*cleanup|cleanup.*pending/i.test(message)) return new UserSafeError("VALIDATION", status, "Material cleanup is pending. Reload and retry cleanup.");
+  if (/practice history.*cannot.*delet|material.*used.*practice history/i.test(message)) return new UserSafeError("VALIDATION", status, "This material is used in practice history and cannot be deleted.");
+  if (/reload before retry|could not be confirmed|review incomplete|approval.*not.*confirm|registration status update failed/i.test(message)) return new UserSafeError("TEMPORARY_SERVICE", status, "The change could not be confirmed. Reload before retrying.");
+  if (status === 401 || status === 403 || /authentication required|unauthorized|forbidden|session.*expired|admin.*required|not.*active|permission|access denied/i.test(message)) return new UserSafeError("ACCESS_DENIED", status);
+  if (status === 404) return new UserSafeError("NOT_FOUND", status);
+  if (status !== undefined && status >= 400 && status < 429) return new UserSafeError("VALIDATION", status);
+  if (error instanceof TypeError) return new UserSafeError("NETWORK", status);
+  return new UserSafeError("TEMPORARY_SERVICE", status);
+}
+export const userError = (error: unknown): string => safeError(error).message;

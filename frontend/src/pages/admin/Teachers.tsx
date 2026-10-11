@@ -1,3 +1,6 @@
+import { userError } from "../../lib/errors";
+import AccountManagement from "../../components/admin/AccountManagement";
+import { readAdminRows, type AdminClassRow } from "../../lib/admin-data";
 import { useState, useEffect, useCallback } from "react";
 import { BookUser, Plus, Check, X, Mail, Phone, RefreshCw } from "lucide-react";
 import { supabase } from "../../lib/supabase";
@@ -72,8 +75,8 @@ function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
       // Success — close modal and trigger list refresh
       onCreated();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to create teacher account. Please try again.";
-      console.error("create-teacher Edge Function error:", err);
+      const message = userError(err);
+      console.error("ULex Teachers: request event");
       setError(message);
       setSaving(false);
     }
@@ -160,6 +163,14 @@ function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function Teachers() {
+  const [selected, setSelected] = useState<TeacherProfile | null>(null);
+  const [taught, setTaught] = useState<AdminClassRow[]>([]);
+  const [classError, setClassError] = useState("");
+  useEffect(() => {
+    let active = true; setTaught([]); setClassError("");
+    if (selected) readAdminRows<AdminClassRow>("classes", "id,name,teacher_id,status", { teacher_id: selected.id }).then(rows => { if (active) setTaught(rows); }).catch(() => { if (active) setClassError("Could not load taught classes."); });
+    return () => { active = false; };
+  }, [selected?.id]);
   const [teachers, setTeachers] = useState<TeacherProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -179,7 +190,7 @@ export default function Teachers() {
     setLoading(false);
 
     if (error) {
-      console.error("Failed to fetch teachers:", error);
+      console.error("ULex Teachers: request event");
       setFetchError("Failed to load teacher accounts. Please refresh.");
       return;
     }
@@ -270,7 +281,7 @@ export default function Teachers() {
                           {t.name.split(" ").slice(-1)[0]?.[0] ?? "?"}
                         </div>
                         <div>
-                          <p className="font-600 text-gray-900">{t.name}</p>
+                          <button className="font-600 text-gray-900 hover:text-brand-600" onClick={() => setSelected(t)}>{t.name}</button>
                           <p className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
                             <Mail size={10} /> {t.email}
                           </p>
@@ -304,7 +315,7 @@ export default function Teachers() {
           {/* Mobile cards */}
           <div className="md:hidden space-y-3">
             {teachers.map((t) => (
-              <div key={t.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+              <div key={t.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4"><button className="text-sm text-brand-600 mb-2" onClick={() => setSelected(t)}>Manage {t.name}</button>
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 text-sm font-700 flex-shrink-0">
                     {t.name.split(" ").slice(-1)[0]?.[0] ?? "?"}
@@ -334,6 +345,15 @@ export default function Teachers() {
         </>
       )}
 
+      {selected && <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4">
+        <div role="dialog" aria-label="Teacher account" className="bg-white rounded-2xl p-5 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-4">
+          <button className="text-sm text-gray-500" onClick={() => setSelected(null)}>Close Teacher Account</button>
+          <h2 className="font-700">{selected.name}</h2><p className="text-sm text-gray-500">{selected.email} · {selected.status}</p>
+          <h3 className="text-sm font-700">Taught Classes</h3>
+          <p className="text-sm text-gray-500">{classError || taught.map(c => c.name).join(", ") || "No taught classes."}</p>
+          <AccountManagement key={selected.id} account={selected} role="teacher" onChanged={() => { setSelected(null); loadTeachers(); }} />
+        </div>
+      </div>}
       {createModalOpen && (
         <CreateTeacherModal
           onCreated={handleCreated}

@@ -1,0 +1,325 @@
+"""Bounded metadata-only traces. Never retain request/provider/private text."""
+from contextvars import ContextVar
+from datetime import datetime, timezone
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+import json
+import logging
+import threading
+import uuid
+from app.core import deep_generation_diagnostics as deep
+
+STAGES = frozenset('REQUEST_RECEIVED REQUEST_VALIDATION MATERIAL_VALIDATION MATERIAL_LOAD AUTHORIZATION PROFILE_VALIDATION ACTION_RECOVERY HISTORY_LOAD MATERIAL_LOCATOR PDF_EXTRACTION EMPTY_SOURCE SOURCE_WINDOW PROVIDER_SETUP PROVIDER_CALL PROVIDER_ENVELOPE CANDIDATE_PARSE CANDIDATE_VALIDATION FINAL_SET_VALIDATION SEMANTIC_VERIFIER HISTORY_PREFERENCE PERSISTENCE SUCCESS'.split())
+CATEGORIES = frozenset('READING_PASSAGE_NOT_SUITABLE READING_TASK_INSTRUCTION_QUESTION INVALID_STRUCTURE INVALID_REFERENCE PROVIDER_CONTRACT_FAILURE INVALID_QUESTION_COUNT INVALID_OPTIONS INVALID_CORRECT_INDEX EVIDENCE_NOT_IN_SOURCE EVIDENCE_NOT_IN_PASSAGE ANSWER_NOT_SUPPORTED NEGATION_MISMATCH QUESTION_NOT_RELEVANT BLUEPRINT_MISMATCH DIFFICULTY_MISMATCH DUPLICATE_WITHIN_SET MALFORMED_PROVIDER_ENVELOPE OTHER_VALIDATION_FAILURE'.split())
+REFERENCE_REASONS = frozenset('REFERENCE_MISSING REFERENCE_MALFORMED REFERENCE_DUPLICATE REFERENCE_UNKNOWN REFERENCE_NON_ADJACENT REFERENCE_TYPE_NOT_ALLOWED REFERENCE_EXPLICIT_QUOTE_CONFLICT REFERENCE_CARDINALITY_INVALID'.split())
+CODES = frozenset('request_validation material_unreadable material_insufficient material_unavailable generation_invalid generation_unavailable practice_unavailable practice_unconfirmed http_rejected unexpected_failure'.split())
+ANSWER_REASONS = frozenset('ANSWER_ENTITY_MISMATCH ANSWER_NUMBER_MISMATCH ANSWER_POLARITY_MISMATCH ANSWER_ANCHOR_MISSING ANSWER_LEXICAL_SUPPORT_LOW'.split())
+_current = ContextVar('generation_trace', default=None)
+OUTPUT = Path(__file__).resolve().parents[2] / '.diagnostics' / 'generation.jsonl'
+_logger = None
+_lock = threading.Lock()
+
+
+def _emit(data):
+    global _logger
+    with _lock:
+        if _logger is None:
+            OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+            logger = logging.getLogger('ulex.generation.metadata')
+            logger.propagate = False
+            logger.setLevel(logging.INFO)
+            handler = RotatingFileHandler(OUTPUT, maxBytes=65536, backupCount=3, encoding='utf-8')
+            handler.setFormatter(logging.Formatter('%(message)s'))
+            logger.addHandler(handler)
+            _logger = logger
+    _logger.info(json.dumps(data, separators=(',', ':')))
+
+
+class Trace:
+    def __init__(self):
+        self.data = {'timestamp': datetime.now(timezone.utc).isoformat(), 'request_id': str(uuid.uuid4()),
+                     'provider_call_count': 0, 'attempts': [], 'stages': [],
+                     'recovery_checked': False, 'durable_action_found': False,
+                     'persistence_reached': False, 'persistence_succeeded': False,
+                     'hard_valid_fallback_existed': False, 'fallback_used': False}
+        self.attempt = None
+
+    def note(self, fields):
+        # Explicit field/type allow-list, including values supplied by validation
+        # errors. Unknown fields and arbitrary strings are never stored.
+        for key, value in fields.items():
+            if key in ('action_id', 'material_id'):
+                try:
+                    self.data[key] = str(uuid.UUID(str(value)))
+                except (ValueError, TypeError, AttributeError):
+                    pass
+            elif key == 'skill' and value in ('reading','listening','writing','speaking'):
+                self.data[key] = value
+            elif key == 'cefr' and value in ('A1','A2','B1','B2','C1','C2'):
+                self.data[key] = value
+            elif key in ('extracted_characters','window_start','window_end','window_length','history_sessions','history_questions','history_scores') and type(value) is int:
+                self.data[key] = max(0, min(value, 1000000))
+            elif key in ('recovery_checked','durable_action_found','persistence_reached','persistence_succeeded','hard_valid_fallback_existed','fallback_used') and type(value) is bool:
+                self.data[key] = value
+
+
+def note(**fields):
+    try:
+        trace = _current.get()
+        if trace:
+            trace.note(fields)
+    except Exception:
+        pass  # Diagnostics must never change application behavior.
+
+
+@deep.harmless
+def passage_selection(**fields):
+    """Top-level bounded selection metadata; never source text or identifiers."""
+    from app.services.reading_suitability import REASONS
+    trace=_current.get()
+    if trace is None:return
+    record={}
+    enums={'selected_window_score_bucket':{'LOW','MEDIUM','HIGH'},
+           'instruction_density_bucket':{'NONE','LOW','HIGH'},
+           'prose_density_bucket':{'LOW','MEDIUM','HIGH'},
+           'passage_selection_reason':{'SCORED_SUITABLE_CONTENT','NO_SUITABLE_CONTENT'},
+           'content_type':{'PROSE','DIALOGUE'},'blueprint_support_bucket':{'LIMITED','STRONG'}}
+    for key,value in fields.items():
+        if key in enums and type(value) is str and value in enums[key]:record[key]=value
+        elif key in ('candidate_window_count','suitable_window_count') and type(value) is int:
+            record[key]=min(4096,max(0,value))
+        elif key=='selected_passage_suitable' and type(value) is bool:record[key]=value
+        elif key in ('passage_rejection_reason_counts','excluded_source_unit_reason_counts') and isinstance(value,dict):
+            record[key]={k:min(12000,max(0,v)) for k,v in value.items() if type(k) is str and k in REASONS and type(v) is int}
+    trace.data['passage_selection']=record
+
+
+@deep.harmless
+def passage_variety(**fields):
+    trace = _current.get()
+    if not trace: return
+    record = {}
+    for key in ('recent_passage_count', 'exact_recent_match_count', 'near_duplicate_candidate_count'):
+        value = fields.get(key)
+        if type(value) is int: record[key] = min(8 if key == 'recent_passage_count' else 4096, max(0, value))
+    for key in ('passage_variety_checked', 'selected_passage_reused'):
+        if type(fields.get(key)) is bool: record[key] = fields[key]
+    enums = {'selected_passage_novelty_bucket': {'FRESH', 'MODERATE_OVERLAP', 'HIGH_OVERLAP_REUSE'},
+             'selection_reason': {'FRESH_SUITABLE_CONTENT', 'BEST_AVAILABLE_SIMILAR_CONTENT', 'ONLY_SUITABLE_CONTENT_REUSED'}}
+    for key, values in enums.items():
+        if type(fields.get(key)) is str and fields[key] in values: record[key] = fields[key]
+    trace.data['passage_variety'] = record
+
+
+def stage(value):
+    trace = _current.get()
+    if trace and value in STAGES:
+        trace.data['final_stage'] = value
+        if len(trace.data['stages']) < 64:
+            trace.data['stages'].append(value)
+        if trace.attempt is not None:
+            trace.attempt['last_stage'] = value
+
+
+def error(code):
+    trace = _current.get()
+    if trace and code in CODES:
+        trace.data['application_error_code'] = code
+
+
+def at_stage(value):
+    trace = _current.get()
+    return trace is not None and trace.data.get('final_stage') == value
+
+
+def begin_attempt(number):
+    deep.attempt(number)
+    trace = _current.get()
+    if trace and type(number) is int and 1 <= number <= 3:
+        trace.attempt = {'number':number, 'provider_started':False, 'provider_returned':False,
+                         'candidate_count_returned':0, 'candidate_count_parsed':0,
+                         'candidate_count_retained':0, 'history_similar_questions':0,
+                         'rejections':{}, 'selection_failures':{}, 'attempt_failures':{},
+                         'answer_failures':{}, 'answer_anchor_count':0, 'supported_anchor_count':0}
+        trace.attempt.update({key:0 for key in (
+            'source_unit_count_available','source_ids_requested_count','source_ids_returned_count',
+            'source_ids_valid_count','source_ids_unknown_count','passage_unit_count',
+            'passage_ids_returned_count','passage_ids_valid_count','passage_ids_unknown_count',
+            'candidate_reference_failures','malformed_reference_count','derived_passage_reference_count')})
+        trace.attempt.update({key:0 for key in ('passage_source_unit_count','passage_character_count',
+            'candidate_evidence_reference_count','candidate_evidence_reference_valid_count',
+            'candidate_evidence_reference_failure_count','candidate_multi_unit_reference_count')})
+        trace.attempt.update({key:False for key in (
+            'shared_passage_reference_failure','legacy_quote_path_used','evidence_id_path_used')})
+        trace.attempt.update(reading_passage_server_selected=False,provider_selects_passage=False)
+        trace.attempt.update(reference_failures={}, reference_facts=[])
+        trace.attempt['retained_blueprint_types_after_attempt']=[]
+        trace.attempt.update(history_variety_checked=False,history_variety_triggered=None,
+            pending_candidate_count_before_history_check=0,complete_blueprint_before_history_check=None,
+            history_comparison_count=0)
+        trace.data['attempts'].append(trace.attempt)
+
+
+def counts(**fields):
+    trace = _current.get()
+    if trace and trace.attempt is not None:
+        for key, value in fields.items():
+            if key in ('candidate_count_returned','candidate_count_parsed','candidate_count_retained','history_similar_questions') and type(value) is int:
+                trace.attempt[key] = max(0, min(value, 1000))
+
+
+def retained_types(kinds):
+    """Enum-only normal/private progression; diagnostic failures are harmless."""
+    try:
+        allowed={'detail','main_idea','vocabulary','cause_effect','inference',
+                 'sequence','purpose','interpretation','implication'}
+        checked=list(dict.fromkeys(kind for kind in kinds if isinstance(kind,str) and kind in allowed))[:5]
+        trace=_current.get()
+        if trace and trace.attempt is not None:
+            trace.attempt['retained_blueprint_types_after_attempt']=checked
+            deep.retained_types(trace.attempt['number'],checked)
+    except Exception:pass
+
+
+def answer_check(total,supported,reason=None):
+    trace=_current.get()
+    if trace and trace.attempt is not None:
+        for key,value in [('answer_anchor_count',total),('supported_anchor_count',supported)]:
+            if type(value) is int:trace.attempt[key]=min(1000,trace.attempt[key]+max(0,value))
+        if reason in ANSWER_REASONS:
+            values=trace.attempt['answer_failures'];values[reason]=min(1000,values.get(reason,0)+1)
+
+
+def references(**fields):
+    """Aggregate-only evidence contract metadata; never store IDs or text."""
+    trace = _current.get()
+    if not trace or trace.attempt is None:
+        return
+    additive = {'source_ids_returned_count','source_ids_valid_count','source_ids_unknown_count',
+                'passage_ids_returned_count','passage_ids_valid_count','passage_ids_unknown_count',
+                'candidate_reference_failures','malformed_reference_count','derived_passage_reference_count',
+                'candidate_evidence_reference_count','candidate_evidence_reference_valid_count',
+                'candidate_evidence_reference_failure_count','candidate_multi_unit_reference_count'}
+    snapshots = {'source_unit_count_available','source_ids_requested_count','passage_unit_count',
+                 'passage_source_unit_count','passage_character_count'}
+    flags = {'shared_passage_reference_failure','legacy_quote_path_used','evidence_id_path_used',
+             'reading_passage_server_selected','provider_selects_passage'}
+    for key, value in fields.items():
+        if key in additive | snapshots and type(value) is int:
+            limit=3000 if key=='passage_character_count' else 12000 if key=='source_unit_count_available' else 1000
+            trace.attempt[key] = min(limit, max(0,value) + (trace.attempt.get(key,0) if key in additive else 0))
+        elif key in flags and type(value) is bool:
+            trace.attempt[key] = trace.attempt.get(key,False) or value
+        elif key == 'shared_passage_reference_reason' and value in ('missing','malformed','unknown','duplicate','too_long'):
+            trace.attempt[key] = value
+
+
+def reference_result(reason=None, **facts):
+    """Fixed bounded structure only. No IDs, text, or caller-supplied strings."""
+    checked={}
+    if type(facts.get('reference_count')) is int:
+        checked['reference_count']=max(0,min(1000,facts['reference_count']))
+    for key in ('duplicate_reference_flag','adjacent_reference_flag',
+                'multi_unit_allowed_for_type','explicit_quote_present','explicit_quote_consistent'):
+        if type(facts.get(key)) is bool:checked[key]=facts[key]
+    if reason in REFERENCE_REASONS:checked['subreason']=reason
+    deep.reference_result(checked)
+    trace=_current.get()
+    if trace and trace.attempt is not None:
+        if len(trace.attempt['reference_facts'])<10:trace.attempt['reference_facts'].append(checked)
+        if reason in REFERENCE_REASONS:
+            counts=trace.attempt['reference_failures']
+            counts[reason]=min(1000,counts.get(reason,0)+1)
+
+
+def provider(started=False, returned=False, status=None):
+    trace = _current.get()
+    if trace and trace.attempt is not None:
+        if started:
+            trace.data['provider_call_count'] += 1
+            trace.attempt['provider_started'] = True
+        if returned:
+            trace.attempt['provider_returned'] = True
+        if status in ('success','timeout','rate_limited','server_error','authentication_error','api_error','malformed_response'):
+            trace.attempt['provider_status_class'] = status
+
+
+def invalid(message, category):
+    # Preserve the preexisting exception type/message; fixed metadata only.
+    exc = ValueError(message)
+    exc.diagnostic_category = category if category in CATEGORIES else 'OTHER_VALIDATION_FAILURE'
+    return exc
+
+
+def reject(category, scope='candidate'):
+    if scope=='candidate':deep.rejected(category if category in CATEGORIES else 'OTHER_VALIDATION_FAILURE')
+    trace = _current.get()
+    if trace and trace.attempt is not None:
+        category = category if category in CATEGORIES else 'OTHER_VALIDATION_FAILURE'
+        key = {'candidate':'rejections', 'selection':'selection_failures', 'attempt':'attempt_failures'}.get(scope, 'attempt_failures')
+        values = trace.attempt[key]
+        values[category] = min(values.get(category,0) + 1, 1000)
+
+
+def rejected_exception(exc, scope='candidate'):
+    # No str(exc), repr(exc), provider body, or traceback is recorded.
+    reject(getattr(exc, 'diagnostic_category', 'OTHER_VALIDATION_FAILURE'), scope)
+
+
+async def middleware(request, call_next):
+    from app.core.config import settings
+    if request.method != 'POST' or request.url.path != '/api/ai/exercise' or not settings.GENERATION_DIAGNOSTICS or settings.APP_ENV.strip().lower() not in ('development','test'):
+        return await call_next(request)
+    trace = Trace()
+    token = _current.set(trace)
+    deep_token = deep.start(trace.data['request_id'])
+    stage('REQUEST_RECEIVED')
+    try:
+        response = await call_next(request)
+        trace.data['http_result'] = response.status_code
+        if response.status_code < 400:
+            stage('SUCCESS')
+        elif 'application_error_code' not in trace.data:
+            error('http_rejected')
+        response.headers['X-ULex-Request-ID'] = trace.data['request_id']
+        return response
+    except Exception:
+        trace.data['http_result'] = 500
+        error('unexpected_failure')
+        raise
+    finally:
+        deep.finish(deep_token)
+        try:
+            _emit(trace.data)
+        except Exception:
+            # File failure never masks a result or emits private exception data.
+            logging.getLogger('ulex').warning('Generation metadata output unavailable')
+        _current.reset(token)
+
+
+@deep.harmless
+def semantic_called():
+    trace = _current.get()
+    if trace:
+        trace.data['semantic_verifier'] = {'verifier_called': True, 'candidate_count_verified': 0,
+            'supported_count': 0, 'contradicted_count': 0, 'uncertain_count': 0,
+            'unique_answer_failure_count': 0, 'reason_code_counts': {},
+            'retained_blueprint_types_after_verification': []}
+
+
+@deep.harmless
+def semantic_results(total, summary, reasons, kinds):
+    # Imported lazily to avoid circular service imports. No arbitrary text allowed.
+    from app.services.reading_semantics import REASONS
+    trace = _current.get()
+    if trace:
+        trace.data.setdefault('semantic_verifier', {}).update({
+            'candidate_count_verified': min(20, max(0, total)),
+            'supported_count': min(20, summary['SUPPORTED']),
+            'contradicted_count': min(20, summary['CONTRADICTED']),
+            'uncertain_count': min(20, summary['UNCERTAIN']),
+            'unique_answer_failure_count': min(20, summary['unique_failure']),
+            'reason_code_counts': {reason: min(20, reasons[reason]) for reason in REASONS if reasons[reason]},
+            'retained_blueprint_types_after_verification': list(dict.fromkeys(
+                kind for kind in kinds if kind in {'detail','main_idea','vocabulary','cause_effect',
+                'inference','sequence','purpose','interpretation','implication'}))[:5]})

@@ -23,6 +23,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import settings
+from app.core import deep_generation_diagnostics as deep
 
 # ── Bearer token extractor ────────────────────────────────────────────────────
 # auto_error=True → FastAPI returns 403 automatically if the header is absent.
@@ -129,6 +130,7 @@ async def get_current_user(
         )
 
     # ── Step 4: Return typed authenticated user ───────────────────────────────
+    deep.exclude_auth(user_data, token)  # Redaction-only; never writes identity/credentials.
     return AuthenticatedUser(
         user_id=str(user_id),
         email=user_data.get("email") or None,

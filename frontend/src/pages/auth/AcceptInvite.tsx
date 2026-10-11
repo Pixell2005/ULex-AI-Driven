@@ -1,3 +1,4 @@
+import { userError } from "../../lib/errors";
 // src/pages/auth/AcceptInvite.tsx
 //
 // Handles the Supabase inviteUserByEmail() callback.
@@ -96,8 +97,8 @@ export default function AcceptInvite() {
     const { error } = await supabase.auth.updateUser({ password });
 
     if (error) {
-      console.error("updateUser error:", error);
-      setFormError(error.message ?? "Failed to set password. Please try again.");
+      console.error("ULex AcceptInvite: request event");
+      setFormError(userError(error));
       setSubmitting(false);
       return;
     }

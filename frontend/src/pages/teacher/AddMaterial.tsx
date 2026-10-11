@@ -1,3 +1,4 @@
+import { userError } from "../../lib/errors";
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { ArrowLeft, Upload, FileText, CheckCircle2, X, AlertCircle, School } from "lucide-react";
@@ -100,8 +101,8 @@ export default function AddMaterial() {
       setUploadProgress(100);
       setSuccess(true);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Upload failed. Please try again.";
-      console.error("AddMaterial upload error:", err);
+      const msg = userError(err);
+      console.error("ULex AddMaterial: request event");
       setUploadError(msg);
       setUploading(false);
     }

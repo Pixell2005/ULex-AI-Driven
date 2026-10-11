@@ -29,6 +29,7 @@ Thumbs.db
 
 # Logs
 *.log
+backend/.diagnostics/
 
 # Supabase local temp
 supabase/.temp/
@@ -41,3 +42,6 @@ backend/.phase16e2a-rotation.json*
 
 # Local live-audit target identifiers/object paths (no credentials)
 frontend/tests/.phase16e2a-targets.json
+
+# Local testing credentials
+.ulex-test-accounts.env

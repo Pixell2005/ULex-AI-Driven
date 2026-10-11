@@ -1,3 +1,4 @@
+from collections import OrderedDict
 """Focused offline F1-F4 checks: actual PDF extraction; mocked HTTP/AI/DB.
 
 SQL checks evaluate the migration's predicate with SQLite stand-in functions;
@@ -30,7 +31,7 @@ def fixture_pdf():
     font = DictionaryObject({NameObject('/Type'): NameObject('/Font'), NameObject('/Subtype'): NameObject('/Type1'), NameObject('/BaseFont'): NameObject('/Helvetica')})
     page[NameObject('/Resources')] = DictionaryObject({NameObject('/Font'): DictionaryObject({NameObject('/F1'): writer._add_object(font)})})
     stream = DecodedStreamObject()
-    stream.set_data(b'BT /F1 12 Tf 20 200 Td (Private fixture English learning material) Tj ET')
+    stream.set_data(b'BT /F1 12 Tf 20 200 Td (Private fixture describes a quiet garden. Neighbors share the work.) Tj ET')
     page[NameObject('/Contents')] = writer._add_object(stream)
     output = io.BytesIO()
     writer.write(output)
@@ -42,7 +43,14 @@ class PrivateGenerationTests(unittest.TestCase):
         app.dependency_overrides.clear()
         app.dependency_overrides[get_current_user] = lambda: IDENTITY
         self.client = TestClient(app)
+        from generation_test_support import safe_rpc
+        rpc=patch('app.routes.ai.generation_rpc',side_effect=safe_rpc)
+        self.rpc=rpc.start(); self.addCleanup(rpc.stop)
         context=patch("app.routes.ai.load_recent_context", return_value=([], []))
+        passages=patch("app.routes.ai.load_recent_passages",return_value=[])
+        snapshot=patch("app.services.reading_variety._snapshots",new_callable=OrderedDict)
+        passages.start(); self.addCleanup(passages.stop)
+        snapshot.start(); self.addCleanup(snapshot.stop)
         context.start(); self.addCleanup(context.stop)
 
     def tearDown(self):
@@ -56,27 +64,27 @@ class PrivateGenerationTests(unittest.TestCase):
                     path = f'{OTHER}/{USER}/{MATERIAL}.pdf' if not legacy else f'{MATERIAL}.pdf'
                     locator = f'https://fixture.invalid/storage/v1/object/public/materials/{path}' if legacy else path
                     exercise = ExerciseData(question='Question', instruction='Instruction', options=['A','B','C','D'] if skill in ('reading','listening') else None, correct_index=1 if skill in ('reading','listening') else None, passage='Passage' if skill=='reading' else None, script='Script' if skill=='listening' else None, questions=[ExerciseQuestion(f'Question {i}', ['A','B','C','D'], 1, 'detail', 'standard', {}) for i in range(5)] if skill in ('reading','listening') else [])
-                    with patch.object(settings, 'SUPABASE_URL', 'https://fixture.invalid'), patch('app.routes.ai.supabase_get_one', return_value={'id': MATERIAL, 'class_id': OTHER, 'file_url': locator, 'status':'Active', 'role':'student', 'cefr_level':'B1'}), patch('app.core.authorization.supabase_get_one', side_effect=[ACTIVE, {'class_id': OTHER}]), patch('app.services.supabase_service.httpx.Client') as factory, patch('app.services.pdf_service.httpx.get', side_effect=AssertionError('Public HTTP forbidden')), patch('app.routes.ai.generate_exercise', new_callable=AsyncMock, return_value=exercise) as ai, patch('app.routes.ai.supabase_insert', side_effect=[{'id': SESSION}, {'id': MATERIAL}]) as insert, patch('app.routes.ai.supabase_insert_many',return_value=[]) as batch:
+                    if skill == 'reading':
+                        from generation_test_support import attach_review
+                        attach_review(exercise)
+                    with patch.object(settings, 'SUPABASE_URL', 'https://fixture.invalid'), patch('app.routes.ai.supabase_get_one', return_value={'id': MATERIAL, 'class_id': OTHER, 'file_url': locator, 'status':'Active', 'role':'student', 'cefr_level':'B1'}), patch('app.core.authorization.supabase_get_one', side_effect=[ACTIVE, {'class_id': OTHER}]), patch('app.services.supabase_service.httpx.Client') as factory, patch('app.services.pdf_service.httpx.get', side_effect=AssertionError('Public HTTP forbidden')), patch('app.routes.ai.generate_exercise', new_callable=AsyncMock, return_value=exercise) as ai, patch('app.services.supabase_service.supabase_insert', side_effect=[{'id': SESSION}, {'id': MATERIAL}]) as insert, patch('app.services.supabase_service.supabase_insert_many',return_value=[]) as batch:
                         download = factory.return_value.__enter__.return_value.get
                         download.return_value = httpx.Response(200, content=fixture_pdf())
-                        response = self.client.post('/api/ai/exercise', json={'material_id': MATERIAL, 'level': 'B1', 'skill': skill})
+                        response = self.client.post('/api/ai/exercise', json={'action_id': SESSION, 'material_id': MATERIAL, 'level': 'B1', 'skill': skill})
                         self.assertEqual(response.status_code, 200, response.text)
                         self.assertIn('Private fixture', ai.call_args.kwargs['material_text'])
                         self.assertEqual(download.call_args.args[0], f'https://fixture.invalid/storage/v1/object/materials/{path}')
                         self.assertIn('Authorization', download.call_args.kwargs['headers'])
-                        self.assertEqual(insert.call_count, 1 if skill in ('reading','listening') else 2)
-                        if skill in ('reading','listening'):
-                            self.assertEqual(len(batch.call_args.args[1]), 5)
-                            self.assertTrue(all(r['session_id']==SESSION for r in batch.call_args.args[1]))
-                        else:
-                            self.assertEqual(insert.call_args_list[1].args[1]['session_id'], SESSION)
-                        self.assertEqual(response.json()['session_id'], SESSION)
+                        insert.assert_not_called();batch.assert_not_called()
+                        self.assertEqual(len(self.rpc.call_args.args[1]['p_questions']),5 if skill in ('reading','listening') else 1)
+                        self.assertEqual(self.rpc.call_args.args[1]['p_owner'],USER)
+                        self.assertEqual(response.json()['session_id'],SESSION)
                         self.assertNotIn('correct_index', response.json())
 
     def test_unenrolled_no_download_ai_or_persistence(self):
         for skill in ('reading','writing','listening','speaking'):
-            with self.subTest(skill=skill), patch('app.routes.ai.supabase_get_one', return_value={'id': MATERIAL, 'class_id': OTHER}), patch('app.core.authorization.supabase_get_one', side_effect=[ACTIVE, None]), patch('app.routes.ai.extract_from_private_storage') as pdf, patch('app.routes.ai.generate_exercise', new_callable=AsyncMock) as ai, patch('app.routes.ai.supabase_insert') as insert:
-                response = self.client.post('/api/ai/exercise', json={'material_id': MATERIAL, 'level': 'B1', 'skill': skill})
+            with self.subTest(skill=skill), patch('app.routes.ai.supabase_get_one', return_value={'id': MATERIAL, 'class_id': OTHER}), patch('app.core.authorization.supabase_get_one', side_effect=[ACTIVE, None]), patch('app.routes.ai.extract_from_private_storage') as pdf, patch('app.routes.ai.generate_exercise', new_callable=AsyncMock) as ai, patch('app.services.supabase_service.supabase_insert') as insert:
+                response = self.client.post('/api/ai/exercise', json={'action_id': SESSION, 'material_id': MATERIAL, 'level': 'B1', 'skill': skill})
                 self.assertEqual(response.status_code, 403)
                 pdf.assert_not_called(); ai.assert_not_called(); insert.assert_not_called()
 
@@ -97,7 +105,7 @@ class PrivateGenerationTests(unittest.TestCase):
     def test_unsafe_locator_never_downloaded(self):
         for locator in ('https://attacker.invalid/file.pdf', '../other.pdf', '/absolute.pdf', 'a?token=x', 'a%2fb.pdf'):
             with self.subTest(locator=locator), patch('app.routes.ai.supabase_get_one', return_value={'id': MATERIAL, 'file_url': locator, 'status':'Active', 'role':'student', 'cefr_level':'B1'}), patch('app.routes.ai.require_material_access'), patch('app.routes.ai.extract_from_private_storage') as pdf:
-                self.assertEqual(self.client.post('/api/ai/exercise', json={'material_id': MATERIAL, 'level': 'B1', 'skill': 'reading'}).status_code, 422)
+                self.assertEqual(self.client.post('/api/ai/exercise', json={'action_id': SESSION, 'material_id': MATERIAL, 'level': 'B1', 'skill': 'reading'}).status_code, 422)
                 pdf.assert_not_called()
 
     def test_production_test_endpoint_fails_closed_before_ai(self):
@@ -144,19 +152,19 @@ class PrivateGenerationTests(unittest.TestCase):
         good=f'{OTHER}/{USER}/{MATERIAL}.pdf'
         cases=[('teacher',USER,USER,good,200),('student',USER,USER,good,403),('admin',USER,USER,good,403),('teacher',SESSION,USER,good,403),('teacher',USER,SESSION,good,403),('teacher',USER,USER,f'{SESSION}/{USER}/{MATERIAL}.pdf',403),('teacher',USER,USER,'legacy.pdf',409)]
         for role, owner, uploader, path, expected in cases:
-            row={'id':MATERIAL,'class_id':OTHER,'added_by':uploader,'file_url':path}
+            row={'id':MATERIAL,'class_id':OTHER,'added_by':uploader,'file_url':path,'deletion_state':'pending_delete'}
             with self.subTest(role=role,path=path,owner=owner,uploader=uploader), patch('app.routes.materials._fetch_and_authorize',return_value=row), patch('app.routes.materials._get_profile',return_value={**ACTIVE,'role':role}), patch('app.routes.materials.supabase_get_one',return_value={'teacher_id':owner}), patch('app.routes.materials.supabase_delete_object') as remove, patch('app.routes.materials.supabase_delete',return_value={'id':MATERIAL}) as delete:
                 response=self.client.delete(f'/api/materials/{MATERIAL}')
                 self.assertEqual(response.status_code,expected,response.text)
                 self.assertEqual(remove.call_count,int(expected==200)); self.assertEqual(delete.call_count,int(expected==200))
 
     def test_delete_storage_failure_preserves_metadata(self):
-        with patch('app.routes.materials._fetch_and_authorize',return_value={'class_id':OTHER,'added_by':USER,'file_url':f'{OTHER}/{USER}/{MATERIAL}.pdf'}), patch('app.routes.materials._require_teacher_class'), patch('app.routes.materials.supabase_delete_object',side_effect=RuntimeError('storage failure')), patch('app.routes.materials.supabase_delete') as delete:
+        with patch('app.routes.materials._fetch_and_authorize',return_value={'class_id':OTHER,'added_by':USER,'deletion_state':'pending_delete','file_url':f'{OTHER}/{USER}/{MATERIAL}.pdf'}), patch('app.routes.materials._require_teacher_class'), patch('app.routes.materials.supabase_delete_object',side_effect=RuntimeError('storage failure')), patch('app.routes.materials.supabase_delete') as delete:
             self.assertEqual(self.client.delete(f'/api/materials/{MATERIAL}').status_code,502)
             delete.assert_not_called()
 
     def test_signed_material_view_preserved(self):
-        with patch('app.routes.materials._fetch_and_authorize',return_value={'file_url':f'{OTHER}/{USER}/{MATERIAL}.pdf'}), patch('app.routes.materials.supabase_create_signed_url',return_value='https://fixture.invalid/signed') as sign:
+        with patch('app.routes.materials._fetch_and_authorize',return_value={'deletion_state':'pending_delete','file_url':f'{OTHER}/{USER}/{MATERIAL}.pdf'}), patch('app.routes.materials.supabase_create_signed_url',return_value='https://fixture.invalid/signed') as sign:
             response=self.client.get(f'/api/materials/{MATERIAL}/download-url')
             self.assertEqual(response.status_code,200)
             self.assertEqual(sign.call_args.args,('materials',f'{OTHER}/{USER}/{MATERIAL}.pdf',300))

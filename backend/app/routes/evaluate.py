@@ -4,7 +4,8 @@ ULex Backend — Evaluation route.
 POST /api/ai/evaluate
 
 Evaluates a submitted exercise answer against the stored practice_sessions record.
-The correct answer remains entirely server-side; it is never returned to the client.
+Raw correct_index stays server-side. Correct answer text is released only in
+the owner's post-evaluation review after persistence succeeds.
 """
 
 import uuid
@@ -17,7 +18,8 @@ from pydantic import BaseModel, Field
 from app.services.supabase_service import supabase_get_one, supabase_update_one, supabase_select
 from app.services.openai_service import evaluate_writing, evaluate_speaking, EvaluationResult
 from app.core.auth import get_current_user, AuthenticatedUser
-from app.core.authorization import require_session_owner
+from app.core.authorization import require_session_owner, _get_profile
+from app.services.learning_review import objective_review, REVIEW_KEY, stored_review
 
 router = APIRouter(prefix="/api/ai", tags=["AI"])
 
@@ -41,6 +43,7 @@ class EvaluateResponse(BaseModel):
     strengths:      Optional[list[str]]
     improvements:   Optional[list[str]]
     score_breakdown: Optional[dict]
+    review: Optional[dict] = None
 
 
 # ── Objective scoring helpers ──────────────────────────────────────────────────
@@ -69,6 +72,27 @@ async def reject_duplicate_keys(request: Request) -> None:
         raise HTTPException(400, 'Malformed answer payload or duplicate question index.')
 
 
+def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUser, questions=None) -> EvaluateResponse:
+    """Recover only the same durable submission; zero is a completed score."""
+    if row.get('score') is None:
+        raise HTTPException(409, 'Practice completion could not be confirmed. Please retry.')
+    skill = row['skill']
+    answers = row.get('answers') if isinstance(row.get('answers'), dict) else {}
+    if skill in ('reading', 'listening'):
+        stored = {k: v for k, v in answers.items() if k != REVIEW_KEY}
+        matches = stored == body.answers and all(type(v) is int for v in stored.values())
+        review = objective_review(questions or [], stored, skill)
+    else:
+        matches = isinstance(row.get('writing_text'), str) and row['writing_text'].strip() == (body.answer or '').strip()
+        review = answers.get(REVIEW_KEY)
+        review = stored_review(review)
+    if not matches:
+        raise HTTPException(409, 'This practice is already completed with a different submission. Start a new practice to try again.')
+    return EvaluateResponse(success=True, session_id=body.session_id, skill=skill, score=row['score'],
+        feedback=row.get('feedback') or '', strengths=row.get('strengths'), improvements=row.get('improvements'),
+        score_breakdown=row.get('score_breakdown'), review=review if str(row['student_id']) == user.user_id else None)
+
+
 # ── Endpoint ──────────────────────────────────────────────────────────────────
 
 @router.post("/evaluate", response_model=EvaluateResponse, dependencies=[Depends(reject_duplicate_keys)])
@@ -91,7 +115,7 @@ async def evaluate_session(
       7. Return EvaluateResponse (correct_index is NEVER included)
 
     Security:
-      - correct_index stays server-side; it is never sent to the client.
+      - correct_index stays server-side; completed owner reviews may contain answer text.
       - Score is always server-computed; client-provided values are ignored.
       - Service-role key never appears in any response or log line.
     """
@@ -104,7 +128,7 @@ async def evaluate_session(
 
     # ── Step 2: Fetch the practice_sessions row ───────────────────────────────
     # student_id fetched here for ownership check (Phase 15C).
-    SESSION_COLS = "id,student_id,skill,cefr_level_at_session,writing_text,question_count"
+    SESSION_COLS = "id,student_id,skill,cefr_level_at_session,writing_text,question_count,score,feedback,strengths,improvements,score_breakdown,answers"
     try:
         session_row = supabase_get_one(
             table="practice_sessions",
@@ -131,7 +155,7 @@ async def evaluate_session(
         if skill in ('reading', 'listening'):
             question_rows = supabase_select('exercise_questions', {
                 'session_id': f'eq.{body.session_id}',
-                'select': 'question_index,question_text,correct_index,options',
+                'select': 'question_index,question_text,correct_index,options,reading_passage,review_metadata',
                 'order': 'question_index.asc',
             })
             question_row = question_rows[0] if question_rows else None
@@ -148,16 +172,18 @@ async def evaluate_session(
         # Evaluation is restricted to text-observable criteria; pronunciation
         # and audio quality are explicitly excluded from the prompt.
         transcript = (body.answer or '').strip()
-        if not transcript:
+        if not transcript or transcript.casefold() in {"(no speech detected)", "no speech detected"}:
             raise HTTPException(
                 status_code=400,
-                detail="Speaking transcript cannot be empty. Please transcribe your recording first.",
+                detail="No speech was detected. Please record your answer again.",
             )
         if not question_text:
             raise HTTPException(
                 status_code=422,
                 detail="No speaking prompt found for this session. Cannot evaluate without context.",
             )
+        if session_row.get('score') is not None:
+            return _completed_response(session_row, body, _user)
         try:
             evaluation = await evaluate_speaking(
                 question=question_text,
@@ -187,13 +213,18 @@ async def evaluate_session(
             if type(selected) is not int or not 0 <= selected < len(options):
                 raise HTTPException(400, 'Selections must be valid integer option indexes.')
             correct_count += selected == key
-        evaluation = _score_objective(correct_count, total)
         body.answers = selections  # Persist only the validated complete answer map.
+        if session_row.get('score') is not None:
+            return _completed_response(session_row, body, _user, question_rows)
+        evaluation = _score_objective(correct_count, total)
 
     else:
         # Writing — OpenAI subjective evaluation
         if not (body.answer or '').strip():
             raise HTTPException(status_code=400, detail="Writing answer cannot be empty.")
+
+        if session_row.get('score') is not None:
+            return _completed_response(session_row, body, _user)
 
         try:
             evaluation = await evaluate_writing(
@@ -206,6 +237,9 @@ async def evaluate_session(
         except RuntimeError as exc:
             raise HTTPException(status_code=502, detail=str(exc))
 
+    review = (objective_review(question_rows, body.answers, skill)
+              if skill in ('reading', 'listening') else evaluation.review)
+
     # ── Step 6: UPDATE practice_sessions ─────────────────────────────────────
     update_payload: dict = {
         "score":          evaluation.score,
@@ -217,24 +251,39 @@ async def evaluate_session(
 
     # For writing/speaking, also store the submitted text if not already saved
     if skill in ("writing", "speaking"):
-        update_payload["writing_text"] = body.answer
+        update_payload["writing_text"] = (body.answer or '').strip()
 
     # Submit-time metadata (previously written by the client at insert time)
     if body.duration_seconds is not None:
         update_payload["duration_seconds"] = body.duration_seconds
-    if body.answers is not None:
-        update_payload["answers"] = body.answers
+    if body.answers is not None or review is not None:
+        # Reserved metadata stores productive feedback only, never objective keys.
+        saved_answers = {k: v for k, v in (body.answers or {}).items() if k != REVIEW_KEY}
+        if skill in ('writing', 'speaking') and review is not None:
+            saved_answers[REVIEW_KEY] = review
+        update_payload["answers"] = saved_answers
 
     try:
         persisted = supabase_update_one(
             table="practice_sessions",
-            filters={"id": body.session_id, "student_id": str(session_row["student_id"])},
+            filters={"id": body.session_id, "student_id": str(session_row["student_id"]), "score": None},
             data=update_payload,
         )
         if not persisted or str(persisted.get("id")) != body.session_id:
+            # A competing completion may have won; recover only matching input.
+            winner = supabase_get_one('practice_sessions', {'id': body.session_id}, SESSION_COLS)
+            if winner and str(winner.get('student_id')) == str(session_row['student_id']):
+                return _completed_response(winner, body, _user, question_rows if skill in ('reading', 'listening') else None)
             raise HTTPException(409, "Practice session changed or disappeared; evaluation was not saved.")
-    except RuntimeError as exc:
-        raise HTTPException(status_code=502, detail=f"Failed to update practice session: {exc}")
+    except (RuntimeError, ValueError):
+        # PATCH can commit before its acknowledgement is lost. No second AI call.
+        try:
+            winner = supabase_get_one('practice_sessions', {'id': body.session_id}, SESSION_COLS)
+        except (RuntimeError, ValueError):
+            winner = None
+        if winner and str(winner.get('student_id')) == str(session_row['student_id']) and winner.get('score') is not None:
+            return _completed_response(winner, body, _user, question_rows if skill in ('reading', 'listening') else None)
+        raise HTTPException(502, 'Could not confirm your saved result. Retry the same submission.')
 
     # ── Step 7: Return response (correct_index excluded) ──────────────────────
     return EvaluateResponse(
@@ -246,4 +295,39 @@ async def evaluate_session(
         strengths=evaluation.strengths or None,
         improvements=evaluation.improvements or None,
         score_breakdown=evaluation.score_breakdown or None,
+        review=review if str(session_row["student_id"]) == _user.user_id else None,
     )
+
+
+@router.get('/review/{session_id}')
+async def get_session_review(session_id: str, user: AuthenticatedUser = Depends(get_current_user)) -> dict:
+    """Student-owned completed review; raw question keys never leave the backend."""
+    try:
+        uuid.UUID(session_id)
+    except ValueError:
+        raise HTTPException(400, 'session_id must be a valid UUID.')
+    profile = _get_profile(user.user_id)
+    if profile.get('role') != 'student':
+        raise HTTPException(403, 'Detailed review is available to the Student owner only.')
+    try:
+        row = supabase_get_one('practice_sessions', {'id': session_id},
+            'id,student_id,skill,score,feedback,strengths,improvements,score_breakdown,answers')
+        if not row:
+            raise HTTPException(404, 'Practice session not found.')
+        if str(row.get('student_id')) != user.user_id:
+            raise HTTPException(403, 'This practice session does not belong to you.')
+        if row.get('score') is None:
+            raise HTTPException(409, 'Review is unavailable until evaluation is completed.')
+        answers = row.get('answers') if isinstance(row.get('answers'), dict) else {}
+        if row['skill'] in ('reading', 'listening'):
+            questions = supabase_select('exercise_questions', {'session_id': f'eq.{session_id}',
+                'select': 'question_index,question_text,options,correct_index,reading_passage,review_metadata', 'order': 'question_index.asc'})
+            review = objective_review(questions, answers, row['skill'])
+        else:
+            review = answers.get(REVIEW_KEY)
+            review = stored_review(review)
+        result = {k: row.get(k) for k in ('skill', 'score', 'feedback', 'strengths', 'improvements', 'score_breakdown')}
+        result['feedback'] = row.get('feedback') or ''  # Historical NULL feedback keeps its score.
+        return result | {'success': True, 'session_id': session_id, 'review': review}
+    except (RuntimeError, ValueError):
+        raise HTTPException(502, 'Could not load completed review.')
