@@ -35,6 +35,9 @@ class DesignTests(unittest.TestCase):
     def generate(self, outputs, recent=None, skill='reading', scores=None, level='B1'):
         client=SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=AsyncMock(side_effect=[completion(o) for o in outputs]))))
         if skill=='reading':client.chat.completions.create=semantic_transport(client.chat.completions.create)
+        if skill=='listening':
+            from generation_test_support import listening_transport
+            client.chat.completions.create = listening_transport(client.chat.completions.create)
         with patch('app.services.openai_service._get_client',return_value=client):
             result=asyncio.run(generate_exercise(SOURCE,level,skill,recent,scores))
         return result,client.chat.completions.create
@@ -188,9 +191,9 @@ class RouteTests(unittest.TestCase):
                 response=self.client.post('/api/ai/evaluate',json={'session_id':SESSION,'answers':{str(i):0 for i in range(5)}})
                 self.assertEqual(response.status_code,status);read.assert_not_called();update.assert_not_called()
     def test_session_audio_script_stays_server_side(self):
-        with patch('app.routes.tts.supabase_get_one',side_effect=[{'id':SESSION,'student_id':USER,'skill':'listening','cefr_level_at_session':'B1'},{'reading_passage':SOURCE}]),patch('app.routes.tts.generate_tts',new_callable=AsyncMock,return_value=b'MP3 fixture') as tts:
+        with patch('app.routes.tts.supabase_get_one',side_effect=[{'id':SESSION,'student_id':USER,'skill':'listening','cefr_level_at_session':'B1'},{'reading_passage':SOURCE}]),patch('app.routes.tts.generate_listening_audio',new_callable=AsyncMock,return_value=b'MP3 fixture') as tts:
             response=self.client.post(f'/api/ai/tts/session/{SESSION}')
-            self.assertEqual(response.status_code,200);self.assertEqual(response.headers['content-type'],'audio/mpeg');tts.assert_awaited_once_with(SOURCE,'B1');self.assertNotIn(SOURCE,response.text)
+            self.assertEqual(response.status_code,200);self.assertEqual(response.headers['content-type'],'audio/mpeg');self.assertEqual(tts.await_args.args[:2],(SOURCE,'B1'));self.assertNotIn(SOURCE,response.text)
     def test_session_audio_missing_auth_and_inactive_user_denied(self):
         app.dependency_overrides.clear()
         with patch('app.routes.tts.supabase_get_one') as read:

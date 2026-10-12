@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     # Supported voices: alloy, echo, fable, onyx, nova, shimmer
     OPENAI_TTS_MODEL: str = "tts-1"
     OPENAI_TTS_VOICE: str = "alloy"
+    # Listening-only expressive speech. Generic TTS/generation remain unchanged.
+    LISTENING_TTS_MODEL: str = "gpt-4o-mini-tts"
+    LISTENING_TTS_EXPRESSIVE: bool = True
+    LISTENING_NARRATOR_VOICE: str = ""  # inherit existing narrator voice
+    LISTENING_DIALOGUE_VOICES: str = "nova,onyx,alloy,echo,shimmer,fable"
+    LISTENING_TTS_SPEED: float = 1.0
+    LISTENING_TTS_DELIVERY_INSTRUCTIONS: str = ""
 
 
 # Module-level singleton used by the rest of the app

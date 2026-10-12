@@ -215,6 +215,11 @@ async def generate_exercise_endpoint(
                 lambda: load_recent_passages(_user.user_id, str(body.material_id)))
             selected_source = choice.source
             selection_args['reading_selection'] = choice.passage
+        elif body.skill == 'listening':
+            from app.services.listening_source import select_listening_script
+            selected_source = select_listening_script(pdf_result.text, level,
+                owner_id=_user.user_id, material_id=str(body.material_id),
+                action_id=str(body.action_id)).text
         else:
             selected_source = select_source(pdf_result.text, _user.user_id, str(body.material_id), body.skill, str(body.action_id))
         exercise = await generate_exercise(
@@ -227,6 +232,8 @@ async def generate_exercise_endpoint(
             material_id=str(body.material_id),
             **selection_args,
         )
+        if body.skill == 'listening' and exercise.script != selected_source:
+            raise ValueError('Listening script provenance mismatch.')
     except (ValueError, TypeError, KeyError, IndexError, AttributeError):
         raise HTTPException(422, {'code': 'generation_invalid', 'message': 'Could not prepare a valid exercise from this material. Retry or ask your teacher to check the material.'})
     except RuntimeError:

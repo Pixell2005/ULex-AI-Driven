@@ -25,13 +25,13 @@ from app.services.supabase_service import extract_storage_path
 from test_phase16_security import USER, OTHER, MATERIAL, SESSION, IDENTITY, ACTIVE
 
 
-def fixture_pdf():
+def fixture_pdf(text=b'Private fixture describes a quiet garden. Neighbors share the work.'):
     writer = PdfWriter()
     page = writer.add_blank_page(width=300, height=300)
     font = DictionaryObject({NameObject('/Type'): NameObject('/Font'), NameObject('/Subtype'): NameObject('/Type1'), NameObject('/BaseFont'): NameObject('/Helvetica')})
     page[NameObject('/Resources')] = DictionaryObject({NameObject('/Font'): DictionaryObject({NameObject('/F1'): writer._add_object(font)})})
     stream = DecodedStreamObject()
-    stream.set_data(b'BT /F1 12 Tf 20 200 Td (Private fixture describes a quiet garden. Neighbors share the work.) Tj ET')
+    stream.set_data(b'BT /F1 12 Tf 20 200 Td (' + text + b') Tj ET')
     page[NameObject('/Contents')] = writer._add_object(stream)
     output = io.BytesIO()
     writer.write(output)
@@ -61,18 +61,20 @@ class PrivateGenerationTests(unittest.TestCase):
         for skill in ('reading', 'writing', 'listening', 'speaking'):
             for legacy in (False, True):
                 with self.subTest(skill=skill, legacy=legacy):
+                    from test_phase16f1_generation import SOURCE
                     path = f'{OTHER}/{USER}/{MATERIAL}.pdf' if not legacy else f'{MATERIAL}.pdf'
                     locator = f'https://fixture.invalid/storage/v1/object/public/materials/{path}' if legacy else path
                     exercise = ExerciseData(question='Question', instruction='Instruction', options=['A','B','C','D'] if skill in ('reading','listening') else None, correct_index=1 if skill in ('reading','listening') else None, passage='Passage' if skill=='reading' else None, script='Script' if skill=='listening' else None, questions=[ExerciseQuestion(f'Question {i}', ['A','B','C','D'], 1, 'detail', 'standard', {}) for i in range(5)] if skill in ('reading','listening') else [])
+                    if skill == 'listening': exercise.script = SOURCE
                     if skill == 'reading':
                         from generation_test_support import attach_review
                         attach_review(exercise)
                     with patch.object(settings, 'SUPABASE_URL', 'https://fixture.invalid'), patch('app.routes.ai.supabase_get_one', return_value={'id': MATERIAL, 'class_id': OTHER, 'file_url': locator, 'status':'Active', 'role':'student', 'cefr_level':'B1'}), patch('app.core.authorization.supabase_get_one', side_effect=[ACTIVE, {'class_id': OTHER}]), patch('app.services.supabase_service.httpx.Client') as factory, patch('app.services.pdf_service.httpx.get', side_effect=AssertionError('Public HTTP forbidden')), patch('app.routes.ai.generate_exercise', new_callable=AsyncMock, return_value=exercise) as ai, patch('app.services.supabase_service.supabase_insert', side_effect=[{'id': SESSION}, {'id': MATERIAL}]) as insert, patch('app.services.supabase_service.supabase_insert_many',return_value=[]) as batch:
                         download = factory.return_value.__enter__.return_value.get
-                        download.return_value = httpx.Response(200, content=fixture_pdf())
+                        download.return_value = httpx.Response(200, content=fixture_pdf(SOURCE.encode()) if skill == 'listening' else fixture_pdf())
                         response = self.client.post('/api/ai/exercise', json={'action_id': SESSION, 'material_id': MATERIAL, 'level': 'B1', 'skill': skill})
                         self.assertEqual(response.status_code, 200, response.text)
-                        self.assertIn('Private fixture', ai.call_args.kwargs['material_text'])
+                        self.assertIn(SOURCE if skill == 'listening' else 'Private fixture', ai.call_args.kwargs['material_text'])
                         self.assertEqual(download.call_args.args[0], f'https://fixture.invalid/storage/v1/object/materials/{path}')
                         self.assertIn('Authorization', download.call_args.kwargs['headers'])
                         insert.assert_not_called();batch.assert_not_called()

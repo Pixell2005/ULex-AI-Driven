@@ -268,6 +268,8 @@ class VerifierObservabilityTests(unittest.TestCase):
                                ('backend/app/services/reading_passage.py', 'resolve_reading_row')]:
             for node in ast.parse((root/name).read_text(encoding='utf-8')).body:
                 if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name != excluded and not (name.endswith('openai_service.py') and node.name=='generate_exercise') and not (name.endswith('reading_passage.py') and node.name=='select_reading_passage'):
+                    from generation_test_support import without_listening_dispatch
+                    node = without_listening_dispatch(node)
                     self.assertEqual(hashlib.sha256(ast.dump(node,include_attributes=False).encode()).hexdigest(),cardinality['function_hashes'][name][node.name])
 
 

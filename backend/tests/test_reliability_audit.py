@@ -44,6 +44,9 @@ class GenerationAudit(unittest.TestCase):
     def run_candidates(self, candidates, skill='reading', recent=None, source=SOURCE):
         create = AsyncMock(side_effect=[completion(c) if not isinstance(c, BaseException) else c for c in candidates])
         create=semantic_transport(create)
+        if skill == 'listening':
+            from generation_test_support import listening_transport
+            create = listening_transport(create)
         with patch('app.services.openai_service._get_client', return_value=fake_client(create)):
             try:
                 result = asyncio.run(generate_exercise(source, 'B1', skill, recent, [60]))
@@ -59,7 +62,7 @@ class GenerationAudit(unittest.TestCase):
                 recent = (texts * practices)[:40]
                 result, error, calls = self.run_candidates([candidate] * 3, skill, recent)
                 if practices == 0:
-                    self.assertIsNotNone(result); self.assertEqual(calls, 2 if skill=='reading' else 1)
+                    self.assertIsNotNone(result); self.assertEqual(calls, 2 if skill in ('reading','listening') else 1)
                     observe(f'history/{skill}/{practices}', 'PASS', {'prior_practices': practices, 'history_questions': len(recent), 'calls': calls})
                 else:
                     self.assertIsNotNone(result); self.assertIsNone(error); self.assertEqual(calls, 3)
@@ -210,6 +213,9 @@ class RouteAudit(unittest.TestCase):
             recent = [q['question'] for q in candidate['questions']] if 'questions' in candidate else [candidate['question']]
             create = AsyncMock(return_value=completion(candidate))
             create=semantic_transport(create)
+            if skill == 'listening':
+                from generation_test_support import listening_transport
+                create = listening_transport(create)
             with patch('app.routes.ai.require_material_access'), patch('app.routes.ai.supabase_get_one', side_effect=[{'id': MATERIAL, 'file_url': 'private.pdf'}, {**ACTIVE, 'cefr_level': 'B1'}]), patch('app.routes.ai.load_recent_passages',return_value=[]),patch('app.services.reading_variety._snapshots',new_callable=OrderedDict),patch('app.routes.ai.load_recent_context', return_value=(recent, [60])), patch('app.routes.ai.extract_from_private_storage', return_value=NS(text=SOURCE)), patch('app.services.openai_service._get_client', return_value=fake_client(create)), patch('app.services.supabase_service.supabase_insert') as insert:
                 response = self.client.post('/api/ai/exercise', json={'action_id': SESSION, 'material_id': MATERIAL, 'level': 'B1', 'skill': skill})
             self.assertEqual(response.status_code, 200); self.assertEqual(create.await_count, 3); insert.assert_not_called()

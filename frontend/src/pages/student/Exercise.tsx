@@ -5,7 +5,8 @@ import { useNavigate, useLocation, useParams } from "react-router";
 import { ArrowLeft, ArrowRight, Play, Pause, Mic, Square, RotateCcw, Clock, Volume2, Loader2, AlertCircle } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
-import { evaluateExercise, transcribeAudio, generateSessionAudio, type ExerciseResponse, type EvaluateResponse } from "../../lib/backend";
+import { evaluateExercise, transcribeAudio, type ExerciseResponse, type EvaluateResponse } from "../../lib/backend";
+import { audioForSession } from "../../lib/listening-audio";
 import { generateForAction } from "../../lib/practice-generation";
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -133,14 +134,10 @@ export default function Exercise() {
           setTtsLoading(true);
           setTtsError("");
           try {
-            const blob = await generateSessionAudio(data.session_id);
+            const blob = await audioForSession(user?.id ?? "", data.session_id);
             if (!active) return;
             const url  = URL.createObjectURL(blob);
-            // Revoke the previous objectURL if one exists.
-            setAudioUrl((prev) => {
-              if (prev) URL.revokeObjectURL(prev);
-              return url;
-            });
+            setAudioUrl(url);
           } catch (ttsErr: unknown) {
             if (!active) return;
             const msg = userError(ttsErr);
@@ -159,15 +156,12 @@ export default function Exercise() {
     return () => { active = false; };
   }, [actionKey, materialId, level, skill, generationAttempt]);
 
-  // ── Revoke objectURL on unmount to prevent memory leaks ──────────────────────
+  // Release the actual current Blob on replacement and unmount.
   useEffect(() => {
     return () => {
       if (audioUrl) URL.revokeObjectURL(audioUrl);
     };
-  // We only want to run cleanup on unmount — not every time audioUrl changes
-  // (the setter callback already handles intermediate revocations).
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [audioUrl]);
 
   // Recording timer
   useEffect(() => {

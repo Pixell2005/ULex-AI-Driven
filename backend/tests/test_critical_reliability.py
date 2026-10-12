@@ -79,6 +79,9 @@ class GenerationTests(unittest.TestCase):
     def run_generation(self,candidates,skill='reading',recent=None,source=SOURCE,level='B1'):
         create=AsyncMock(side_effect=[completion(x) for x in candidates])
         create=semantic_transport(create)
+        if skill == 'listening':
+            from generation_test_support import listening_transport
+            create = listening_transport(create)
         with patch('app.services.openai_service._get_client',return_value=NS(chat=NS(completions=NS(create=create)))):
             result=asyncio.run(generate_exercise(source,level,skill,recent or [],[]))
         return result,create
@@ -89,7 +92,7 @@ class GenerationTests(unittest.TestCase):
             for practices in (0,5,20,50):
                 result,call=self.run_generation([candidate]*3,skill,(texts*practices)[:40])
                 self.assertEqual(len(result.questions),5 if skill in ('reading','listening') else 0)
-                self.assertEqual(call.await_count,(2 if skill=='reading' else 1) if not practices else 3)
+                self.assertEqual(call.await_count,(2 if skill in ('reading','listening') else 1) if not practices else 3)
     def test_partial_valid_pool_retained_and_only_missing_type_topped_up(self):
         partial=output();partial['questions'][4]['correct_index']=9
         topup=output();topup['questions']=[{**topup['questions'][4],'question_index':0}]

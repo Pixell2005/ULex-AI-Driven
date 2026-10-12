@@ -13,6 +13,8 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.services.openai_service import generate_tts, TTS_MAX_CHARS
+from app.services.listening_audio import generate_listening_audio, AudioFailure
+from app.core import listening_tts_diagnostics as tts_diagnostics
 from app.core.config import settings
 from app.core.auth import AuthenticatedUser
 from app.core.authorization import require_active_user, require_session_owner
@@ -41,12 +43,15 @@ async def session_audio(session_id: str, user: AuthenticatedUser = Depends(requi
         question = supabase_get_one('exercise_questions', {'session_id': session_id, 'question_index': '0'}, 'reading_passage')
         if not question or not question.get('reading_passage'):
             raise HTTPException(422, 'Listening audio source is unavailable.')
-        audio = await generate_tts(question['reading_passage'], session.get('cefr_level_at_session') or 'B1')
+        from app.services.listening_source import validate_script
+        validate_script(question['reading_passage'])
+        audio = await generate_listening_audio(question['reading_passage'], session.get('cefr_level_at_session') or 'B1', generate_tts)
     except ValueError:
         raise HTTPException(422, 'Listening audio source is invalid.')
-    except RuntimeError:
+    except RuntimeError as error:
+        if not isinstance(error, AudioFailure): tts_diagnostics.load_failure()
         raise HTTPException(502, 'Listening audio could not be generated.')
-    return Response(content=audio, media_type='audio/mpeg')
+    return Response(content=audio, media_type='audio/mpeg', headers={'Cache-Control': 'no-store'})
 
 
 # ── Request schema ────────────────────────────────────────────────────────────

@@ -44,6 +44,26 @@ def semantic_transport(create):
     return AsyncMock(side_effect=dispatch)
 
 
+def before_listening_l3_frontend(data):
+    """Reverse only the exact authorized Listening audio edits for historical hashes.
+
+    Any other edit, including Reading UI, still fails the original whole-file hash.
+    """
+    text = data.decode('utf-8').replace('\r\n', '\n')
+    edits = [
+        ('import { evaluateExercise, transcribeAudio, type ExerciseResponse, type EvaluateResponse } from "../../lib/backend";\nimport { audioForSession } from "../../lib/listening-audio";',
+         'import { evaluateExercise, transcribeAudio, generateSessionAudio, type ExerciseResponse, type EvaluateResponse } from "../../lib/backend";'),
+        ('const blob = await audioForSession(user?.id ?? "", data.session_id);', 'const blob = await generateSessionAudio(data.session_id);'),
+        ('            setAudioUrl(url);', '            // Revoke the previous objectURL if one exists.\n            setAudioUrl((prev) => {\n              if (prev) URL.revokeObjectURL(prev);\n              return url;\n            });'),
+        ('  // Release the actual current Blob on replacement and unmount.', '  // ── Revoke objectURL on unmount to prevent memory leaks ──────────────────────'),
+        ('  }, [audioUrl]);', '  // We only want to run cleanup on unmount — not every time audioUrl changes\n  // (the setter callback already handles intermediate revocations).\n  // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, []);'),
+    ]
+    for new, old in edits:
+        assert text.count(new) == 1, 'Unexpected Listening audio change'
+        text = text.replace(new, old)
+    return text.replace('\n', '\r\n').encode('utf-8')
+
+
 def review_wire(kind, key=0, supported=True):
     """Invented transport metadata only; does not claim semantic model accuracy."""
     correct = {
@@ -78,3 +98,38 @@ def assert_review_function_preservation(testcase, root, name):
     for node in ast.parse((root/name).read_text(encoding='utf-8')).body:
         if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name not in allowed.get(name,set()):
             testcase.assertEqual(hashlib.sha256(ast.dump(node,include_attributes=False).encode()).hexdigest(),before['functions'][name][node.name],node.name)
+
+
+def without_listening_dispatch(node):
+    """Ignore only L1's exact new dispatch; preserve all previous AST guards."""
+    import ast, copy
+    if node.name != 'generation_messages': return node
+    expected = ast.parse("""if skill == 'listening':
+    from app.services.listening_source import listening_generation_messages
+    return listening_generation_messages(material_text, level, recent, scores, attempt, requested_types)
+""").body[0]
+    checked = copy.deepcopy(node)
+    assert ast.dump(checked.body[1]) == ast.dump(expected), 'Unexpected Listening dispatch change'
+    del checked.body[1]
+    return checked
+
+
+def listening_transport(create):
+    """Explicit positive verdicts for invented legacy transport fixtures only.
+
+    This helper is not a semantic implementation or accuracy benchmark. L2
+    semantic tests supply their own positive/negative oracle verdicts.
+    """
+    import json
+    from types import SimpleNamespace as NS
+    from unittest.mock import AsyncMock
+    async def dispatch(**kwargs):
+        if kwargs.get('response_format', {}).get('json_schema', {}).get('name') != 'ulex_listening_semantic_verdicts':
+            return await create(**kwargs)
+        candidates = json.loads(kwargs['messages'][1]['content'])['candidates']
+        results = [{'candidate_index': row['candidate_index'], 'semantic_verdict': 'SUPPORTED',
+            'unique_answer': True, 'type_compatible': True,
+            'supported_option_index': row['proposed_correct_index'], 'reason_code': 'SUPPORTED'}
+            for row in candidates]
+        return NS(choices=[NS(message=NS(content=json.dumps({'results': results})))])
+    return AsyncMock(side_effect=dispatch)

@@ -44,6 +44,9 @@ class ReadingContractFixTests(unittest.TestCase):
         trace=diag.Trace();token=diag._current.set(trace)
         create=AsyncMock(side_effect=[completion(data) for data in outputs])
         create=semantic_transport(create)
+        if skill == 'listening':
+            from generation_test_support import listening_transport
+            create = listening_transport(create)
         try:
             with patch('app.services.openai_service._get_client',return_value=NS(chat=NS(completions=NS(create=create)))):
                 try:
@@ -140,6 +143,6 @@ class ReadingContractFixTests(unittest.TestCase):
         for data in (first,second):data['script']=data.pop('passage')
         result,failure,create,_=self.generate([first,second],skill='listening')
         self.assertIsNone(failure);self.assertEqual(len(result.questions),5)
-        self.assertEqual(result.script,MATERIAL);self.assertEqual(create.await_count,2)
+        self.assertEqual(result.script,MATERIAL);self.assertEqual(create.await_count,3)
 
 if __name__=='__main__':unittest.main()

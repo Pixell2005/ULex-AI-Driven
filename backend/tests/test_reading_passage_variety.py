@@ -171,10 +171,17 @@ class VarietyTests(unittest.TestCase):
         changed={'backend/app/routes/ai.py','backend/app/services/openai_service.py','backend/app/core/generation_diagnostics.py','backend/app/services/reading_semantics.py','backend/app/services/exercise_design.py','backend/app/core/verifier_diagnostics.py'}
         changed.add('backend/app/services/reading_suitability.py') # Authorized structural boundary cleanup.
         for name,digest in baseline['hashes'].items():
-            if name not in changed:self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest(),digest,name)
+            if name not in changed:
+                data = (root/name).read_bytes()
+                if name == 'frontend/src/pages/student/Exercise.tsx':
+                    from generation_test_support import before_listening_l3_frontend
+                    data = before_listening_l3_frontend(data)
+                self.assertEqual(hashlib.sha256(data).hexdigest(),digest,name)
         for name in ['backend/app/services/openai_service.py']:
             for node in ast.parse((root/name).read_text()).body:
                 if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) and node.name!='generate_exercise':
+                    from generation_test_support import without_listening_dispatch
+                    node = without_listening_dispatch(node)
                     self.assertEqual(hashlib.sha256(ast.dump(node,include_attributes=False).encode()).hexdigest(),baseline['functions'][name][node.name],node.name)
 
 class VarietyRouteTests(unittest.TestCase):

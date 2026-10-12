@@ -129,9 +129,12 @@ class MixedRepairTests(unittest.TestCase):
                 unit=[2,1,5,3,5][i];row['evidence']={'source_id':f'S{unit}','passage_id':f'P{unit}'}
             create=AsyncMock(return_value=completion(data))
             create=semantic_transport(create)
+            if skill == 'listening':
+                from generation_test_support import listening_transport
+                create = listening_transport(create)
             with patch('app.services.openai_service._get_client',return_value=NS(chat=NS(completions=NS(create=create)))):
                 result=asyncio.run(generate_exercise(SOURCE,'B1',skill))
-            self.assertEqual(create.await_count,2 if skill=='reading' else 1);self.assertEqual(len(result.questions),5)
+            self.assertEqual(create.await_count,2);self.assertEqual(len(result.questions),5)
             self.assertNotIn('source_id',json.dumps(result.questions[0].__dict__))
 
     def test_reference_topup_preserves_passage_and_assembles_on_third_call(self):

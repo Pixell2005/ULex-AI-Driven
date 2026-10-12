@@ -47,6 +47,35 @@ it('Listening cannot submit without available audio',async()=>{
  api.audio.mockRejectedValue(new Error('Audio offline'));await mount('listening');for(let i=0;i<5;i++){await choose();if(i<4)await next();}
  expect(button('Audio unavailable').disabled).toBe(true);expect(api.evaluate).not.toHaveBeenCalled();
 });
+it('Listening releases the current Blob URL when leaving the exercise',async()=>{
+ await mount('listening');expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+ await act(async()=>router.navigate('/student/result',{state:{score:80}}));
+ expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:fixture-audio');
+});
+it('Listening single player preserves duration, progress, pause and replay without another TTS request',async()=>{
+ let isPaused=true;
+ const play=vi.spyOn(HTMLMediaElement.prototype,'play').mockImplementation(function(this:HTMLMediaElement){
+  isPaused=false;if(this.currentTime>=this.duration)this.currentTime=0;return Promise.resolve();
+ });
+ const pause=vi.spyOn(HTMLMediaElement.prototype,'pause').mockImplementation(()=>{isPaused=true;});
+ try {
+  await mount('listening');const audio=host.querySelector('audio')!;
+  expect(host.querySelectorAll('audio')).toHaveLength(1);
+  Object.defineProperty(audio,'duration',{value:90,configurable:true});
+  Object.defineProperty(audio,'paused',{get:()=>isPaused,configurable:true});
+  audio.currentTime=30;
+  await act(async()=>{audio.dispatchEvent(new Event('loadedmetadata'));audio.dispatchEvent(new Event('timeupdate'));});
+  expect(host.textContent).toContain('1:30');expect(host.textContent).toContain('0:30');
+  const control=host.querySelector<HTMLButtonElement>('.bg-listen-bg button')!;
+  await act(async()=>control.click());expect(play).toHaveBeenCalledTimes(1);
+  await act(async()=>audio.dispatchEvent(new Event('play')));
+  await act(async()=>control.click());expect(pause).toHaveBeenCalledTimes(1);
+  audio.currentTime=90;
+  await act(async()=>audio.dispatchEvent(new Event('ended')));
+  await act(async()=>control.click());expect(play).toHaveBeenCalledTimes(2);expect(audio.currentTime).toBe(0);
+  expect(api.audio).toHaveBeenCalledTimes(1);expect(api.generate).toHaveBeenCalledTimes(1);
+ } finally {play.mockRestore();pause.mockRestore();}
+});
 it('failed evaluation permits retry without generating a new session',async()=>{
  api.evaluate.mockRejectedValueOnce(new Error('Save failed')).mockResolvedValueOnce({score:80});await mount();for(let i=0;i<5;i++){await choose();if(i<4)await next();}
  await act(async()=>button('Submit Practice').click());expect(host.textContent).toContain('evaluation failed');await act(async()=>button('Submit Practice').click());expect(api.generate).toHaveBeenCalledTimes(1);expect(api.evaluate).toHaveBeenCalledTimes(2);

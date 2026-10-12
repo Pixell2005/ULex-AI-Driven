@@ -154,14 +154,16 @@ class EvidenceReferenceInvestigationTests(unittest.TestCase):
             with patch('app.services.openai_service._get_client',return_value=NS(chat=NS(completions=NS(create=create)))):
                 with self.assertRaises(ValueError):asyncio.run(generate_exercise(SOURCE+' Blue flowers grow.','B1','listening'))
         finally:diag._current.reset(token)
-        self.assertEqual(create.await_count,3)
-        self.assertEqual([a['candidate_count_parsed'] for a in trace.data['attempts']],[0,0,0])
-        self.assertEqual(trace.data['attempts'][1]['answer_failures'],{'ANSWER_NUMBER_MISMATCH':1,'ANSWER_ENTITY_MISMATCH':1,'ANSWER_LEXICAL_SUPPORT_LOW':3})
-        self.assertEqual(trace.data['attempts'][1]['answer_anchor_count'],16)
-        self.assertEqual(trace.data['attempts'][1]['supported_anchor_count'],1)
+        self.assertEqual(create.await_count,2)
+        self.assertEqual([a['candidate_count_parsed'] for a in trace.data['attempts']],[0,0])
+        # Listening now rejects script replacement before candidate grounding;
+        # unrelated server text cannot legitimise a provider-selected script.
+        self.assertEqual(trace.data['attempts'][1]['answer_failures'],{})
+        self.assertEqual(trace.data['attempts'][1]['answer_anchor_count'],0)
+        self.assertEqual(trace.data['attempts'][1]['supported_anchor_count'],0)
         # New accounting reports observed rows despite a shared failure.
-        self.assertEqual([a['candidate_count_returned'] for a in trace.data['attempts']],[5,5,5])
-        self.assertTrue(trace.data['attempts'][0]['shared_passage_reference_failure'])
+        self.assertEqual([a['candidate_count_returned'] for a in trace.data['attempts']],[5,5])
+        self.assertFalse(trace.data['attempts'][0]['legacy_quote_path_used'])
 
     def test_corrected_three_attempts_retain_real_grounded_progress(self):
         # Reading reserves call three for semantic verification; an incomplete

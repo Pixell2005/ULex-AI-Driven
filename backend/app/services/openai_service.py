@@ -147,6 +147,9 @@ def generation_messages(material_text: str, level: str, skill: str, recent: list
     if skill=='reading':
         from app.services.reading_passage import select_reading_passage
         return reading_generation_messages(select_reading_passage(material_text,level),level,recent,scores,attempt,requested_types)
+    if skill == 'listening':
+        from app.services.listening_source import listening_generation_messages
+        return listening_generation_messages(material_text, level, recent, scores, attempt, requested_types)
     from app.services.evidence_units import evidence_units, candidate_budget
     band = difficulty_band(scores)
     constraints, blueprint = LEVELS[level]
@@ -315,15 +318,23 @@ async def generate_exercise(material_text: str, level: str, skill: str,
         from app.services.reading_passage import select_reading_passage, note_selection
         if reading_selection is None:
             reading_selection=select_reading_passage(material_text,level,action_id=action_id,material_id=material_id)
+    if skill == 'listening':
+        from app.services.listening_source import select_listening_script, bind_script
+        listening_selection = select_listening_script(material_text, level,
+            action_id=action_id or '', material_id=material_id or '')
+        material_text = listening_selection.text
     client = _get_client(max_retries=0, timeout=45.0)
     recent, scores = recent_questions or [], recent_scores or []
     if reading_selection is not None:
         return await _generate_reading(client, reading_selection, material_text[:12000], level, recent, scores)
+    if skill == 'listening':
+        from app.services.listening_generation import generate
+        return await generate(client, listening_selection, level, recent, scores, settings.OPENAI_MODEL)
     band = difficulty_band(scores)
     fallback = None
     fallback_similarity = float('inf')
     retained = []; retained_passage = None; retained_instruction = None
-    from app.services.evidence_units import evidence_units, candidate_budget, resolve_passage
+    from app.services.evidence_units import evidence_units, candidate_budget
     for attempt in range(1, 4):
         diagnostics.begin_attempt(attempt)
         if reading_selection is not None:note_selection(reading_selection)
@@ -406,8 +417,10 @@ async def generate_exercise(material_text: str, level: str, skill: str,
                         data={**data,'passage':reading_selection.text,
                               'instruction':'Read the passage and answer all five questions.'}
                 else:
-                    deep.provider_passage(data.get('script') if isinstance(data,dict) else None)
-                    data=resolve_passage(data,material_text[:12000],skill,retained_passage if top_up else None)
+                    # Listening script is fixed before provider setup. A legacy
+                    # field/selector can pass only with exact server provenance.
+                    data = bind_script(data, listening_selection)
+                    deep.provider_passage(listening_selection.text)
                 if top_up and isinstance(data, dict):
                     # The already validated displayed passage is authoritative.
                     # New quotes are validated against it, never against a

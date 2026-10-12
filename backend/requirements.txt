@@ -19,3 +19,6 @@ pypdf==5.1.0
 
 # ── File upload support (required for FastAPI UploadFile / multipart forms) ───
 python-multipart==0.0.20
+
+# In-memory Listening MP3 decoding, resampling and single-container encoding.
+av==16.0.1
