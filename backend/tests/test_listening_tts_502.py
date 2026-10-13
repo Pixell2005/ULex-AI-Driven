@@ -164,7 +164,8 @@ class PreservationTests(unittest.TestCase):
         before=json.loads((root/'docs/listening-tts502-baseline.json').read_text(encoding='utf-8-sig'))
         for name,digest in before['files'].items():
             if name not in {'backend/app/services/listening_audio.py','backend/app/routes/tts.py','backend/app/services/listening_source.py','backend/app/core/config.py','backend/app/core/listening_tts_diagnostics.py','backend/.env.example'}:
-                self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest().upper(),digest,name)
+                from speaking_test_support import before_speaking_s1
+                self.assertEqual(hashlib.sha256(before_speaking_s1(name,(root/name).read_bytes())).hexdigest().upper(),digest,name)
 
     def test_diagnostics_discard_unknown_stage_category_and_unbounded_counts(self):
         token=diag.begin()

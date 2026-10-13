@@ -49,6 +49,8 @@ def before_listening_l3_frontend(data):
 
     Any other edit, including Reading UI, still fails the original whole-file hash.
     """
+    from speaking_test_support import before_speaking_s1
+    data = before_speaking_s1('frontend/src/pages/student/Exercise.tsx',data)
     text = data.decode('utf-8').replace('\r\n', '\n')
     edits = [
         ('import { evaluateExercise, transcribeAudio, type ExerciseResponse, type EvaluateResponse } from "../../lib/backend";\nimport { audioForSession } from "../../lib/listening-audio";',
@@ -101,6 +103,8 @@ def assert_review_function_preservation(testcase, root, name):
 
 
 def without_listening_dispatch(node):
+    from speaking_test_support import without_speaking_score
+    node = without_speaking_score(node)
     """Ignore only L1's exact new dispatch; preserve all previous AST guards."""
     import ast, copy
     if node.name != 'generation_messages': return node

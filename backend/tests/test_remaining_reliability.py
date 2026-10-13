@@ -137,7 +137,7 @@ class MaterialReconciliation(unittest.TestCase):
         row = {'id': SESSION, 'student_id': USER, 'skill': 'speaking', 'score': None}
         with patch('app.core.authorization.supabase_get_one', return_value=ACTIVE), patch('app.routes.evaluate.supabase_get_one', return_value=row), patch('app.routes.evaluate.evaluate_speaking', new_callable=AsyncMock) as evaluate:
             response = self.client.post('/api/ai/evaluate', json={'session_id': SESSION, 'answer': '(No speech detected)'})
-        self.assertEqual(response.status_code, 400); evaluate.assert_not_called()
+        self.assertEqual(response.status_code, 409); evaluate.assert_not_called()  # No server STT receipt.
 
     def test_routes_hide_upstream_diagnostics(self):
         with patch('app.routes.materials.supabase_get_one', side_effect=RuntimeError('PostgREST provider secret https://private.invalid/path')):
@@ -147,8 +147,9 @@ class MaterialReconciliation(unittest.TestCase):
 
     def test_empty_whisper_route_is_friendly_not_success(self):
         client = NS(audio=NS(transcriptions=NS(create=AsyncMock(return_value='   '))))
-        with patch('app.core.authorization.supabase_get_one', return_value=ACTIVE), patch('app.services.openai_service._get_client', return_value=client):
-            response = self.client.post('/api/ai/transcribe', files={'audio': ('recording.webm', b'fixture', 'audio/webm')})
+        row={'id':SESSION,'student_id':USER,'skill':'speaking','score':None,'writing_text':None,'answers':None}
+        with patch('app.core.authorization.supabase_get_one', return_value=ACTIVE), patch('app.routes.transcribe.supabase_get_one',return_value=row), patch('app.services.openai_service._get_client', return_value=client):
+            response = self.client.post('/api/ai/transcribe', data={'session_id':SESSION,'request_id':SESSION}, files={'audio': ('recording.webm', b'fixture', 'audio/webm')})
         self.assertEqual(response.status_code, 400)
         self.assertIn('No speech was detected', response.json()['detail'])
         self.assertNotIn('transcript', response.json())

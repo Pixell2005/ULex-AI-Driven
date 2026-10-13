@@ -6,6 +6,21 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
 ALLOWED = frozenset({
+    'Invalid Speaking identifier.',
+    'Speaking is available to the Student owner only.',
+    'This session is not a Speaking practice.',
+    'Speaking transcript state is unavailable. Start a new practice.',
+    'Transcribe your recording before evaluating Speaking.',
+    'Speaking transcript changed. Reload before retrying.',
+    'Speaking answer does not match the saved transcript.',
+    'Speaking is busy. Please retry shortly.',
+    'Could not load Speaking transcript.',
+    'Completed Speaking transcripts cannot be replaced.',
+    'Speaking transcription request conflicts with saved audio.',
+    'Speaking audio is too large.',
+    'Speaking transcription is temporarily unavailable.',
+    'Speaking transcript could not be validated.',
+    'Could not confirm the saved Speaking transcript. Retry the same recording.',
     "No speech was detected. Please record your answer again.",
     'A Student identifier cannot be cleared.',
     'Access denied: Admin role required.',

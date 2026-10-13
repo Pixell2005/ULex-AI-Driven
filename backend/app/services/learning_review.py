@@ -161,8 +161,13 @@ def parse_corrective_feedback(data: dict, answer: str, speaking: bool) -> dict:
         # Inspect generated claims only; student quotations may mention these topics.
         claims = [data['feedback'], *data['strengths'], *data['improvements'], improved or '']
         claims += [str(v) for row in cleaned for k, v in row.items() if k != 'evidence_from_student_answer']
-        forbidden = r'pronunci\w*|\baccent\w*|intonation|speech\s*rate|fluency|audio\s*quality|microphone|(?:sp(?:eak|oke|oken|eech)|talk)\w*.{0,25}(?:quick|slow|fast|pace)|\b(?:paus\w*|timing|delivery|speed|pace|prosody|diction|enunciation|articulation|hesitat\w*|stutter\w*)\b'
+        forbidden = (r'pronunci\w*|\baccent\w*|intonation|(?:speech|speaking)\s*rate|fluency|'
+                     r'(?:audio|voice|vocal)\s*(?:quality|confidence|tone|pitch)|microphone|'
+                     r'\b(?:word|syllable|sentence)\s*stress|\bstress\s*(?:pattern|placement)|'
+                     r'\bsound(?:s|ed|ing)?\b.{0,25}\bconfiden\w*|\b(?:audible|vocal)\s*confiden\w*|'
+                     r'(?:sp(?:eak|oke|oken|eech)|talk)\w*.{0,25}(?:quick|slow|fast|pace)|'
+                     r'\b(?:paus\w*|timing|delivery|speed|pace|prosody|diction|enunciation|articulation|hesitat\w*|stutter\w*)\b')
         if re.search(forbidden, ' '.join(claims), re.I):
             raise ValueError('Unsupported audio assessment in transcript feedback.')
     return {'version': 1, 'criteria_reviews': cleaned, 'improved_version': improved,
-            'basis': 'Whisper transcript text only; no audio assessment.' if speaking else 'Submitted writing text'}
+            'basis': 'Server-generated speech transcript text only; no audio assessment.' if speaking else 'Submitted writing text'}

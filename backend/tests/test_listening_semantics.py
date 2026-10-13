@@ -270,6 +270,8 @@ class ListeningSemanticTests(unittest.TestCase):
                             'backend/app/routes/tts.py', 'backend/app/services/listening_source.py',
                             'backend/app/core/config.py'}:  # L4 Listening-only settings; independently frozen by L4.
                 data = (root / name).read_bytes()
+                from speaking_test_support import before_speaking_s1
+                data = before_speaking_s1(name,data)
                 if name == 'frontend/src/pages/student/Exercise.tsx':
                     from generation_test_support import before_listening_l3_frontend
                     data = before_listening_l3_frontend(data)

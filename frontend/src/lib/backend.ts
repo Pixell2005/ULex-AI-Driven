@@ -156,11 +156,12 @@ export async function generateExercise(body: ExerciseRequest): Promise<ExerciseR
 
 export interface EvaluateRequest {
   session_id: string;
-  /** Writing/Speaking text; legacy one-question objective compatibility. */
+  /** Writing text; optional Speaking compatibility assertion, never authority. */
   answer?: string;
   /** Optional submit-time metadata stored on the same practice_sessions row. */
   duration_seconds?: number;
   answers?: Record<string, unknown>;
+  transcription_receipt?: string;
 }
 
 export interface EvaluateResponse {
@@ -233,9 +234,26 @@ export async function evaluateExercise(body: EvaluateRequest): Promise<EvaluateR
 
 export interface TranscribeResponse {
   success: boolean;
-  transcript: string;
-  filename: string;
-  size_bytes: number;
+  session_id: string;
+  transcript: string | null;
+  receipt: string | null;
+  version: number;
+  completed: boolean;
+}
+
+function validTranscription(value: unknown, sessionId: string) {
+  if (!object(value)) return false;
+  const v = value as Partial<TranscribeResponse>;
+  return v.success === true && v.session_id === sessionId && typeof v.completed === "boolean" &&
+    ((v.version === 0 && v.transcript === null && v.receipt === null) ||
+      (typeof v.version === "number" && Number.isInteger(v.version) && v.version > 0 && v.version <= 1000 &&
+       typeof v.receipt === "string" && text(v.receipt) && typeof v.transcript === "string" && text(v.transcript) &&
+       !/^\(?no speech detected\)?$/i.test(v.transcript.trim())));
+}
+
+export async function getSpeakingTranscript(sessionId: string): Promise<TranscribeResponse> {
+  return _handleJson<TranscribeResponse>(await authenticatedFetch(`/api/ai/transcribe/session/${encodeURIComponent(sessionId)}`),
+    v => validTranscription(v, sessionId));
 }
 
 /**
@@ -245,9 +263,13 @@ export interface TranscribeResponse {
  * The OpenAI API key stays server-side only.
  * Throws an Error with a human-readable message on any failure.
  */
-export async function transcribeAudio(audioBlob: Blob, filename = "recording.webm"): Promise<TranscribeResponse> {
+export async function transcribeAudio(audioBlob: Blob, sessionId: string, requestId: string,
+  expectedReceipt: string | null = null, filename = "recording.webm"): Promise<TranscribeResponse> {
   const form = new FormData();
   form.append("audio", audioBlob, filename);
+  form.append("session_id", sessionId);
+  form.append("request_id", requestId);
+  if (expectedReceipt) form.append("expected_receipt", expectedReceipt);
 
   const res = await authenticatedFetch("/api/ai/transcribe", {
     method: "POST",
@@ -255,7 +277,7 @@ export async function transcribeAudio(audioBlob: Blob, filename = "recording.web
     // Do NOT set Content-Type — browser sets it with the correct boundary automatically.
   });
 
-  return _handleJson<TranscribeResponse>(res, v => object(v) && v.success === true && text(v.transcript) && !/^\(?no speech detected\)?$/i.test(v.transcript.trim()) && typeof v.filename === "string" && Number.isInteger(v.size_bytes) && v.size_bytes > 0);
+  return _handleJson<TranscribeResponse>(res, v => validTranscription(v, sessionId) && object(v) && text(v.receipt) && text(v.transcript));
 }
 
 /**

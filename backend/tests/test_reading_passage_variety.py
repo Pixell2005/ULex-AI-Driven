@@ -173,6 +173,8 @@ class VarietyTests(unittest.TestCase):
         for name,digest in baseline['hashes'].items():
             if name not in changed:
                 data = (root/name).read_bytes()
+                from speaking_test_support import before_speaking_s1
+                data = before_speaking_s1(name,data)
                 if name == 'frontend/src/pages/student/Exercise.tsx':
                     from generation_test_support import before_listening_l3_frontend
                     data = before_listening_l3_frontend(data)

@@ -93,12 +93,15 @@ it("material delete uses authenticated backend and propagates rejection", async 
   expect(fetchMock.mock.calls[0][1].headers.get("Authorization")).toBe("Bearer test-only-token");
 });
 it("transcription preserves browser multipart boundaries", async () => {
-  await transcribeAudio(new Blob(["test"], { type: "audio/webm" }));
+  fetchMock.mockResolvedValue(jsonResponse({success:true,session_id:"owned-session",transcript:"Real speech",receipt:"receipt",version:1,completed:false}));
+  await transcribeAudio(new Blob(["test"], { type: "audio/webm" }), "owned-session", "request");
   const [url, init] = fetchMock.mock.calls[0];
   expect(url).toMatch(/\/api\/ai\/transcribe$/);
   expect(init.headers.get("Authorization")).toBe("Bearer test-only-token");
   expect(init.headers.has("Content-Type")).toBe(false);
   expect(init.body).toBeInstanceOf(FormData);
+  expect(init.body.get("session_id")).toBe("owned-session");
+  expect(init.body.get("request_id")).toBe("request");
 });
 
 it("Admin review sends only decision and verified JWT to trusted backend", async () => {

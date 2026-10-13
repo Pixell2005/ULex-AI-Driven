@@ -546,7 +546,10 @@ async def evaluate_writing(question: str, student_answer: str, level: str) -> Ev
 
 
 async def evaluate_speaking(question: str, transcript: str, level: str) -> EvaluationResult:
-    return await _evaluate_productive(question, transcript, level, True)
+    result = await _evaluate_productive(question, transcript, level, True)
+    # Equal-weight criteria, integer half-up rounding. Writing evaluator unchanged.
+    result.score = (sum(result.score_breakdown.values()) + 2) // 4
+    return result
 
 
 # ── Speech-to-text transcription ──────────────────────────────────────────────

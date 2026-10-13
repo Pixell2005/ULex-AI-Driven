@@ -112,16 +112,18 @@ def evaluate_skill(skill):
         self.sign_in()
         answer = "1" if skill in ("reading", "listening") else "An English response."
         result = EvaluationResult(score=75, feedback="Test feedback", strengths=["Content"], improvements=["Grammar"], score_breakdown={"content": 75})
-        with patch("app.routes.evaluate.supabase_get_one", side_effect=[
-            {"id": SESSION, "student_id": USER, "skill": skill, "cefr_level_at_session": "B1"},
-            {"id": OTHER, "question_text": "Test question", "correct_index": 1},
-        ]), patch("app.core.authorization.supabase_get_one", return_value=ACTIVE), patch("app.routes.evaluate.supabase_update_one", return_value={"id": SESSION}) as update, patch("app.routes.evaluate.evaluate_writing", new_callable=AsyncMock, return_value=result) as writing, patch("app.routes.evaluate.evaluate_speaking", new_callable=AsyncMock, return_value=result) as speaking:
-            response = self.client.post("/api/ai/evaluate", json={"session_id": SESSION, "answer": answer, "duration_seconds": 10, "answers": {"0": 1}})
+        from speaking_test_support import established, RECEIPT
+        from app.services.speaking_state import FILTER
+        row={"id": SESSION, "student_id": USER, "skill": skill, "cefr_level_at_session": "B1"}
+        if skill=='speaking': row=established(row,answer)
+        with patch("app.routes.evaluate.supabase_get_one", side_effect=lambda table,*a,**k: {"id": OTHER,"question_text":"Test question","correct_index":1} if table=='exercise_questions' else row), patch("app.core.authorization.supabase_get_one", return_value=ACTIVE), patch("app.routes.evaluate.supabase_update_one", return_value={"id": SESSION}) as update, patch("app.routes.evaluate.evaluate_writing", new_callable=AsyncMock, return_value=result) as writing, patch("app.routes.evaluate.evaluate_speaking", new_callable=AsyncMock, return_value=result) as speaking:
+            response = self.client.post("/api/ai/evaluate", json={"session_id": SESSION, "answer": answer, **({'transcription_receipt':RECEIPT} if skill=='speaking' else {}), "duration_seconds": 10, "answers": {"0": 1}})
             self.assertEqual(response.status_code, 200)
             self.assertNotIn("correct_index", response.json())
             self.assertEqual(response.json()["score"], 100 if skill in ("reading", "listening") else 75)
-            self.assertEqual(update.call_args.kwargs["filters"], {"id": SESSION, "student_id": USER, "score": None})
-            self.assertEqual(update.call_args.kwargs["data"]["duration_seconds"], 10)
+            self.assertEqual(update.call_args.kwargs["filters"], {"id": SESSION, "student_id": USER, "score": None, **({FILTER:RECEIPT,'skill':'speaking'} if skill=='speaking' else {})})
+            if skill=='speaking': self.assertNotIn('duration_seconds',update.call_args.kwargs['data'])
+            else: self.assertEqual(update.call_args.kwargs["data"]["duration_seconds"], 10)
             if skill == "speaking":
                 speaking.assert_awaited_once_with(question="Test question", transcript=answer, level="B1")
             elif skill == "writing":

@@ -164,8 +164,11 @@ class RouteTests(unittest.TestCase):
         for skill in ('writing', 'speaking'):
             review = parse_corrective_feedback(feedback(), ANSWER, skill == 'speaking')
             result = EvaluationResult(70, 'Feedback', [], [], {c: 70 for c in CRITERIA}, review)
-            with patch('app.routes.evaluate.supabase_get_one', side_effect=[self.session(None, skill), {'question_text': 'Prompt'}]), patch(f'app.routes.evaluate.evaluate_{skill}', new_callable=AsyncMock, return_value=result), patch('app.routes.evaluate.supabase_update_one', return_value={'id': SESSION}) as update:
-                response = self.client.post('/api/ai/evaluate', json={'session_id': SESSION, 'answer': ANSWER, 'answers': {REVIEW_KEY: {'forged': True}}})
+            from speaking_test_support import established, RECEIPT
+            pending = self.session(None, skill)
+            if skill == 'speaking': pending = established(pending, ANSWER)
+            with patch('app.routes.evaluate.supabase_get_one', side_effect=lambda table,*a,**k: {'question_text':'Prompt'} if table=='exercise_questions' else pending), patch(f'app.routes.evaluate.evaluate_{skill}', new_callable=AsyncMock, return_value=result), patch('app.routes.evaluate.supabase_update_one', return_value={'id': SESSION}) as update:
+                response = self.client.post('/api/ai/evaluate', json={'session_id': SESSION, 'answer': ANSWER, **({'transcription_receipt': RECEIPT} if skill=='speaking' else {}), 'answers': {REVIEW_KEY: {'forged': True}}})
             self.assertEqual(response.status_code, 200)
             saved = update.call_args.kwargs['data']; self.assertEqual(saved['answers'][REVIEW_KEY], review)
             row = self.session(70, skill); row['answers'] = saved['answers']

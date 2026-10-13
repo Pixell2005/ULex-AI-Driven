@@ -160,18 +160,21 @@ class ListeningSourceTests(unittest.TestCase):
         for name, digest in baseline['files'].items():
             if name.startswith('backend/app/services/reading') or name in ('backend/app/services/exercise_design.py', 'backend/app/services/evidence_units.py') or name.startswith(('frontend/src/', 'supabase/')):
                 data = (root / name).read_bytes()
+                from speaking_test_support import before_speaking_s1
+                data = before_speaking_s1(name,data)
                 if name == 'frontend/src/pages/student/Exercise.tsx':
                     from generation_test_support import before_listening_l3_frontend
                     data = before_listening_l3_frontend(data)
                 self.assertEqual(hashlib.sha256(data).hexdigest().upper(), digest, name)
         name = 'backend/app/services/openai_service.py'
-        old = ast.parse(subprocess.check_output(['git', 'show', baseline['head'] + ':' + name], cwd=root).decode())
+        old = ast.parse(subprocess.check_output(['git', 'cat-file', 'blob', baseline['head'] + ':' + name], cwd=root).decode())
         new = ast.parse((root / name).read_text(encoding='utf-8'))
         old_functions = {n.name: n for n in old.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         new_functions = {n.name: n for n in new.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
         for key in old_functions:
             if key not in ('generation_messages', 'generate_exercise'):
-                self.assertEqual(ast.dump(old_functions[key]), ast.dump(new_functions[key]), key)
+                from speaking_test_support import without_speaking_score
+                self.assertEqual(ast.dump(old_functions[key]), ast.dump(without_speaking_score(new_functions[key])), key)
         self.assertEqual(ast.dump(old_functions['generation_messages'].body[0]), ast.dump(new_functions['generation_messages'].body[0]))
         from generation_test_support import without_listening_dispatch
         self.assertEqual(ast.dump(old_functions['generation_messages']), ast.dump(without_listening_dispatch(new_functions['generation_messages'])))

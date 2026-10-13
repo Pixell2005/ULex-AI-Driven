@@ -36,7 +36,8 @@ class CompletionTests(unittest.TestCase):
         if self.row['score'] is not None:return None
         self.row.update(kwargs['data']);return dict(self.row)
     def post(self,answers=None,answer=None):
-        return self.client.post('/api/ai/evaluate',json={'session_id':SESSION,**({'answers':answers} if answers is not None else {}),**({'answer':answer} if answer is not None else {})})
+        from speaking_test_support import RECEIPT
+        return self.client.post('/api/ai/evaluate',json={'session_id':SESSION,**({'transcription_receipt':RECEIPT} if self.row.get('skill')=='speaking' else {}),**({'answers':answers} if answers is not None else {}),**({'answer':answer} if answer is not None else {})})
     def test_zero_and_hundred_are_immutable_with_same_and_changed_replay(self):
         for selected,score in [(1,0),(0,100)]:
             self.row={'id':SESSION,'student_id':USER,'skill':'reading','question_count':5,'score':None};self.write.reset_mock()
@@ -58,6 +59,9 @@ class CompletionTests(unittest.TestCase):
     def test_productive_same_retry_no_ai_changed_rejected(self):
         for skill in ('writing','speaking'):
             self.row={'id':SESSION,'student_id':USER,'skill':skill,'score':None}
+            if skill == 'speaking':
+                from speaking_test_support import established
+                self.row=established(self.row,'My garden is green.')
             # Productive prompt read is separate from session read.
             self.read.side_effect=lambda *a,**k: {'question_text':'Describe the garden'} if a and a[0]=='exercise_questions' else dict(self.row)
             self.write.side_effect=self.commit;self.write.reset_mock()

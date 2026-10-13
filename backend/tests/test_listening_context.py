@@ -149,7 +149,8 @@ class BoundaryTests(unittest.TestCase):
             # Later authorized TTS-only remediation; the new TTS baseline test
             # freezes complete-context/L1/L2 and all remaining production files.
             if name not in {'backend/app/services/listening_source.py', 'backend/app/services/listening_audio.py', 'backend/app/routes/tts.py','backend/app/core/config.py','backend/app/core/listening_tts_diagnostics.py'}:
-                self.assertEqual(hashlib.sha256((root / name).read_bytes()).hexdigest().upper(), digest, name)
+                from speaking_test_support import before_speaking_s1
+                self.assertEqual(hashlib.sha256(before_speaking_s1(name,(root / name).read_bytes())).hexdigest().upper(), digest, name)
 
 
 class ScriptIdentityTests(unittest.TestCase):

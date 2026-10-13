@@ -56,7 +56,7 @@ it("valid aggregate response omits corrupt review details", async () => {
 });
 it.each([null, "", "   ", 42, {}, "(No speech detected)"])("rejects invalid successful transcription %j", async transcript => {
   vi.stubGlobal("fetch",vi.fn(async()=>json({success:true,transcript,filename:"r.webm",size_bytes:20})));
-  await expect(transcribeAudio(new Blob(["fixture"]))).rejects.toMatchObject({code:"TEMPORARY_SERVICE"});
+  await expect(transcribeAudio(new Blob(["fixture"]), "owned-session", "request")).rejects.toMatchObject({code:"TEMPORARY_SERVICE"});
 });
 it.each([null, {version:2}, {version:1,criteria_reviews:"bad"}, {version:1,criteria_reviews:[]}, {version:1,question_reviews:[null]}, {version:1,question_reviews:{}}, {version:1,criteria_reviews:[{criterion:"content",what_was_good:null}]}])("malformed review %j never crashes React", async review => {
   const host=document.createElement("div");const root=createRoot(host);

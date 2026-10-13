@@ -7,6 +7,7 @@ import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
 import { evaluateExercise, transcribeAudio, type ExerciseResponse, type EvaluateResponse } from "../../lib/backend";
 import { audioForSession } from "../../lib/listening-audio";
+import { getSpeakingTranscript } from "../../lib/backend";
 import { generateForAction } from "../../lib/practice-generation";
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -62,10 +63,14 @@ export default function Exercise() {
   const recordedChunksRef = useRef<Blob[]>([]);
   const recordedBlobRef   = useRef<Blob | null>(null);
   const [transcript, setTranscript] = useState<string | null>(null);
+  const [transcriptionReceipt, setTranscriptionReceipt] = useState<string | null>(null);
+  const receiptRef = useRef<string | null>(null);
+  const speakingSessionRef = useRef<string | null>(null);
+  const recordingRequestRef = useRef<string | null>(null);
+  const transcriptionPendingRef = useRef(false);
   const [transcribing, setTranscribing] = useState(false);
   const [transcribeError, setTranscribeError] = useState("");
-  // When the backend returns 400 for speaking eval (not yet implemented), we
-  // show this message instead of a fake score.
+  // Speaking failures stay on the exercise for receipt-based evaluation retry.
   const [speakingEvalPending, setSpeakingEvalPending] = useState(false);
 
   // ── Session tracking ───────────────────────────────────────────────────────
@@ -85,25 +90,36 @@ export default function Exercise() {
 
   // ── Speaking: transcribe recorded blob then update state ───────────────────
   async function handleTranscribe() {
+    if (transcriptionPendingRef.current) return;
     const blob = recordedBlobRef.current;
     if (!blob) {
       setTranscribeError("No recording found. Please record your answer first.");
       return;
     }
+    const sessionId = aiExercise?.session_id;
+    if (!sessionId) { setTranscribeError("No Speaking session found."); return; }
+    const requestId = recordingRequestRef.current ?? crypto.randomUUID();
+    recordingRequestRef.current = requestId;
+    transcriptionPendingRef.current = true;
     setTranscribing(true);
     setTranscribeError("");
     setTranscript(null);
     setSpeakingEvalPending(false);
     try {
       const ext = blob.type.includes("webm") ? "recording.webm" : "recording.ogg";
-      const result = await transcribeAudio(blob, ext);
+      const result = await transcribeAudio(blob, sessionId, requestId, receiptRef.current, ext);
+      if (speakingSessionRef.current !== sessionId || recordingRequestRef.current !== requestId) return;
       if (typeof result.transcript !== "string" || !result.transcript.trim() || /^\(?no speech detected\)?$/i.test(result.transcript.trim())) throw new Error("No speech was detected");
       setTranscript(result.transcript.trim());
+      receiptRef.current = result.receipt;
+      setTranscriptionReceipt(result.receipt);
     } catch (err: unknown) {
+      if (speakingSessionRef.current !== sessionId || recordingRequestRef.current !== requestId) return;
       const msg = userError(err);
       setTranscript("");
       setTranscribeError(msg);
     } finally {
+      transcriptionPendingRef.current = false;
       setTranscribing(false);
     }
   }
@@ -128,6 +144,15 @@ export default function Exercise() {
         setAnswers({});
         setCurrentQ(0);
         sessionStartRef.current = Date.now();
+        if (data.skill === "speaking") {
+          speakingSessionRef.current = data.session_id;
+          setTranscript(null); setTranscriptionReceipt(null); receiptRef.current = null;
+          const recovered = await getSpeakingTranscript(data.session_id);
+          if (!active) return;
+          receiptRef.current = recovered.receipt;
+          setTranscriptionReceipt(recovered.receipt); setTranscript(recovered.transcript);
+          setHasRecording(Boolean(recovered.transcript));
+        }
 
         // ── Auto-generate TTS for listening exercises ────────────────────────
         if (data.skill === "listening") {
@@ -156,6 +181,8 @@ export default function Exercise() {
     return () => { active = false; };
   }, [actionKey, materialId, level, skill, generationAttempt]);
 
+  useEffect(() => () => { speakingSessionRef.current = null; }, [actionKey]);
+
   // Release the actual current Blob on replacement and unmount.
   useEffect(() => {
     return () => {
@@ -176,6 +203,7 @@ export default function Exercise() {
 
   // ── Start recording using MediaRecorder ───────────────────────────────────
   async function startRecording() {
+    recordingRequestRef.current = crypto.randomUUID();
     setTranscript(null);
     setTranscribeError("");
     setSpeakingEvalPending(false);
@@ -248,13 +276,6 @@ export default function Exercise() {
         answersPayload = Object.fromEntries(
           Object.entries(answers).map(([k, v]) => [k, v])
         );
-      } else if (skill === "speaking") {
-        // Store transcript in answers so the session record is self-contained.
-        answersPayload = {
-          recorded:                    hasRecording,
-          recording_duration_seconds:  recordingTime,
-          transcript:                  transcript ?? null,
-        };
       }
 
       // ── Step 2: Session + question already exist (created by the backend) ───
@@ -272,8 +293,8 @@ export default function Exercise() {
       let evaluation: EvaluateResponse | null = null;
 
       if (skill === "speaking") {
-        // Speaking: call /api/ai/evaluate with the transcript as the answer.
-        if (!transcript) {
+        // Speaking: submit the receipt; the server loads its saved transcript.
+        if (!transcriptionReceipt) {
           setSubmitError("No transcript available. Please transcribe your recording first.");
           return;
         }
@@ -282,9 +303,7 @@ export default function Exercise() {
           console.log("ULex Exercise: request event");
           evaluation = await evaluateExercise({
             session_id: sessionId,
-            answer:     transcript,
-            duration_seconds: durationSeconds,
-            answers:          answersPayload ?? undefined,
+            transcription_receipt: transcriptionReceipt,
           });
           console.log("ULex Exercise: request event");
         } catch (evalErr: unknown) {
@@ -340,7 +359,7 @@ export default function Exercise() {
           writingText,
           level:          aiExercise?.level ?? level,
           sessionId,
-          // Real evaluation — null for speaking (not yet evaluated)
+          // Real evaluation; Result independently retrieves the persisted review.
           score:          evaluation?.score ?? null,
           feedback:       evaluation?.feedback ?? null,
           strengths:      evaluation?.strengths ?? null,
@@ -718,6 +737,7 @@ export default function Exercise() {
                       setHasRecording(false);
                       setRecordingTime(0);
                       setTranscript(null);
+                      recordingRequestRef.current = null;
                       setTranscribeError("");
                       setSpeakingEvalPending(false);
                       recordedBlobRef.current = null;

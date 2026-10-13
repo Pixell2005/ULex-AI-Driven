@@ -20,6 +20,7 @@ from app.services.openai_service import evaluate_writing, evaluate_speaking, Eva
 from app.core.auth import get_current_user, AuthenticatedUser
 from app.core.authorization import require_session_owner, _get_profile
 from app.services.learning_review import objective_review, REVIEW_KEY, stored_review
+from app.services import speaking_state as speaking
 
 router = APIRouter(prefix="/api/ai", tags=["AI"])
 
@@ -32,6 +33,7 @@ class EvaluateRequest(BaseModel):
     # Optional submit-time metadata persisted onto the SAME practice_sessions row.
     duration_seconds: Optional[int]  = Field(None, ge=0, le=86_400)
     answers:          Optional[dict] = Field(None, description="Answer payload stored in practice_sessions.answers")
+    transcription_receipt: Optional[str] = Field(None, max_length=36)
 
 
 class EvaluateResponse(BaseModel):
@@ -83,6 +85,9 @@ def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUse
         matches = stored == body.answers and all(type(v) is int for v in stored.values())
         review = objective_review(questions or [], stored, skill)
     else:
+        if skill == 'speaking':
+            speaking.require_owner(user, row)
+            body.answer = speaking.authoritative(row, body.transcription_receipt, body.answer)
         matches = isinstance(row.get('writing_text'), str) and row['writing_text'].strip() == (body.answer or '').strip()
         review = answers.get(REVIEW_KEY)
         review = stored_review(review)
@@ -100,6 +105,10 @@ async def evaluate_session(
     body: EvaluateRequest,
     _user: AuthenticatedUser = Depends(get_current_user),
 ) -> EvaluateResponse:
+    return await _evaluate_session(body, _user)
+
+
+async def _evaluate_session(body, _user, *, speaking_locked=False):
     """
     Evaluate a submitted answer for an existing practice session.
 
@@ -142,7 +151,13 @@ async def evaluate_session(
         raise HTTPException(status_code=404, detail=f"Practice session '{body.session_id}' not found.")
 
     # ── Step 2b: Ownership check — BEFORE OpenAI evaluation ──────────────────
-    require_session_owner(user=_user, session_row=session_row)
+    if session_row.get('skill') == 'speaking':
+        speaking.require_owner(_user, session_row)
+        if not speaking_locked:
+            async with speaking.session_lock(body.session_id):
+                return await _evaluate_session(body, _user, speaking_locked=True)
+    else:
+        require_session_owner(user=_user, session_row=session_row)
 
     skill = session_row.get("skill", "")
     level = session_row.get("cefr_level_at_session") or "B1"
@@ -171,12 +186,8 @@ async def evaluate_session(
         # Speaking — OpenAI subjective evaluation from Whisper transcript.
         # Evaluation is restricted to text-observable criteria; pronunciation
         # and audio quality are explicitly excluded from the prompt.
-        transcript = (body.answer or '').strip()
-        if not transcript or transcript.casefold() in {"(no speech detected)", "no speech detected"}:
-            raise HTTPException(
-                status_code=400,
-                detail="No speech was detected. Please record your answer again.",
-            )
+        transcript = speaking.authoritative(session_row, body.transcription_receipt, body.answer)
+        body.answer = transcript
         if not question_text:
             raise HTTPException(
                 status_code=422,
@@ -254,19 +265,24 @@ async def evaluate_session(
         update_payload["writing_text"] = (body.answer or '').strip()
 
     # Submit-time metadata (previously written by the client at insert time)
-    if body.duration_seconds is not None:
+    if body.duration_seconds is not None and skill != 'speaking':
         update_payload["duration_seconds"] = body.duration_seconds
     if body.answers is not None or review is not None:
         # Reserved metadata stores productive feedback only, never objective keys.
-        saved_answers = {k: v for k, v in (body.answers or {}).items() if k != REVIEW_KEY}
+        saved_answers = (dict(session_row['answers']) if skill == 'speaking' else
+                         {k: v for k, v in (body.answers or {}).items() if k != REVIEW_KEY})
         if skill in ('writing', 'speaking') and review is not None:
             saved_answers[REVIEW_KEY] = review
         update_payload["answers"] = saved_answers
 
     try:
+        completion_filters = {"id": body.session_id, "student_id": str(session_row["student_id"]), "score": None}
+        if skill == 'speaking':
+            completion_filters['skill'] = 'speaking'
+            completion_filters[speaking.FILTER] = speaking.state(session_row)['receipt']
         persisted = supabase_update_one(
             table="practice_sessions",
-            filters={"id": body.session_id, "student_id": str(session_row["student_id"]), "score": None},
+            filters=completion_filters,
             data=update_payload,
         )
         if not persisted or str(persisted.get("id")) != body.session_id:

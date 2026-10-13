@@ -249,7 +249,8 @@ class PreservationTests(unittest.TestCase):
                  'backend/app/services/listening_source.py','backend/app/services/listening_audio.py','backend/.env.example'}
         for name,digest in before['files'].items():
             if name not in allowed:
-                self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest().upper(),digest,name)
+                from speaking_test_support import before_speaking_s1
+                self.assertEqual(hashlib.sha256(before_speaking_s1(name,(root/name).read_bytes())).hexdigest().upper(),digest,name)
 
     def test_non_listening_config_unchanged_exactly(self):
         root=Path(__file__).resolve().parents[2]

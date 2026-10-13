@@ -148,7 +148,8 @@ class PreservationTests(unittest.TestCase):
                    'backend/app/core/config.py'}  # L4 Listening-only settings; L4 freezes the remaining baseline.
         for name, digest in baseline['files'].items():
             if name not in allowed and '__pycache__' not in name:
-                self.assertEqual(hashlib.sha256((root / name).read_bytes()).hexdigest().upper(), digest, name)
+                from speaking_test_support import before_speaking_s1
+                self.assertEqual(hashlib.sha256(before_speaking_s1(name,(root / name).read_bytes())).hexdigest().upper(), digest, name)
 
 
 class SessionSecurityTests(unittest.TestCase):
