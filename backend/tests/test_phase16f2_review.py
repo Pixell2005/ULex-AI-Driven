@@ -82,12 +82,15 @@ class QualityTests(unittest.TestCase):
         for speaking in (False, True):
             create = AsyncMock(return_value=SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(feedback())))]))
             client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
-            with patch('app.services.openai_service._get_client', return_value=client):
+            with patch('app.services.openai_service._get_client', return_value=client), patch('app.services.speaking_feedback.verify',new_callable=AsyncMock,return_value=True):
                 fn = evaluate_speaking if speaking else evaluate_writing
                 result = asyncio.run(fn('Describe your morning.', ANSWER, 'A2'))
             self.assertEqual(result.score, 70); self.assertEqual(create.await_count, 1)
             self.assertEqual(len(result.review['criteria_reviews']), 4)
-            self.assertIn('short simple sentences', create.call_args.kwargs['messages'][0]['content'])
+            if speaking:
+                self.assertEqual(json.loads(create.call_args.kwargs['messages'][1]['content'])['level'],'A2')
+            else:
+                self.assertIn('short simple sentences', create.call_args.kwargs['messages'][0]['content'])
 
     def test_invalid_model_output_only_one_retry(self):
         create = AsyncMock(return_value=SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content='{}'))]))
@@ -167,7 +170,7 @@ class RouteTests(unittest.TestCase):
             from speaking_test_support import established, RECEIPT
             pending = self.session(None, skill)
             if skill == 'speaking': pending = established(pending, ANSWER)
-            with patch('app.routes.evaluate.supabase_get_one', side_effect=lambda table,*a,**k: {'question_text':'Prompt'} if table=='exercise_questions' else pending), patch(f'app.routes.evaluate.evaluate_{skill}', new_callable=AsyncMock, return_value=result), patch('app.routes.evaluate.supabase_update_one', return_value={'id': SESSION}) as update:
+            with patch('app.routes.evaluate.supabase_get_one', side_effect=lambda table,*a,**k: {'question_text':'Prompt'} if table=='exercise_questions' else pending), patch(f'app.routes.evaluate.evaluate_{skill}', new_callable=AsyncMock, return_value=result), patch('app.routes.evaluate.supabase_update_one', return_value={'id': SESSION}) as update, patch('app.routes.evaluate.load_speaking_source',return_value=None):
                 response = self.client.post('/api/ai/evaluate', json={'session_id': SESSION, 'answer': ANSWER, **({'transcription_receipt': RECEIPT} if skill=='speaking' else {}), 'answers': {REVIEW_KEY: {'forged': True}}})
             self.assertEqual(response.status_code, 200)
             saved = update.call_args.kwargs['data']; self.assertEqual(saved['answers'][REVIEW_KEY], review)

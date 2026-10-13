@@ -21,6 +21,7 @@ from app.core.auth import get_current_user, AuthenticatedUser
 from app.core.authorization import require_session_owner, _get_profile
 from app.services.learning_review import objective_review, REVIEW_KEY, stored_review
 from app.services import speaking_state as speaking
+from app.services.speaking_source import load as load_speaking_source
 
 router = APIRouter(prefix="/api/ai", tags=["AI"])
 
@@ -196,10 +197,12 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         if session_row.get('score') is not None:
             return _completed_response(session_row, body, _user)
         try:
+            source = load_speaking_source(session_row, question_text, level)
             evaluation = await evaluate_speaking(
                 question=question_text,
                 transcript=transcript,
                 level=level,
+                source=source,
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=f"Evaluation parse error: {exc}")

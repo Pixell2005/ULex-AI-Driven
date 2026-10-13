@@ -163,11 +163,13 @@ class PreservationTests(unittest.TestCase):
         baseline=json.loads((ROOT/'docs/speaking-s2-baseline.json').read_text(encoding='utf-8-sig'))
         for name,digest in baseline['files'].items():
             if name not in S2_FILES and '/tests/' not in name:
-                self.assertEqual(hashlib.sha256((ROOT/name).read_bytes()).hexdigest().upper(),digest,name)
+                from speaking_s3_test_support import before_s3
+                self.assertEqual(hashlib.sha256(before_s3(name,(ROOT/name).read_bytes())).hexdigest().upper(),digest,name)
         import ast
         name='backend/app/services/openai_service.py'
         def functions(text):return {n.name:ast.dump(n,include_attributes=False) for n in ast.parse(text).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
-        old=functions(original(name).decode('utf-8'));new=functions((ROOT/name).read_text(encoding='utf-8'))
+        from speaking_s3_test_support import before_s3
+        old=functions(original(name).decode('utf-8'));new=functions(before_s3(name,(ROOT/name).read_bytes()).decode('utf-8'))
         for function in old:
             if function!='transcribe_audio':self.assertEqual(old[function],new[function],function)
         name='frontend/src/pages/student/Exercise.tsx';old=original(name).decode('utf-8').replace('\r\n','\n');new=(ROOT/name).read_text(encoding='utf-8')

@@ -137,6 +137,7 @@ class RichReviewRouteTests(unittest.TestCase):
     def setUp(self):
         from test_phase16f2_review import RouteTests
         self.fixture=RouteTests();self.fixture.setUp();self.client=self.fixture.client
+        self.addCleanup(self.fixture.doCleanups)
     def tearDown(self):self.fixture.tearDown()
     def test_completed_owner_receives_whitelisted_selected_why(self):
         from unittest.mock import patch
@@ -168,6 +169,7 @@ class RichGenerationRouteTests(unittest.TestCase):
     def setUp(self):
         from test_critical_reliability import GenerationRouteTests
         self.fixture=GenerationRouteTests();self.fixture.setUp();self.client=self.fixture.client
+        self.addCleanup(self.fixture.doCleanups)
     def tearDown(self):self.fixture.tearDown()
     def test_generation_keeps_metadata_server_side_in_atomic_rpc_only(self):
         response=self.client.post('/api/ai/exercise',json=self.fixture.body)

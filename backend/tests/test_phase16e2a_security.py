@@ -66,6 +66,10 @@ class PrivateGenerationTests(unittest.TestCase):
                     locator = f'https://fixture.invalid/storage/v1/object/public/materials/{path}' if legacy else path
                     exercise = ExerciseData(question='Question', instruction='Instruction', options=['A','B','C','D'] if skill in ('reading','listening') else None, correct_index=1 if skill in ('reading','listening') else None, passage='Passage' if skill=='reading' else None, script='Script' if skill=='listening' else None, questions=[ExerciseQuestion(f'Question {i}', ['A','B','C','D'], 1, 'detail', 'standard', {}) for i in range(5)] if skill in ('reading','listening') else [])
                     if skill == 'listening': exercise.script = SOURCE
+                    if skill == 'speaking':
+                        from app.services.speaking_source import prepare
+                        exercise.speaking_provenance=prepare({'question':exercise.question,'instruction':exercise.instruction,
+                            'source_quote':'Private fixture','expected_response_context':'Fixture content.'},'Private fixture','B1')
                     if skill == 'reading':
                         from generation_test_support import attach_review
                         attach_review(exercise)

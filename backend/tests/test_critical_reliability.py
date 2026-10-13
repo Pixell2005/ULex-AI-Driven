@@ -65,7 +65,7 @@ class CompletionTests(unittest.TestCase):
             # Productive prompt read is separate from session read.
             self.read.side_effect=lambda *a,**k: {'question_text':'Describe the garden'} if a and a[0]=='exercise_questions' else dict(self.row)
             self.write.side_effect=self.commit;self.write.reset_mock()
-            with patch('app.routes.evaluate.evaluate_'+skill,new_callable=AsyncMock,return_value=EvaluationResult(0,'Saved',[],[],{},None)) as ai:
+            with patch('app.routes.evaluate.evaluate_'+skill,new_callable=AsyncMock,return_value=EvaluationResult(0,'Saved',[],[],{},None)) as ai, patch('app.routes.evaluate.load_speaking_source',return_value=None):
                 first=self.post(answer='  My garden is green.  ');self.assertEqual(first.status_code,200,first.text)
                 self.assertEqual(self.post(answer='My garden is green.').json(),first.json())
                 self.assertEqual(self.post(answer='Different submitted text').status_code,409)
@@ -86,17 +86,18 @@ class GenerationTests(unittest.TestCase):
         if skill == 'listening':
             from generation_test_support import listening_transport
             create = listening_transport(create)
-        with patch('app.services.openai_service._get_client',return_value=NS(chat=NS(completions=NS(create=create)))):
+        with patch('app.services.openai_service._get_client',return_value=NS(chat=NS(completions=NS(create=create)))),patch('app.services.speaking_generation.verify',new_callable=AsyncMock,return_value=True):
             result=asyncio.run(generate_exercise(source,level,skill,recent or [],[]))
         return result,create
     def test_four_skills_heavy_history_old_reproducer_now_returns_valid(self):
         for skill in ('reading','listening','writing','speaking'):
             candidate=output(skill) if skill in ('reading','listening') else {'instruction':'Respond','question':'Explain the visit to the garden','source_quote':SOURCE}
+            if skill=='speaking':candidate['expected_response_context']='A visit to the garden and its details.'
             texts=[q['question'] for q in candidate['questions']] if 'questions' in candidate else [candidate['question']]
             for practices in (0,5,20,50):
                 result,call=self.run_generation([candidate]*3,skill,(texts*practices)[:40])
                 self.assertEqual(len(result.questions),5 if skill in ('reading','listening') else 0)
-                self.assertEqual(call.await_count,(2 if skill in ('reading','listening') else 1) if not practices else 3)
+                self.assertEqual(call.await_count,(2 if skill in ('reading','listening') else 1) if not practices else (2 if skill=='speaking' else 3))
     def test_partial_valid_pool_retained_and_only_missing_type_topped_up(self):
         partial=output();partial['questions'][4]['correct_index']=9
         topup=output();topup['questions']=[{**topup['questions'][4],'question_index':0}]

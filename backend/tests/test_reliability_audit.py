@@ -47,7 +47,7 @@ class GenerationAudit(unittest.TestCase):
         if skill == 'listening':
             from generation_test_support import listening_transport
             create = listening_transport(create)
-        with patch('app.services.openai_service._get_client', return_value=fake_client(create)):
+        with patch('app.services.openai_service._get_client', return_value=fake_client(create)),patch('app.services.speaking_generation.verify',new_callable=AsyncMock,return_value=True):
             try:
                 result = asyncio.run(generate_exercise(source, 'B1', skill, recent, [60]))
                 return result, None, create.await_count
@@ -57,6 +57,7 @@ class GenerationAudit(unittest.TestCase):
     def test_accumulated_history_all_four_skills(self):
         for skill in ('reading', 'listening', 'writing', 'speaking'):
             candidate = output(skill) if skill in ('reading', 'listening') else {'instruction': 'Respond to the task.', 'question': 'Describe why Maya enjoys a visit to the garden.', 'source_quote': SOURCE}
+            if skill=='speaking':candidate['expected_response_context']='Maya visits the garden and enjoys its quiet mornings.'
             texts = [q['question'] for q in candidate['questions']] if 'questions' in candidate else [candidate['question']]
             for practices in (0, 1, 5, 10, 20, 50):
                 recent = (texts * practices)[:40]
@@ -65,7 +66,7 @@ class GenerationAudit(unittest.TestCase):
                     self.assertIsNotNone(result); self.assertEqual(calls, 2 if skill in ('reading','listening') else 1)
                     observe(f'history/{skill}/{practices}', 'PASS', {'prior_practices': practices, 'history_questions': len(recent), 'calls': calls})
                 else:
-                    self.assertIsNotNone(result); self.assertIsNone(error); self.assertEqual(calls, 3)
+                    self.assertIsNotNone(result); self.assertIsNone(error); self.assertEqual(calls, 2 if skill=='speaking' else 3)
                     observe(f'history/{skill}/{practices}', 'PASS', {'prior_practices': practices, 'history_questions': len(recent), 'calls': calls, 'fallback': 'finite-source reuse'}, severity='P1')
 
     def test_malformed_candidates_bounded_retry_and_valid_recovery(self):
@@ -211,16 +212,17 @@ class RouteAudit(unittest.TestCase):
     def test_exact_history_is_http_422_in_all_skills(self):
         for skill in ('reading', 'listening', 'writing', 'speaking'):
             candidate = output(skill) if skill in ('reading', 'listening') else {'instruction': 'Respond to the task.', 'question': 'Describe why Maya enjoys a visit to the garden.', 'source_quote': SOURCE}
+            if skill=='speaking':candidate['expected_response_context']='Maya visits the garden and enjoys its quiet mornings.'
             recent = [q['question'] for q in candidate['questions']] if 'questions' in candidate else [candidate['question']]
             create = AsyncMock(return_value=completion(candidate))
             create=semantic_transport(create)
             if skill == 'listening':
                 from generation_test_support import listening_transport
                 create = listening_transport(create)
-            with patch('app.routes.ai.require_material_access'), patch('app.routes.ai.supabase_get_one', side_effect=[{'id': MATERIAL, 'file_url': 'private.pdf'}, {**ACTIVE, 'cefr_level': 'B1'}]), patch('app.routes.ai.load_recent_passages',return_value=[]),patch('app.services.reading_variety._snapshots',new_callable=OrderedDict),patch('app.routes.ai.load_recent_context', return_value=(recent, [60])), patch('app.routes.ai.extract_from_private_storage', return_value=NS(text=SOURCE)), patch('app.services.openai_service._get_client', return_value=fake_client(create)), patch('app.services.supabase_service.supabase_insert') as insert:
+            with patch('app.routes.ai.require_material_access'), patch('app.routes.ai.supabase_get_one', side_effect=[{'id': MATERIAL, 'file_url': 'private.pdf'}, {**ACTIVE, 'cefr_level': 'B1'}]), patch('app.routes.ai.load_recent_passages',return_value=[]),patch('app.services.reading_variety._snapshots',new_callable=OrderedDict),patch('app.routes.ai.load_recent_context', return_value=(recent, [60])), patch('app.routes.ai.extract_from_private_storage', return_value=NS(text=SOURCE)), patch('app.services.openai_service._get_client', return_value=fake_client(create)), patch('app.services.supabase_service.supabase_insert') as insert,patch('app.services.speaking_generation.verify',new_callable=AsyncMock,return_value=True):
                 response = self.client.post('/api/ai/exercise', json={'action_id': SESSION, 'material_id': MATERIAL, 'level': 'B1', 'skill': skill})
-            self.assertEqual(response.status_code, 200); self.assertEqual(create.await_count, 3); insert.assert_not_called()
-            observe('route/history_fallback/' + skill, 'PASS', {'http': 200, 'calls': 3, 'persistence': 'RPC'})
+            self.assertEqual(response.status_code, 200); self.assertEqual(create.await_count, 2 if skill=='speaking' else 3); insert.assert_not_called()
+            observe('route/history_fallback/' + skill, 'PASS', {'http': 200, 'generation_calls': create.await_count, 'persistence': 'RPC'})
 
     def setUp(self):
         app.dependency_overrides[get_current_user] = lambda: IDENTITY

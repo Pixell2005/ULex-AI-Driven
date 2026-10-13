@@ -23,6 +23,7 @@ class AuthorityTests(unittest.TestCase):
         self.client = TestClient(app)
         self.addCleanup(app.dependency_overrides.clear); self.addCleanup(self.client.close)
         self.stack = ExitStack(); self.addCleanup(self.stack.close)
+        self.stack.enter_context(patch('app.routes.evaluate.load_speaking_source',return_value=None))
         self.profile = dict(ACTIVE)
         self.stack.enter_context(patch('app.core.authorization.supabase_get_one', side_effect=lambda *a, **k: self.profile))
         self.row = {'id': SESSION, 'student_id': USER, 'skill': 'speaking', 'score': None,
@@ -227,7 +228,7 @@ class QualityTests(unittest.IsolatedAsyncioTestCase):
         data['score_breakdown']=dict(zip(CRITERIA,scores))
         for row in data['criteria_reviews']: row['score']=data['score_breakdown'][row['criterion']]
         create=AsyncMock(return_value=NS(choices=[NS(message=NS(content=json.dumps(data)))]))
-        with patch('app.services.openai_service._get_client',return_value=NS(chat=NS(completions=NS(create=create)))):
+        with patch('app.services.openai_service._get_client',return_value=NS(chat=NS(completions=NS(create=create)))), patch('app.services.speaking_feedback.verify',new_callable=AsyncMock,return_value=True):
             result=await (evaluate_speaking if speaking_mode else evaluate_writing)('Prompt',ANSWER,'B1')
         return result,create
 
@@ -257,7 +258,7 @@ class QualityTests(unittest.IsolatedAsyncioTestCase):
     async def test_acoustic_feedback_repaired_with_only_one_retry(self):
         bad=feedback(); bad['feedback']='You sound confident.'
         create=AsyncMock(side_effect=[NS(choices=[NS(message=NS(content=json.dumps(data)))]) for data in [bad,feedback()]])
-        with patch('app.services.openai_service._get_client',return_value=NS(chat=NS(completions=NS(create=create)))):
+        with patch('app.services.openai_service._get_client',return_value=NS(chat=NS(completions=NS(create=create)))), patch('app.services.speaking_feedback.verify',new_callable=AsyncMock,return_value=True):
             result=await evaluate_speaking('Prompt',ANSWER,'B1')
         self.assertEqual(create.await_count,2); self.assertEqual(result.score,70)
 
@@ -271,7 +272,7 @@ class QualityTests(unittest.IsolatedAsyncioTestCase):
         create=AsyncMock(side_effect=ai)
         def read(table,*args,**kwargs): return {'question_text':'Prompt'} if table=='exercise_questions' else copy.deepcopy(row)
         def commit(**kwargs): row.update(kwargs['data']); return copy.deepcopy(row)
-        with patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),patch('app.routes.evaluate.supabase_get_one',side_effect=read),patch('app.routes.evaluate.supabase_update_one',side_effect=commit),patch('app.routes.evaluate.evaluate_speaking',create):
+        with patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),patch('app.routes.evaluate.supabase_get_one',side_effect=read),patch('app.routes.evaluate.supabase_update_one',side_effect=commit),patch('app.routes.evaluate.evaluate_speaking',create),patch('app.routes.evaluate.load_speaking_source',return_value=None):
             a,b=await asyncio.gather(*[_evaluate_session(EvaluateRequest(session_id=SESSION,transcription_receipt=RECEIPT),IDENTITY) for _ in range(2)])
         self.assertEqual(a.score,b.score); self.assertEqual(create.await_count,1)
         self.assertFalse(speaking._locks)
@@ -311,7 +312,8 @@ class PreservationTests(unittest.TestCase):
         def original(name): return subprocess.check_output(['git','cat-file','blob',baseline['head']+':'+name],cwd=root).decode('utf-8')
         name='backend/app/services/openai_service.py'
         old={n.name:ast.dump(n,include_attributes=False) for n in ast.parse(original(name)).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
-        new={n.name:ast.dump(n,include_attributes=False) for n in ast.parse((root/name).read_text(encoding='utf-8')).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
+        from speaking_s3_test_support import before_s3
+        new={n.name:ast.dump(n,include_attributes=False) for n in ast.parse(before_s3(name,(root/name).read_bytes()).decode('utf-8')).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
         for name in old:
             if name not in {'evaluate_speaking','transcribe_audio'}: self.assertEqual(old[name],new[name],name)
         from speaking_s2_test_support import before_s2

@@ -1,0 +1,111 @@
+"""Speaking-only bounded evidence snapshots in the existing private action record."""
+import json
+import re
+from app.services.supabase_service import supabase_select
+
+PREFIX = '_ulex_speaking_source_v1:'
+FIELDS = {'version','level','task','instruction','quote','context','quote_start','quote_end','expected_response_context'}
+
+
+def usable_source(text):
+    # Keep contiguous natural paragraphs; an excluded unit breaks the excerpt.
+    blocks=[]; current=[]
+    for unit in re.split(r'\n+',text[:12000]):
+        unit=unit.strip()
+        artifact=re.search(r'^(?:page\s*\d+|copyright|all rights reserved|https?://|www\.|student name|course code|learning objectives|instructions?:|exercise\s*\d|answer key|choose the|fill in|submit your|repeat after)',unit,re.I)
+        words=re.findall(r'[A-Za-z]+',unit)
+        if artifact or len(words)<5:
+            if current:blocks.append('\n'.join(current));current=[]
+        elif sum(map(len,current))+len(unit)+len(current)<=4000:
+            current.append(unit)
+        else:
+            if current:blocks.append('\n'.join(current))
+            current=[unit] if len(unit)<=4000 else []
+    if current:blocks.append('\n'.join(current))
+    candidates=[block for block in blocks if len(re.findall(r'[A-Za-z]+',block))>=12]
+    if not candidates:raise ValueError('No suitable Speaking source was found.')
+    source=max(candidates,key=len)
+    words=re.findall(r'[A-Za-z]+',source.lower())
+    if not set(words)&{'the','a','an','is','are','was','were','to','of','and','in','for','with','can','has','have'}:
+        raise ValueError('No suitable English Speaking source was found.')
+    if sum(w in {'saya','kami','mereka','adalah','untuk','dengan','tidak'} for w in words)>=3:
+        raise ValueError('No suitable English Speaking source was found.')
+    return source
+
+
+def text(value,limit):
+    if not isinstance(value,str) or not value.strip() or len(value)>limit or any(ord(c)<32 and c not in '\n\t' for c in value):
+        raise ValueError('Invalid Speaking task or evidence.')
+    return value.strip()
+
+
+def prepare(data,source,level):
+    if not isinstance(data,dict) or set(data)!={'question','instruction','source_quote','expected_response_context'}:
+        raise ValueError('Invalid Speaking task or evidence.')
+    task=text(data['question'],1000); instruction=text(data['instruction'],500)
+    quote=text(data['source_quote'],800); expected=text(data['expected_response_context'],400)
+    if source.count(quote)!=1:raise ValueError('Speaking evidence is not an exact unique source excerpt.')
+    joined=task+' '+instruction
+    if re.search(r'\b(?:pilih|jelaskan|jawablah|ceritakan|bagaimana|menurut|dengan|adalah)\b',joined,re.I):
+        raise ValueError('Speaking task must be English.')
+    if re.search(r'\b(?:multiple choice|true or false|fill.in.the.blank|one.word|repeat (?:this|the|exact)|choose (?:a|the) (?:correct|option|answer))\b|_{3,}',joined,re.I):
+        raise ValueError('Speaking task must require a productive response.')
+    if re.match(r'^(?:is|are|do|does|did|can|will|would|has|have)\b',task,re.I) and not re.search(r'\b(?:explain|describe|reason|why|example|discuss)\b',joined,re.I):
+        raise ValueError('Speaking task cannot be yes/no only.')
+    start=source.index(quote);end=start+len(quote)
+    left=max(0,start-350);right=min(len(source),end+350)
+    # Surrounding context is exact, bounded and may have clipped edges; the
+    # verifier must reject tasks needing facts beyond it.
+    return {'version':1,'level':level,'task':task,'instruction':instruction,'quote':quote,
+        'context':source[left:right],'quote_start':start-left,'quote_end':end-left,
+        'expected_response_context':expected}
+
+
+def validate(value,task,level):
+    if not isinstance(value,dict) or set(value)!=FIELDS or type(value['version']) is not int or value['version']!=1 or value['level']!=level or value['task']!=task:
+        raise ValueError('Saved Speaking evidence is unavailable.')
+    for key,limit in [('task',1000),('instruction',500),('quote',800),('context',1600),('expected_response_context',400)]:text(value[key],limit)
+    a,b=value['quote_start'],value['quote_end']
+    if type(a) is not int or type(b) is not int or not 0<=a<b<=len(value['context']) or value['context'][a:b]!=value['quote']:
+        raise ValueError('Saved Speaking evidence is unavailable.')
+    return value
+
+
+def encode(value):
+    validate(value,value['task'],value['level'])
+    result=PREFIX+json.dumps(value,ensure_ascii=False,separators=(',',':'))
+    if len(result)>6500:raise ValueError('Saved Speaking evidence is unavailable.')
+    return result
+
+
+def decode(instruction,task,level):
+    if not isinstance(instruction,str) or not instruction.startswith(PREFIX):return None
+    if len(instruction)>6500:raise ValueError('Saved Speaking evidence is unavailable.')
+    def pairs(items):
+        result={}
+        for key,value in items:
+            if key in result:raise ValueError('Saved Speaking evidence is unavailable.')
+            result[key]=value
+        return result
+    try:return validate(json.loads(instruction[len(PREFIX):],object_pairs_hook=pairs),task,level)
+    except (ValueError,TypeError,KeyError):raise ValueError('Saved Speaking evidence is unavailable.') from None
+
+
+def public_response(response):
+    if response.get('skill')!='speaking':return response
+    evidence=decode(response.get('instruction'),response.get('question'),response.get('level'))
+    return {**response,'instruction':evidence['instruction']} if evidence else response
+
+
+def load(session,task,level):
+    rows=supabase_select('practice_generation_actions',{'session_id':f"eq.{session['id']}",
+        'owner_id':f"eq.{session['student_id']}",'skill':'eq.speaking',
+        'select':'owner_id,session_id,skill,cefr_level,safe_response','limit':'2'})
+    if not rows:return None  # Legacy sessions: no source-factual claim authority.
+    if len(rows)!=1:raise ValueError('Saved Speaking evidence is unavailable.')
+    row=rows[0];response=row.get('safe_response')
+    if (str(row.get('owner_id'))!=str(session['student_id']) or str(row.get('session_id'))!=str(session['id'])
+        or row.get('skill')!='speaking' or row.get('cefr_level')!=level or not isinstance(response,dict)
+        or response.get('skill')!='speaking' or response.get('session_id')!=str(session['id']) or response.get('question')!=task or response.get('level')!=level):
+        raise ValueError('Saved Speaking evidence is unavailable.')
+    return decode(response.get('instruction'),task,level)

@@ -104,7 +104,7 @@ def objective_review(rows: list[dict], selections: dict, skill: str) -> dict | N
             'transcript': (rows[0].get('reading_passage') or None) if skill == 'listening' else None}
 
 
-def parse_corrective_feedback(data: dict, answer: str, speaking: bool) -> dict:
+def parse_corrective_feedback(data: dict, answer: str, speaking: bool, *, semantic_speaking=False) -> dict:
     """Fail closed on malformed scores, invented quotes and audio assessment."""
     def score(value):
         if type(value) is not int or not 0 <= value <= 100:
@@ -149,11 +149,11 @@ def parse_corrective_feedback(data: dict, answer: str, speaking: bool) -> dict:
             raise ValueError('A correction must be grounded in the submitted answer.')
         if not row['issue'] and (row['correction'] or row['improved_example']):
             raise ValueError('Do not invent corrections for a criterion without an issue.')
-        if row['issue']:
+        if row['issue'] and not (speaking and semantic_speaking):
             related_correction(fragment, row['correction'], row['improved_example'], row['explanation'])
         cleaned.append(row)
     improved = text(data.get('improved_version'), nullable=True)
-    if improved:
+    if improved and not (speaking and semantic_speaking):
         from app.services.grounding import terms
         if terms(improved) != terms(answer):
             raise ValueError('Improved version changes intended content')

@@ -311,6 +311,9 @@ async def generate_exercise(material_text: str, level: str, skill: str,
                             action_id: str | None = None, material_id: str | None = None,
                             reading_selection: ReadingPassage | None = None) -> ExerciseData:
     """Validate grounded five-question sets/tasks; at most three model calls."""
+    if skill == 'speaking':
+        from app.services.speaking_generation import generate
+        return await generate(material_text,level,recent_questions or [],recent_scores or [])
     # These three attempts are the full generation call budget.
     diagnostics.stage('PROVIDER_SETUP')
     reading_selection = reading_selection if skill == 'reading' else None
@@ -545,8 +548,9 @@ async def evaluate_writing(question: str, student_answer: str, level: str) -> Ev
     return await _evaluate_productive(question, student_answer, level, False)
 
 
-async def evaluate_speaking(question: str, transcript: str, level: str) -> EvaluationResult:
-    result = await _evaluate_productive(question, transcript, level, True)
+async def evaluate_speaking(question: str, transcript: str, level: str, source: dict | None = None) -> EvaluationResult:
+    from app.services.speaking_feedback import evaluate
+    result = await evaluate(question, transcript, level, source)
     # Equal-weight criteria, integer half-up rounding. Writing evaluator unchanged.
     result.score = (sum(result.score_breakdown.values()) + 2) // 4
     return result

@@ -22,6 +22,7 @@ from app.routes.admin import require_admin
 from app.core.auth import get_current_user, AuthenticatedUser
 from app.core.authorization import require_material_access
 from app.services.generation_persistence import generation_rpc
+from app.services.speaking_source import encode as encode_speaking_source, public_response
 from app.services.reading_variety import select_for_action, load_recent_passages
 
 router = APIRouter(prefix="/api/ai", tags=["AI"])
@@ -180,7 +181,7 @@ async def generate_exercise_endpoint(
         existing = generation_rpc('recover_generated_practice', context)
         if existing is not None:
             diagnostics.note(durable_action_found=True)
-            return ExerciseResponse(**existing)
+            return ExerciseResponse(**public_response(existing))
         diagnostics.stage('HISTORY_LOAD')
         recent_questions, recent_scores = load_recent_context(_user.user_id, body.material_id, body.skill)
         diagnostics.note(history_questions=len(recent_questions), history_scores=len(recent_scores))
@@ -259,12 +260,13 @@ async def generate_exercise_endpoint(
     try:
         diagnostics.stage('PERSISTENCE')
         diagnostics.note(persistence_reached=True)
-        saved = generation_rpc('persist_generated_practice', {**context, 'p_instruction': exercise.instruction,
+        instruction = encode_speaking_source(exercise.speaking_provenance) if body.skill == 'speaking' else exercise.instruction
+        saved = generation_rpc('persist_generated_practice', {**context, 'p_instruction': instruction,
             'p_questions': questions, 'p_passage': exercise.passage if body.skill == 'reading' else exercise.script})
         if saved is None:
             raise RuntimeError('Unconfirmed practice')
         diagnostics.note(persistence_succeeded=True)
-        return ExerciseResponse(**saved)
+        return ExerciseResponse(**public_response(saved))
     except (ValueError, RuntimeError):
         # An ambiguous acknowledgement can be recovered with this action ID.
         # Never fall back to separate REST inserts or create an orphan.

@@ -25,9 +25,13 @@ def original(name):
     return raw
 
 def before_s2(name,data):
+    from speaking_s3_test_support import before_s3
+    data=before_s3(name,data)
     return original(name) if name in S2_FILES else data
 
 def without_s2_stt(node):
+    from speaking_s3_test_support import function_before_s3
+    node=function_before_s3(node)
     if node.name!='transcribe_audio':return node
     expected=ast.parse('''async def transcribe_audio(audio_bytes: bytes, filename: str, content_type: str) -> str:
     """Speaking completed-file wrapper; model/language/media policy lives together."""

@@ -38,7 +38,7 @@ class DesignTests(unittest.TestCase):
         if skill=='listening':
             from generation_test_support import listening_transport
             client.chat.completions.create = listening_transport(client.chat.completions.create)
-        with patch('app.services.openai_service._get_client',return_value=client):
+        with patch('app.services.openai_service._get_client',return_value=client),patch('app.services.speaking_generation.verify',new_callable=AsyncMock,return_value=True):
             result=asyncio.run(generate_exercise(SOURCE,level,skill,recent,scores))
         return result,client.chat.completions.create
     def test_five_questions_validated_for_both_skills(self):
@@ -92,6 +92,7 @@ class DesignTests(unittest.TestCase):
     def test_productive_prompts_varied_with_bounded_retries(self):
         for skill in ['writing','speaking']:
             old={'instruction':'Respond.','question':'Describe your visit to the garden.','source_quote':'Maya visits a garden on Monday.'}
+            if skill=='speaking':old['expected_response_context']='A visit to the garden.'
             new={**old,'question':'Explain how rain can help a garden.'}
             result,calls=self.generate([old,new],[old['question']],skill)
             self.assertEqual(calls.await_count,2);self.assertEqual(result.question,new['question']);self.assertFalse(result.questions)
