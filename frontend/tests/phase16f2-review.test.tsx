@@ -62,11 +62,11 @@ it("unfinished PracticeDetail does not request review or reveal stale transcript
   expect(host.textContent).not.toContain("Show Transcript"); expect(host.textContent).not.toContain(objective.transcript);
 });
 it.each(["writing", "speaking"])("%s criterion correction explains exact words and clearly labels AI example", async skill => {
-  fixture.review.mockResolvedValue({ session_id: "owned", skill, score: 70, review: productive });
+  fixture.review.mockResolvedValue({ session_id: "owned", skill, score: skill === "speaking" ? 78 : 70, review: productive });
   await mount(<Result />, "/test?session=owned");
   expect(host.querySelectorAll("details")).toHaveLength(4); expect(host.textContent).toContain("Your words: “I go campus.”");
   expect(host.textContent).toContain("Correction: I go to campus."); expect(host.textContent).toContain("Use go to + place.");
-  expect(host.textContent).toContain("Improved version — AI learning example");
+  expect(host.textContent).toContain(skill === "speaking" ? "Improved Example" : "Improved version — AI learning example");
   expect(host.textContent).not.toMatch(/pronunciation|accent|intonation|speech rate|audio quality/i);
   expect(host.textContent).toContain("Handled well:");
 });

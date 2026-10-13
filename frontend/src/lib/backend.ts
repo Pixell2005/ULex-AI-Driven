@@ -8,6 +8,7 @@
 
 import { UserSafeError, safeError } from "./errors";
 import { validReview } from "./review";
+import { speakingSavedData } from "./speaking-review";
 import { supabase } from "./supabase";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL as string;
@@ -174,6 +175,7 @@ export interface EvaluateResponse {
   improvements: string[] | null;
   score_breakdown: Record<string, number> | null;
   review?: LearningReview | null;
+  speaking_context?: import("./speaking-review").SpeakingReviewContext | null;
 }
 
 export interface LearningReview {
@@ -200,7 +202,8 @@ export interface LearningReview {
 
 export async function getPracticeReview(sessionId: string): Promise<EvaluateResponse> {
   const res = await authenticatedFetch(`/api/ai/review/${encodeURIComponent(sessionId)}`);
-  return evaluationResponse(res);
+  const data = await evaluationResponse(res);
+  return data.skill === "speaking" ? speakingSavedData(data) : data;
 }
 
 export type AccountRole = "student" | "teacher";

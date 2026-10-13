@@ -4,6 +4,7 @@ import ResultExperience from "../../components/ResultExperience";
 import { useApp } from "../../context/AppContext";
 import { useNavigate, useLocation } from "react-router";
 import { AlertCircle } from "lucide-react";
+import { UserSafeError } from "../../lib/errors";
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -23,7 +24,7 @@ export default function Result() {
       getPracticeReview(sessionId).then(data => {
         if (active && data.session_id === sessionId) setVerified({ userId, sessionId, data });
       })
-        .catch(() => { if (active) setReviewError("Saved review could not be loaded. Open this session from History to retry."); })
+        .catch(error => { if (active) setReviewError(error instanceof UserSafeError && error.status === 409 ? "This practice has not been completed. Open it from History or start another practice." : error instanceof UserSafeError && error.code === "ACCESS_DENIED" ? "You do not have permission to view this saved result." : error instanceof UserSafeError && error.code === "NOT_FOUND" ? "Practice session not found." : "Saved review could not be loaded. Open this session from History to retry."); })
         .finally(() => { if (active) setLoadingReview(false); });
     }
     return () => { active = false; };

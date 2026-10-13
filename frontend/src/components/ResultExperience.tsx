@@ -3,9 +3,11 @@ import { resultExperience, performance } from "../lib/resultExperience";
 import LearningReview from "./LearningReview";
 import { ArrowRight, CheckCircle2, BookOpen } from "lucide-react";
 import "./result-experience.css";
+import SpeakingSavedResult from "./SpeakingSavedResult";
 
 // Presentation only: data must come from the owning Student's completed review.
 export default function ResultExperience({ data, onNavigate }: { data: EvaluateResponse; onNavigate: (path: string) => void }) {
+  if (data.skill === "speaking") return <SpeakingSavedResult data={data} onNavigate={onNavigate} />;
   const model = resultExperience(data);
   const label = data.skill.charAt(0).toUpperCase() + data.skill.slice(1);
   const criteria = model.review?.criteria_reviews;

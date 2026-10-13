@@ -14,7 +14,10 @@ def original(name):
     for candidate in [raw,lf,lf.replace(b'\n',b'\r\n'),lf.rstrip(b'\r\n')+b'\r\n']:
         if hashlib.sha256(candidate).hexdigest().upper()==digest:return candidate
     raise AssertionError('Checkpoint mismatch: '+name)
-def before_s3(name,data):return original(name) if name in FILES else data
+def before_s3(name,data):
+    from speaking_s4_test_support import before_s4
+    data=before_s4(name,data)
+    return original(name) if name in FILES else data
 def function_before_s3(node):
     if node.name not in {'generate_exercise','evaluate_speaking'}:return node
     return next(n for n in ast.parse(original('backend/app/services/openai_service.py').decode()).body if isinstance(n,ast.AsyncFunctionDef) and n.name==node.name)

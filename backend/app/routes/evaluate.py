@@ -330,7 +330,7 @@ async def get_session_review(session_id: str, user: AuthenticatedUser = Depends(
         raise HTTPException(403, 'Detailed review is available to the Student owner only.')
     try:
         row = supabase_get_one('practice_sessions', {'id': session_id},
-            'id,student_id,skill,score,feedback,strengths,improvements,score_breakdown,answers')
+            'id,student_id,skill,score,feedback,strengths,improvements,score_breakdown,answers,writing_text,cefr_level_at_session,material_id,created_at,duration_seconds')
         if not row:
             raise HTTPException(404, 'Practice session not found.')
         if str(row.get('student_id')) != user.user_id:
@@ -347,6 +347,10 @@ async def get_session_review(session_id: str, user: AuthenticatedUser = Depends(
             review = stored_review(review)
         result = {k: row.get(k) for k in ('skill', 'score', 'feedback', 'strengths', 'improvements', 'score_breakdown')}
         result['feedback'] = row.get('feedback') or ''  # Historical NULL feedback keeps its score.
+        if row['skill'] == 'speaking':
+            from app.services.speaking_saved_review import context, public_review
+            result['speaking_context'] = context(row,read=supabase_get_one)
+            review = public_review(review)
         return result | {'success': True, 'session_id': session_id, 'review': review}
     except (RuntimeError, ValueError):
         raise HTTPException(502, 'Could not load completed review.')

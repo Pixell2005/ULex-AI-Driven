@@ -314,7 +314,8 @@ class PreservationTests(unittest.TestCase):
         allowed={'backend/app/routes/ai.py','backend/app/routes/evaluate.py','backend/app/services/openai_service.py','backend/app/services/learning_review.py'}
         for name,digest in baseline['files'].items():
             normalized=name.replace('\\','/')
-            if normalized not in allowed and '__pycache__' not in normalized:self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest().upper(),digest,name)
+            from speaking_s4_test_support import before_s4
+            if normalized not in allowed and '__pycache__' not in normalized:self.assertEqual(hashlib.sha256(before_s4(normalized,(root/name).read_bytes())).hexdigest().upper(),digest,name)
     def test_shared_functions_only_speaking_dispatch_changed(self):
         from speaking_s3_test_support import original
         root=Path(__file__).resolve().parents[2]
@@ -350,7 +351,8 @@ class PreservationTests(unittest.TestCase):
                 ('if improved and not (speaking and semantic_speaking):','if improved:')],
         }
         for name,edits in transforms.items():
-            raw=(root/name).read_text(encoding='utf-8')
+            from speaking_s4_test_support import before_s4
+            raw=before_s4(name,(root/name).read_bytes()).decode('utf-8').replace('\r\n','\n')
             for before,after in edits:
                 self.assertIn(before,raw);raw=raw.replace(before,after)
             self.assertEqual(ast.dump(ast.parse(raw),include_attributes=False),ast.dump(ast.parse(original(name).decode('utf-8')),include_attributes=False),name)

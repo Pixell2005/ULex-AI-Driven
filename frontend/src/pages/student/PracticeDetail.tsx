@@ -1,4 +1,6 @@
-import { getPracticeReview, type LearningReview as Review } from "../../lib/backend";
+import { getPracticeReview, type LearningReview as Review, type EvaluateResponse } from "../../lib/backend";
+import SpeakingSavedResult from "../../components/SpeakingSavedResult";
+import { UserSafeError } from "../../lib/errors";
 import LearningReview from "../../components/LearningReview";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -71,6 +73,9 @@ export default function PracticeDetail() {
   const [error, setError] = useState("");
   const [review, setReview] = useState<Review | null>(null);
   const [reviewError, setReviewError] = useState("");
+  const [speakingResult, setSpeakingResult] = useState<EvaluateResponse | null>(null);
+  const [loadedFor, setLoadedFor] = useState("");
+  const identity = `${user?.id ?? ""}:${id ?? ""}`;
 
   useEffect(() => {
     if (!user?.id || !id) return;
@@ -79,6 +84,7 @@ export default function PracticeDetail() {
     async function load() {
       setLoading(true);
       setError("");
+      setSession(null); setMaterialTitle(null); setSpeakingResult(null); setLoadedFor(identity);
       setReview(null); setReviewError("");
 
       // Fetch the practice session. RLS enforces ownership.
@@ -91,6 +97,7 @@ export default function PracticeDetail() {
         .eq("student_id", user!.id)
         .maybeSingle();
 
+      if (!active) return;
       if (fetchErr) {
         console.error("ULex PracticeDetail: request event");
         setError("Could not load practice session.");
@@ -104,13 +111,25 @@ export default function PracticeDetail() {
         return;
       }
 
+      if (data.skill === "speaking" && data.score !== null && (!Number.isInteger(data.score) || data.score < 0 || data.score > 100)) {
+        setError("Saved score could not be confirmed. Please reload this practice.");
+        setLoading(false);
+        return;
+      }
+
       if (!active) return;
       setSession(data as SessionRow);
       if (data.score != null) {
         try {
           const result = await getPracticeReview(id!);
-          if (active) setReview(result.review ?? null);
-        } catch {
+          if (active && result.session_id === id) {
+            setReview(result.review ?? null);
+            if (data.skill === "speaking" && result.skill === "speaking") setSpeakingResult(result);
+          }
+        } catch (error) {
+          if (active && data.skill === "speaking" && error instanceof UserSafeError && (error.code === "ACCESS_DENIED" || [401,403,404,409].includes(error.status ?? 0))) {
+            setError(error.status === 409 ? "This practice has not been completed." : error.status === 404 ? "Practice session not found." : "You do not have permission to view this saved result.");
+          }
           if (active) setReviewError("Detailed review could not be loaded. Your saved score and feedback are shown below.");
         }
       }
@@ -122,19 +141,19 @@ export default function PracticeDetail() {
           .select("title")
           .eq("id", data.material_id)
           .maybeSingle();
-        if (mat) setMaterialTitle(mat.title);
+        if (active && mat) setMaterialTitle(mat.title);
       }
 
-      setLoading(false);
+      if (active) setLoading(false);
     }
 
-    load();
+    load().catch(() => { if (active) { setError("Could not load practice session."); setLoading(false); } });
     return () => { active = false; };
   }, [user?.id, id]);
 
   // ── Render: loading / error ─────────────────────────────────────────────────
 
-  if (loading) {
+  if (loading || loadedFor !== identity) {
     return (
       <div className="p-6 lg:p-8 max-w-2xl mx-auto">
         <div className="flex flex-col items-center gap-3 py-16">
@@ -173,6 +192,15 @@ export default function PracticeDetail() {
   }
 
   // ── Render: session detail ──────────────────────────────────────────────────
+
+  if (session.skill === "speaking" && session.score != null) {
+    const basic: EvaluateResponse = {success:true, session_id:session.id, skill:"speaking", score:session.score,
+      feedback:session.feedback ?? "", strengths:session.strengths, improvements:session.improvements,
+      score_breakdown:session.score_breakdown, review:null,
+      speaking_context:{version:1,prompt:null,transcript:null,transcript_origin:"unavailable",
+        level:session.cefr_level_at_session,material_title:materialTitle,created_at:session.created_at,practice_seconds:session.duration_seconds}};
+    return <SpeakingSavedResult key={id} data={speakingResult ?? basic} notice={reviewError} onNavigate={navigate} />;
+  }
 
   const skillLabel = capitalize(session.skill);
   const completed = session.score != null;
@@ -221,7 +249,7 @@ export default function PracticeDetail() {
             <p className="font-700 text-gray-900 text-sm">
               {fmtDuration(session.duration_seconds)}
             </p>
-            <p className="text-xs text-gray-400">Duration</p>
+            <p className="text-xs text-gray-400">{session.skill === "speaking" ? "Practice Time" : "Duration"}</p>
           </div>
           <div className="bg-gray-50 rounded-xl p-3 text-center">
             <div
