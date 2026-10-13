@@ -34,7 +34,7 @@ def state(row):
     text = row.get('writing_text')
     if item is None: return None
     try:
-        valid = (isinstance(item, dict) and item.get('provider') == 'whisper-1'
+        valid = (isinstance(item, dict) and item.get('provider') in {'whisper-1','gpt-transcribe'}
                  and type(item.get('version')) is int and 1 <= item['version'] <= 1000
                  and isinstance(text, str) and bool(text.strip()) and len(text) <= 10000
                  and item.get('text_sha256') == digest(text)

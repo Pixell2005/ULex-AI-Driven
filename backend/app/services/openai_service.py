@@ -554,96 +554,15 @@ async def evaluate_speaking(question: str, transcript: str, level: str) -> Evalu
 
 # ── Speech-to-text transcription ──────────────────────────────────────────────
 
-# Maximum audio upload size accepted (25 MB — Whisper's own hard limit).
-WHISPER_MAX_BYTES = 25 * 1024 * 1024  # 25 MB
-
-# MIME types that Whisper accepts.  We validate against this set so the
-# backend returns a clean 400 instead of a confusing OpenAI error.
-WHISPER_SUPPORTED_TYPES: frozenset[str] = frozenset({
-    "audio/flac",
-    "audio/m4a",
-    "audio/mp3",
-    "audio/mp4",
-    "audio/mpeg",
-    "audio/mpga",
-    "audio/ogg",
-    "audio/opus",
-    "audio/wav",
-    "audio/webm",
-    "video/mp4",   # some browsers send this for recorded webm/mp4 blobs
-    "video/webm",
-})
+# Compatibility names reference the single Speaking media policy.
+from app.services.speaking_media import MAX_BYTES as WHISPER_MAX_BYTES, FORMATS as _SPEAKING_FORMATS
+WHISPER_SUPPORTED_TYPES: frozenset[str] = frozenset(_SPEAKING_FORMATS)
 
 
-async def transcribe_audio(
-    audio_bytes: bytes,
-    filename: str,
-    content_type: str,
-) -> str:
-    """
-    Transcribe an audio clip using OpenAI Whisper.
-
-    Args:
-        audio_bytes:  Raw audio bytes (already read from the upload).
-        filename:     Original filename (used to hint the file extension to Whisper).
-        content_type: MIME type reported by the client.
-
-    Returns:
-        The transcript string (may be empty if the audio contains no speech).
-
-    Raises:
-        ValueError:   Validation failure (too large, unsupported type, etc.)
-        RuntimeError: OpenAI API error (API key is never included in the message).
-    """
-    # ── Validation ──────────────────────────────────────────────────────────
-    if not audio_bytes:
-        raise ValueError("Audio file is empty.")
-
-    if len(audio_bytes) > WHISPER_MAX_BYTES:
-        raise ValueError(
-            f"Audio file is too large ({len(audio_bytes) / 1_048_576:.1f} MB). "
-            f"Maximum allowed size is {WHISPER_MAX_BYTES // 1_048_576} MB."
-        )
-
-    # Normalise type: strip encoding params (e.g. "audio/webm; codecs=opus")
-    base_type = content_type.split(";")[0].strip().lower()
-    if base_type not in WHISPER_SUPPORTED_TYPES:
-        raise ValueError(
-            f"Unsupported audio type: '{content_type}'. "
-            f"Supported: {', '.join(sorted(WHISPER_SUPPORTED_TYPES))}."
-        )
-
-    # ── Call Whisper ─────────────────────────────────────────────────────────
-    client = _get_client(max_retries=0, timeout=60.0)
-
-    # Whisper requires a file-like object with a name attribute so it can
-    # infer the codec from the extension.  We wrap bytes in a tuple that the
-    # openai SDK accepts as (filename, bytes_or_fileobj, content_type).
-    audio_file_tuple = (filename, audio_bytes, content_type)
-
-    try:
-        response = await client.audio.transcriptions.create(
-            model="whisper-1",
-            file=audio_file_tuple,   # type: ignore[arg-type]
-            response_format="text",
-        )
-    except AuthenticationError as exc:
-        _provider_failure("provider_request", exc)
-        raise RuntimeError("OpenAI authentication failed. Check your OPENAI_API_KEY.")
-    except RateLimitError as exc:
-        _provider_failure("provider_request", exc)
-        raise RuntimeError("OpenAI rate limit reached. Please try again later.")
-    except APIError as exc:
-        _provider_failure("provider_request", exc)
-        raise RuntimeError("Speech could not be transcribed right now. Please try again.")
-
-    # response_format="text" returns a plain string (not a Transcription object)
-    transcript: str = response if isinstance(response, str) else getattr(response, "text", None)
-    if not isinstance(transcript, str):
-        raise RuntimeError("Speech could not be transcribed right now. Please try again.")
-    if not transcript.strip() or transcript.strip().casefold() in {"(no speech detected)", "no speech detected"}:
-        raise ValueError("No speech was detected. Please record your answer again.")
-    return transcript.strip()
+async def transcribe_audio(audio_bytes: bytes, filename: str, content_type: str) -> str:
+    """Speaking completed-file wrapper; model/language/media policy lives together."""
+    from app.services.speaking_stt import transcribe
+    return await transcribe(audio_bytes, filename, content_type)
 
 
 # ── Text-to-Speech (TTS) ──────────────────────────────────────────────────────

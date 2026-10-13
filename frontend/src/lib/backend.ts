@@ -264,7 +264,7 @@ export async function getSpeakingTranscript(sessionId: string): Promise<Transcri
  * Throws an Error with a human-readable message on any failure.
  */
 export async function transcribeAudio(audioBlob: Blob, sessionId: string, requestId: string,
-  expectedReceipt: string | null = null, filename = "recording.webm"): Promise<TranscribeResponse> {
+  expectedReceipt: string | null = null, filename = "recording.webm", signal?: AbortSignal): Promise<TranscribeResponse> {
   const form = new FormData();
   form.append("audio", audioBlob, filename);
   form.append("session_id", sessionId);
@@ -274,6 +274,7 @@ export async function transcribeAudio(audioBlob: Blob, sessionId: string, reques
   const res = await authenticatedFetch("/api/ai/transcribe", {
     method: "POST",
     body: form,
+    signal,
     // Do NOT set Content-Type — browser sets it with the correct boundary automatically.
   });
 

@@ -13,6 +13,8 @@ def before_speaking_s1(name, data):
     all unaffected files/functions/skill blocks and tests the new authority.
     No historical semantic or functional expectation is changed here.
     """
+    from speaking_s2_test_support import before_s2
+    data=before_s2(name,data)
     if name not in S1_FILES: return data
     import hashlib, json, subprocess
     from pathlib import Path
@@ -25,6 +27,8 @@ def before_speaking_s1(name, data):
     return original
 
 def without_speaking_score(node):
+    from speaking_s2_test_support import without_s2_stt
+    node=without_s2_stt(node)
     if node.name != 'evaluate_speaking': return node
     import ast, copy
     expected=ast.parse('''async def evaluate_speaking(question: str, transcript: str, level: str) -> EvaluationResult:

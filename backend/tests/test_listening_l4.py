@@ -256,6 +256,8 @@ class PreservationTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[2]
         before=json.loads((root/'docs/listening-l4-baseline.json').read_text(encoding='utf-8-sig'))
         data=(root/'backend/app/core/config.py').read_bytes()
+        from speaking_s2_test_support import before_s2
+        data=before_s2('backend/app/core/config.py',data)
         lines=data.splitlines(keepends=True)
         # Remove the new, contiguous Listening-only configuration block.
         start=next(i for i,line in enumerate(lines) if b'# Listening-only expressive speech.' in line)

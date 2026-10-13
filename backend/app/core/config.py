@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     LISTENING_DIALOGUE_VOICES: str = "nova,onyx,alloy,echo,shimmer,fable"
     LISTENING_TTS_SPEED: float = 1.0
     LISTENING_TTS_DELIVERY_INSTRUCTIONS: str = ""
+    # Completed Speaking recordings only; independent of text generation/TTS.
+    SPEAKING_STT_MODEL: str = "gpt-transcribe"
 
 
 # Module-level singleton used by the rest of the app

@@ -4,7 +4,9 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from app.core.auth import AuthenticatedUser
 from app.core.authorization import require_active_user
-from app.services.openai_service import transcribe_audio, WHISPER_MAX_BYTES
+from app.services.openai_service import transcribe_audio
+from app.services.speaking_media import bounded_read
+from app.services.speaking_stt import model as stt_model
 from app.services.supabase_service import supabase_get_one, supabase_update_one
 from app.services import speaking_state as speaking
 
@@ -40,7 +42,7 @@ async def transcribe_audio_endpoint(
             if row.get('score') is not None:
                 raise HTTPException(409, 'Completed Speaking transcripts cannot be replaced.')
             prior = speaking.state(row)
-            body = await audio.read()
+            body = await bounded_read(audio)
             audio_hash = hashlib.sha256(body).hexdigest()
             if prior and prior['request_id'] == request_id:
                 if prior['audio_sha256'] != audio_hash:
@@ -51,7 +53,6 @@ async def transcribe_audio_endpoint(
             if prior and prior['version'] >= 1000:
                 raise HTTPException(409, 'Speaking transcript state is unavailable. Start a new practice.')
             if not audio.filename: raise HTTPException(400, 'No audio file was uploaded.')
-            if len(body) > WHISPER_MAX_BYTES: raise HTTPException(413, 'Speaking audio is too large.')
             try:
                 text = await transcribe_audio(body, audio.filename, audio.content_type or 'application/octet-stream')
             except ValueError as error: raise HTTPException(400, str(error)) from None
@@ -60,7 +61,7 @@ async def transcribe_audio_endpoint(
                     or text.strip().casefold() in {'no speech detected', '(no speech detected)'}):
                 raise HTTPException(422, 'Speaking transcript could not be validated.')
             text = text.strip()
-            item = {'receipt': str(uuid.uuid4()), 'request_id': request_id, 'provider': 'whisper-1',
+            item = {'receipt': str(uuid.uuid4()), 'request_id': request_id, 'provider': stt_model(),
                     'version': prior['version'] + 1 if prior else 1,
                     'audio_sha256': audio_hash, 'text_sha256': speaking.digest(text)}
             payload = {'writing_text': text, 'answers': {speaking.KEY: item}}

@@ -300,7 +300,8 @@ class PreservationTests(unittest.TestCase):
         before=json.loads((root/'docs/speaking-s1-baseline.json').read_text(encoding='utf-8-sig'))
         for name,digest in before['files'].items():
             if name not in S1_FILES and '/tests/' not in name:
-                self.assertEqual(hashlib.sha256((root/name).read_bytes()).hexdigest().upper(),digest,name)
+                from speaking_s2_test_support import before_s2
+                self.assertEqual(hashlib.sha256(before_s2(name,(root/name).read_bytes())).hexdigest().upper(),digest,name)
 
     def test_shared_reading_listening_writing_functions_and_ui_unchanged(self):
         import ast, subprocess
@@ -312,8 +313,9 @@ class PreservationTests(unittest.TestCase):
         old={n.name:ast.dump(n,include_attributes=False) for n in ast.parse(original(name)).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
         new={n.name:ast.dump(n,include_attributes=False) for n in ast.parse((root/name).read_text(encoding='utf-8')).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
         for name in old:
-            if name!='evaluate_speaking': self.assertEqual(old[name],new[name],name)
-        name='frontend/src/pages/student/Exercise.tsx'; old=original(name).replace('\r\n','\n'); new=(root/name).read_text(encoding='utf-8')
+            if name not in {'evaluate_speaking','transcribe_audio'}: self.assertEqual(old[name],new[name],name)
+        from speaking_s2_test_support import before_s2
+        name='frontend/src/pages/student/Exercise.tsx'; old=original(name).replace('\r\n','\n'); new=before_s2(name,(root/name).read_bytes()).decode('utf-8').replace('\r\n','\n')
         self.assertEqual(old[old.index('  // ── READING'):],new[new.index('  // ── READING'):])
         self.assertEqual(old[old.index('  // ── LISTENING'):old.index('  // ── SPEAKING')],new[new.index('  // ── LISTENING'):new.index('  // ── SPEAKING')])
         name='backend/app/routes/evaluate.py'; old=original(name); new=(root/name).read_text(encoding='utf-8')

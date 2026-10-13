@@ -169,17 +169,18 @@ class ProviderAudit(unittest.TestCase):
             observe('provider/tts/' + kind, 'FAIL' if 'AUDIT_PROVIDER_DIAGNOSTIC' in str(raised.exception) else 'PASS', 'Failure rejected; Provider diagnostics hidden by controlled media error.' if kind == '500' else 'Failure rejected.', 'EXTERNAL', 'P2' if kind == '500' else None)
 
     def test_whisper_empty_and_malformed(self):
+        from speaking_media_test_support import wav
         for name, raw in [('empty', ''), ('whitespace', '   '), ('missing_text', NS()), ('null', NS(text=None)), ('non_string_text', NS(text=42)), ('object', NS(text={}))]:
             transcription = AsyncMock(return_value=raw)
             with patch('app.services.openai_service._get_client', return_value=fake_client(transcription=transcription)):
                 with self.assertRaises((ValueError, RuntimeError)):
-                    asyncio.run(transcribe_audio(b'audio-fixture', 'fixture.webm', 'audio/webm'))
+                    asyncio.run(transcribe_audio(wav(), 'fixture.wav', 'audio/wav'))
             observe('provider/whisper/' + name, 'PASS', 'Empty/malformed transcript rejected with controlled error.')
         request = httpx.Request('POST', 'https://provider.invalid')
         for kind, error in [('timeout', APITimeoutError(request=request)), ('429', RateLimitError('synthetic', response=httpx.Response(429, request=request), body={}))]:
             transcription = AsyncMock(side_effect=error)
             with patch('app.services.openai_service._get_client', return_value=fake_client(transcription=transcription)):
-                with self.assertRaises(RuntimeError): asyncio.run(transcribe_audio(b'audio-fixture', 'fixture.webm', 'audio/webm'))
+                with self.assertRaises(RuntimeError): asyncio.run(transcribe_audio(wav(), 'fixture.wav', 'audio/wav'))
             observe('provider/whisper/' + kind, 'PASS', 'Failure rejected; one wrapper call.', 'EXTERNAL')
 
     def test_productive_bad_scores_quotes_criteria_and_audio_claims(self):

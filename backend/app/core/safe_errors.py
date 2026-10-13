@@ -6,6 +6,12 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
 ALLOWED = frozenset({
+    'Recording is empty. Please record again.',
+    'This recording format is not supported.',
+    'Recording media is invalid or incomplete. Please record again.',
+    'Recording is too short. Record at least 2 seconds.',
+    'Recording exceeds the 120-second limit.',
+    'No usable English was detected. Please record your answer in English.',
     'Invalid Speaking identifier.',
     'Speaking is available to the Student owner only.',
     'This session is not a Speaking practice.',

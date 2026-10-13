@@ -11,6 +11,7 @@ from app.core.auth import get_current_user
 from app.core.authorization import require_material_access
 from app.services.source_windows import select_source, source_windows
 from app.services.openai_service import generate_tts, transcribe_audio, evaluate_writing
+from speaking_media_test_support import wav
 from app.services.learning_review import stored_review, parse_corrective_feedback
 from app.services.exercise_design import parse_exercise
 from test_phase16f1_generation import SOURCE, output
@@ -76,9 +77,9 @@ class RemainingTests(unittest.TestCase):
     def test_valid_whisper_and_placeholder_denied(self):
         for raw, valid in [('  Actual spoken answer.  ', True), (NS(text='Actual spoken answer.'), True), ('(No speech detected)', False)]:
             with patch('app.services.openai_service._get_client', return_value=NS(audio=NS(transcriptions=NS(create=AsyncMock(return_value=raw))))):
-                if valid: self.assertEqual(asyncio.run(transcribe_audio(b'fixture', 'recording.webm', 'audio/webm')), 'Actual spoken answer.')
+                if valid: self.assertEqual(asyncio.run(transcribe_audio(wav(), 'recording.wav', 'audio/wav')), 'Actual spoken answer.')
                 else:
-                    with self.assertRaises(ValueError): asyncio.run(transcribe_audio(b'fixture', 'recording.webm', 'audio/webm'))
+                    with self.assertRaises(ValueError): asyncio.run(transcribe_audio(wav(), 'recording.wav', 'audio/wav'))
 
     def test_stored_review_shapes_preserve_aggregate(self):
         valid = parse_corrective_feedback(feedback(), ANSWER, False)
@@ -149,7 +150,7 @@ class MaterialReconciliation(unittest.TestCase):
         client = NS(audio=NS(transcriptions=NS(create=AsyncMock(return_value='   '))))
         row={'id':SESSION,'student_id':USER,'skill':'speaking','score':None,'writing_text':None,'answers':None}
         with patch('app.core.authorization.supabase_get_one', return_value=ACTIVE), patch('app.routes.transcribe.supabase_get_one',return_value=row), patch('app.services.openai_service._get_client', return_value=client):
-            response = self.client.post('/api/ai/transcribe', data={'session_id':SESSION,'request_id':SESSION}, files={'audio': ('recording.webm', b'fixture', 'audio/webm')})
+            response = self.client.post('/api/ai/transcribe', data={'session_id':SESSION,'request_id':SESSION}, files={'audio': ('recording.wav', wav(), 'audio/wav')})
         self.assertEqual(response.status_code, 400)
         self.assertIn('No speech was detected', response.json()['detail'])
         self.assertNotIn('transcript', response.json())
@@ -169,7 +170,7 @@ class MaterialReconciliation(unittest.TestCase):
             create = AsyncMock(side_effect=error)
             client = NS(audio=NS(transcriptions=NS(create=create)))
             with patch('app.services.openai_service._get_client', return_value=client), self.assertLogs('ulex.provider', level='WARNING') as logs:
-                with self.assertRaises(RuntimeError) as exc: asyncio.run(transcribe_audio(b'fixture', 'recording.webm', 'audio/webm'))
+                with self.assertRaises(RuntimeError) as exc: asyncio.run(transcribe_audio(wav(), 'recording.wav', 'audio/wav'))
             self.assertEqual(create.await_count, 1)
             self.assertNotIn('SECRET', str(exc.exception) + str(logs.output))
             self.assertNotIn('https://', str(logs.output))

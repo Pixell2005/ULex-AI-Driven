@@ -9,6 +9,7 @@ import { evaluateExercise, transcribeAudio, type ExerciseResponse, type Evaluate
 import { audioForSession } from "../../lib/listening-audio";
 import { getSpeakingTranscript } from "../../lib/backend";
 import { generateForAction } from "../../lib/practice-generation";
+import { useSpeakingRecorder, recordingFilename } from "../../lib/speaking-recorder";
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -43,9 +44,6 @@ export default function Exercise() {
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [audioTime, setAudioTime] = useState(0);
   const [audioDuration, setAudioDuration] = useState(0);
-  const [isRecording, setIsRecording] = useState(false);
-  const [recordingTime, setRecordingTime] = useState(0);
-  const [hasRecording, setHasRecording] = useState(false);
   const [writingText, setWritingText] = useState("");
 
   // ── Listening TTS state ───────────────────────────────────────────────────────
@@ -58,16 +56,18 @@ export default function Exercise() {
   const audioElRef = useRef<HTMLAudioElement | null>(null);
 
   // ── Speaking-specific state ────────────────────────────────────────────────
-  // recordedBlobRef holds the raw MediaRecorder output for upload to Whisper.
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const recordedChunksRef = useRef<Blob[]>([]);
-  const recordedBlobRef   = useRef<Blob | null>(null);
+  const recording = useSpeakingRecorder(actionKey);
   const [transcript, setTranscript] = useState<string | null>(null);
+  const isRecording = recording.status === "recording";
+  const recordingTime = recording.seconds;
+  const hasRecording = Boolean(recording.blob || transcript);
   const [transcriptionReceipt, setTranscriptionReceipt] = useState<string | null>(null);
   const receiptRef = useRef<string | null>(null);
   const speakingSessionRef = useRef<string | null>(null);
   const recordingRequestRef = useRef<string | null>(null);
   const transcriptionPendingRef = useRef(false);
+  const transcriptionEpochRef = useRef(0);
+  const transcriptionAbortRef = useRef<AbortController | null>(null);
   const [transcribing, setTranscribing] = useState(false);
   const [transcribeError, setTranscribeError] = useState("");
   // Speaking failures stay on the exercise for receipt-based evaluation retry.
@@ -91,7 +91,7 @@ export default function Exercise() {
   // ── Speaking: transcribe recorded blob then update state ───────────────────
   async function handleTranscribe() {
     if (transcriptionPendingRef.current) return;
-    const blob = recordedBlobRef.current;
+    const blob = recording.blob;
     if (!blob) {
       setTranscribeError("No recording found. Please record your answer first.");
       return;
@@ -100,27 +100,33 @@ export default function Exercise() {
     if (!sessionId) { setTranscribeError("No Speaking session found."); return; }
     const requestId = recordingRequestRef.current ?? crypto.randomUUID();
     recordingRequestRef.current = requestId;
+    const epoch = transcriptionEpochRef.current;
+    const controller = new AbortController();
+    transcriptionAbortRef.current = controller;
     transcriptionPendingRef.current = true;
     setTranscribing(true);
     setTranscribeError("");
     setTranscript(null);
     setSpeakingEvalPending(false);
     try {
-      const ext = blob.type.includes("webm") ? "recording.webm" : "recording.ogg";
-      const result = await transcribeAudio(blob, sessionId, requestId, receiptRef.current, ext);
-      if (speakingSessionRef.current !== sessionId || recordingRequestRef.current !== requestId) return;
+      const ext = recordingFilename(blob.type);
+      const result = await transcribeAudio(blob, sessionId, requestId, receiptRef.current, ext, controller.signal);
+      if (epoch !== transcriptionEpochRef.current || speakingSessionRef.current !== sessionId || recordingRequestRef.current !== requestId) return;
       if (typeof result.transcript !== "string" || !result.transcript.trim() || /^\(?no speech detected\)?$/i.test(result.transcript.trim())) throw new Error("No speech was detected");
       setTranscript(result.transcript.trim());
       receiptRef.current = result.receipt;
       setTranscriptionReceipt(result.receipt);
     } catch (err: unknown) {
-      if (speakingSessionRef.current !== sessionId || recordingRequestRef.current !== requestId) return;
+      if (epoch !== transcriptionEpochRef.current || speakingSessionRef.current !== sessionId || recordingRequestRef.current !== requestId) return;
       const msg = userError(err);
       setTranscript("");
       setTranscribeError(msg);
     } finally {
-      transcriptionPendingRef.current = false;
-      setTranscribing(false);
+      if (epoch === transcriptionEpochRef.current) {
+        transcriptionPendingRef.current = false;
+        transcriptionAbortRef.current = null;
+        if (speakingSessionRef.current === sessionId && recordingRequestRef.current === requestId) setTranscribing(false);
+      }
     }
   }
 
@@ -151,7 +157,6 @@ export default function Exercise() {
           if (!active) return;
           receiptRef.current = recovered.receipt;
           setTranscriptionReceipt(recovered.receipt); setTranscript(recovered.transcript);
-          setHasRecording(Boolean(recovered.transcript));
         }
 
         // ── Auto-generate TTS for listening exercises ────────────────────────
@@ -181,7 +186,15 @@ export default function Exercise() {
     return () => { active = false; };
   }, [actionKey, materialId, level, skill, generationAttempt]);
 
-  useEffect(() => () => { speakingSessionRef.current = null; }, [actionKey]);
+  useEffect(() => {
+    setTranscribing(false); recordingRequestRef.current = null;
+    return () => {
+      speakingSessionRef.current = null;
+      transcriptionEpochRef.current++;
+      transcriptionAbortRef.current?.abort(); transcriptionAbortRef.current = null;
+      transcriptionPendingRef.current = false;
+    };
+  }, [actionKey]);
 
   // Release the actual current Blob on replacement and unmount.
   useEffect(() => {
@@ -190,60 +203,21 @@ export default function Exercise() {
     };
   }, [audioUrl]);
 
-  // Recording timer
-  useEffect(() => {
-    if (!isRecording) return;
-    const t = setInterval(() => setRecordingTime((p) => p + 1), 1000);
-    return () => clearInterval(t);
-  }, [isRecording]);
-
   function fmt(s: number) {
     return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   }
 
   // ── Start recording using MediaRecorder ───────────────────────────────────
-  async function startRecording() {
+  function startRecording() {
+    if (!recording.start()) return;
     recordingRequestRef.current = crypto.randomUUID();
     setTranscript(null);
     setTranscribeError("");
     setSpeakingEvalPending(false);
-    recordedChunksRef.current = [];
-    recordedBlobRef.current   = null;
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      // Prefer webm/opus which Whisper supports; fall back to browser default.
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-        ? "audio/webm;codecs=opus"
-        : MediaRecorder.isTypeSupported("audio/webm")
-        ? "audio/webm"
-        : "";
-      const mr = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-      mr.ondataavailable = (e) => {
-        if (e.data.size > 0) recordedChunksRef.current.push(e.data);
-      };
-      mr.onstop = () => {
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(recordedChunksRef.current, {
-          type: mimeType || "audio/webm",
-        });
-        recordedBlobRef.current = blob;
-        setHasRecording(true);
-      };
-      mediaRecorderRef.current = mr;
-      mr.start();
-      setIsRecording(true);
-      setRecordingTime(0);
-    } catch (err) {
-      const msg = userError(err);
-      setTranscribeError(`Microphone access denied: ${msg}`);
-    }
   }
 
   function stopRecording() {
-    setIsRecording(false);
-    mediaRecorderRef.current?.stop();
-    // hasRecording is set in mr.onstop after the blob is ready.
+    recording.stop();
   }
 
   // ── Submit: evaluate the backend-created session ────────────────────────────
@@ -623,6 +597,8 @@ export default function Exercise() {
 
           {/* Recording card */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
+            {recording.error && <p role="alert" className="text-xs text-red-500 mb-3">{recording.error}</p>}
+            {recording.notice && <p role="status" className="text-xs text-gray-500 mb-3">{recording.notice}</p>}
             {!hasRecording ? (
               <>
                 <div
@@ -634,8 +610,8 @@ export default function Exercise() {
                 </div>
                 {isRecording ? (
                   <>
-                    <p className="text-2xl font-800 text-gray-900 mb-1 tabular-nums">{fmt(recordingTime)}</p>
-                    <p className="text-sm text-gray-400 mb-6">Recording in progress...</p>
+                    <p aria-label="Recording duration" className="text-2xl font-800 text-gray-900 mb-1 tabular-nums">{fmt(recordingTime)}</p>
+                    <p role="status" className="text-sm text-gray-400 mb-6">Recording in progress...</p>
                     <button
                       onClick={stopRecording}
                       className="flex items-center gap-2 bg-red-500 text-white px-6 py-3 rounded-xl font-700 text-sm hover:bg-red-600 transition-colors mx-auto"
@@ -645,16 +621,17 @@ export default function Exercise() {
                   </>
                 ) : (
                   <>
-                    <p className="text-base font-700 text-gray-900 mb-1">Ready to record?</p>
+                    <p role="status" className="text-base font-700 text-gray-900 mb-1">{recording.status === "starting" ? "Opening microphone…" : "Ready to record?"}</p>
                     <p className="text-sm text-gray-400 mb-6">Tap the button and start speaking clearly.</p>
                     {transcribeError && (
-                      <p className="text-xs text-red-500 mb-3">{transcribeError}</p>
+                      <p role="alert" className="text-xs text-red-500 mb-3">{transcribeError}</p>
                     )}
                     <button
                       onClick={startRecording}
+                      disabled={recording.status === "starting"}
                       className="flex items-center gap-2 bg-speak text-white px-6 py-3 rounded-xl font-700 text-sm hover:bg-speak-dark transition-colors mx-auto"
                     >
-                      <Mic size={16} /> Start Recording
+                      <Mic size={16} /> {recording.status === "starting" ? "Opening microphone…" : "Start Recording"}
                     </button>
                   </>
                 )}
@@ -664,27 +641,23 @@ export default function Exercise() {
                 <div className="w-16 h-16 rounded-full bg-speak-bg flex items-center justify-center mx-auto mb-4">
                   <Mic size={26} className="text-speak" />
                 </div>
-                <p className="font-700 text-gray-900 mb-1">Recording saved</p>
-                <p className="text-sm text-gray-400 mb-2">Duration: {fmt(recordingTime)}</p>
-                <div className="bg-speak-bg rounded-xl p-3 mb-4 flex items-center gap-3 text-left">
-                  <div className="w-8 h-8 rounded-full bg-speak flex items-center justify-center flex-shrink-0">
-                    <Play size={14} className="text-white" />
+                <p className="font-700 text-gray-900 mb-1">{recording.blob ? "Recording ready" : "Saved transcript recovered"}</p>
+                {recording.blob && <>
+                  <p className="text-sm text-gray-400 mb-2">Duration: {fmt(recordingTime)}</p>
+                  <div className="bg-speak-bg rounded-xl p-3 mb-4">
+                    <audio ref={recording.audioRef} controls src={recording.url ?? undefined} onError={recording.invalid} aria-label="Replay your recorded response" className="w-full" />
                   </div>
-                  <div className="flex-1 h-1.5 bg-speak/20 rounded-full">
-                    <div className="h-full w-2/3 bg-speak rounded-full" />
-                  </div>
-                  <span className="text-xs text-speak font-500">{fmt(recordingTime)}</span>
-                </div>
+                </>}
 
                 {/* Transcription section */}
                 {!transcript && !transcribing && !speakingEvalPending && (
                   <>
                     {transcribeError && (
-                      <p className="text-xs text-red-500 mb-3 text-left">{transcribeError}</p>
+                      <p role="alert" className="text-xs text-red-500 mb-3 text-left">{transcribeError}</p>
                     )}
                     <button
                       onClick={handleTranscribe}
-                      disabled={transcribing}
+                      disabled={transcribing || !recording.blob}
                       className="w-full mb-3 flex items-center justify-center gap-2 bg-brand-600 text-white py-2.5 rounded-xl font-700 text-sm hover:bg-brand-700 disabled:opacity-50 transition-colors"
                     >
                       <Loader2 size={15} className="hidden" /> Transcribe Recording
@@ -693,7 +666,7 @@ export default function Exercise() {
                 )}
 
                 {transcribing && (
-                  <div className="flex items-center justify-center gap-2 text-sm text-gray-500 mb-3">
+                  <div role="status" className="flex items-center justify-center gap-2 text-sm text-gray-500 mb-3">
                     <Loader2 size={16} className="animate-spin text-brand-500" />
                     Transcribing your recording...
                   </div>
@@ -734,14 +707,11 @@ export default function Exercise() {
                 <div className="flex gap-3">
                   <button
                     onClick={() => {
-                      setHasRecording(false);
-                      setRecordingTime(0);
+                      recording.reset();
                       setTranscript(null);
                       recordingRequestRef.current = null;
                       setTranscribeError("");
                       setSpeakingEvalPending(false);
-                      recordedBlobRef.current = null;
-                      recordedChunksRef.current = [];
                     }}
                     disabled={submitting || transcribing}
                     className="flex-1 flex items-center justify-center gap-2 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-600 text-sm hover:bg-gray-200 disabled:opacity-40 transition-colors"
