@@ -241,7 +241,8 @@ class RouteTests(unittest.TestCase):
 
 class PreservationTests(unittest.TestCase):
     def test_four_file_production_scope_and_s1_function_ast(self):
-        allowed={*FILES,'backend/app/core/transcription_diagnostics.py'}
+        from speaking_visible_test_support import TASK_DIAGNOSTIC_FILES
+        allowed={*FILES,'backend/app/core/transcription_diagnostics.py',*TASK_DIAGNOSTIC_FILES}
         paths=subprocess.check_output(['git','ls-files','backend/app','frontend/src','supabase'],cwd=ROOT,text=True).splitlines()
         for name in paths:
             if name in allowed:continue

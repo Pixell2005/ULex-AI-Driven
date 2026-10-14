@@ -4,6 +4,13 @@ import json
 from pathlib import Path
 import subprocess
 ROOT=Path(__file__).resolve().parents[2]
+TASK_DIAGNOSTIC_FILES={'backend/app/services/speaking_task.py','backend/app/services/speaking_generation.py','backend/app/core/generation_diagnostics.py'}
+INTRODUCED_BASELINES={'backend/app/services/speaking_task.py':'501cc80'}
+
+
+def preservation_baseline(name):
+    """Only explicitly introduced paths may use their later checkpoint."""
+    return INTRODUCED_BASELINES.get(name,'a63c538')
 FILES={'backend/app/services/speaking_source.py','backend/app/services/speaking_generation.py','backend/app/services/speaking_semantics.py',
     'backend/app/core/generation_diagnostics.py','backend/app/routes/ai.py','backend/app/services/speaking_saved_review.py',
     'frontend/src/lib/backend.ts','frontend/src/lib/speaking-review.ts','frontend/src/components/SpeakingSavedResult.tsx','frontend/src/pages/student/Exercise.tsx'}

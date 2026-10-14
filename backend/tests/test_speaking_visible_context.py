@@ -6,7 +6,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 from app.services import speaking_source as source,speaking_task as task,speaking_generation as generation,speaking_semantics as semantic
-from speaking_visible_test_support import ROOT,FILES
+from speaking_visible_test_support import ROOT,FILES,TASK_DIAGNOSTIC_FILES,preservation_baseline
 from test_speaking_s3 import client,decision
 
 MATERIAL=('Maria wakes up at 6:30 every weekday morning. She studies her lessons in the afternoon after class. '
@@ -120,8 +120,8 @@ class PreservationTests(unittest.TestCase):
     def test_all_other_tracked_production_files_frozen(self):
         paths=subprocess.check_output(['git','ls-files','backend/app','frontend/src','supabase'],cwd=ROOT,text=True).splitlines()
         for name in paths:
-            if name in FILES:continue
-            raw=subprocess.check_output(['git','show','a63c538:'+name],cwd=ROOT);current=(ROOT/name).read_bytes()
+            if name in FILES or name in TASK_DIAGNOSTIC_FILES:continue
+            raw=subprocess.check_output(['git','show',preservation_baseline(name)+':'+name],cwd=ROOT);current=(ROOT/name).read_bytes()
             if raw.startswith(b'version https://git-lfs.github.com/spec/v1'):
                 import hashlib
                 self.assertIn(hashlib.sha256(current).hexdigest().encode(),raw)

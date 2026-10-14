@@ -21,13 +21,18 @@ _lock = threading.Lock()
 
 SPEAKING_CATEGORIES = frozenset('GENERATION_ENVELOPE_INVALID GENERATION_JSON_INVALID SCHEMA_FIELD_SET_INVALID TEXT_TYPE_INVALID TEXT_EMPTY TEXT_LENGTH_INVALID TEXT_CONTROL_INVALID QUOTE_NOT_FOUND QUOTE_NOT_UNIQUE LOCAL_NON_ENGLISH LOCAL_NOT_PRODUCTIVE LOCAL_YES_NO_ONLY SEMANTIC_REJECTED SEMANTIC_RESPONSE_INVALID SOURCE_UNUSABLE OTHER_VALIDATION_FAILURE NO_VALID_SPEAKING_CANDIDATE'.split())
 SPEAKING_CATEGORIES = SPEAKING_CATEGORIES | {'EVIDENCE_ID_INVALID'}
-SPEAKING_FIELDS = frozenset(('question','instruction','source_quote','evidence_id','expected_response_context'))
+TASK_CATEGORIES = frozenset('TASK_MODE_INVALID CONTEXT_REQUIREMENT_INVALID MODE_CONTEXT_MISMATCH CONTEXT_ID_SET_INVALID CONTEXT_PRIMARY_EVIDENCE_MISSING CONTEXT_IDS_NON_ADJACENT CONTEXT_TOO_LONG CONTEXT_SOURCE_ARTIFACT CONTEXT_CONSTRUCTION_FAILED SELF_CONTAINED_DEPENDENCY_INVALID SNAPSHOT_V2_INVALID OTHER_TASK_VALIDATION_FAILURE'.split())
+SPEAKING_CATEGORIES = SPEAKING_CATEGORIES | TASK_CATEGORIES
+TASK_VALIDATION_STAGES = frozenset('CONTRACT_ENUMS MODE_CONTEXT SELF_DEPENDENCY CONTEXT_IDS CONTEXT_BUILD SNAPSHOT_V2 TASK_VALID'.split())
+TASK_MODES = frozenset('PERSONAL_DESCRIPTION PERSONAL_REFLECTION CONTEXT_EXPLANATION CONTEXT_PERSONAL_COMPARISON OPINION SCENARIO_ROLEPLAY PROBLEM_SOLVING ORAL_SUMMARY DIALOGUE_RESPONSE'.split())
+SPEAKING_FIELDS = frozenset(('question','instruction','source_quote','evidence_id','expected_response_context','task_mode','context_requirement','context_evidence_ids'))
 SPEAKING_CHECKS = ('task_grounded','evidence_supports_task','english_suitable','cefr_suitable','speaking_suitable','answerable_from_material','not_trivia_only','not_yes_no_only','no_unsupported_source_claim','visible_context_sufficient')
 VERIFIER_CATEGORIES = frozenset('VERIFIER_ENVELOPE_INVALID VERIFIER_JSON_INVALID VERIFIER_KEY_SET_INVALID VERIFIER_INDEX_INVALID VERIFIER_BOOLEAN_TYPE_INVALID VERIFIER_REASON_INVALID VERIFIER_BOOLEAN_CONSISTENCY_INVALID VERIFIER_ACCEPTED_CONSISTENCY_INVALID VERIFIER_OTHER_INVALID'.split())
 VERIFIER_FIELDS = frozenset(('candidate_index','reason_code',*SPEAKING_CHECKS))
 SPEAKING_REASONS = frozenset('ACCEPTED UNGROUNDED NON_ENGLISH CEFR_MISMATCH NOT_PRODUCTIVE UNANSWERABLE UNSUPPORTED_FACT INVENTED_ERROR INVALID_CORRECTION ACOUSTIC_CLAIM IRRELEVANT_EXAMPLE SCORE_MISMATCH UNSUPPORTED_PRAISE UNCERTAIN'.split())
 SPEAKING_STAGES = frozenset('SPEAKING_SOURCE_SELECTION SPEAKING_GENERATION SPEAKING_GENERATION_ENVELOPE SPEAKING_GENERATION_JSON SPEAKING_LOCAL_VALIDATION SPEAKING_SEMANTIC_VERIFIER SPEAKING_CANDIDATE_ACCEPTED SPEAKING_ALTERNATIVE SPEAKING_NO_VALID_CANDIDATE'.split())
 STAGES = STAGES | SPEAKING_STAGES
+STAGES = STAGES | {'SPEAKING_EVIDENCE_VALID','SPEAKING_TASK_PREPARATION','SPEAKING_TASK_VALID'}
 
 
 def speaking_observe(event, **facts):
@@ -49,7 +54,8 @@ def _speaking_event(event, facts):
     allowed={'source_start','source_result','source_failure','attempt','provider_start','provider_return','provider_error',
         'envelope','json','prepare_start','prepare_valid','rejection_detail','rejected','semantic_start','semantic_result',
         'accepted','alternative','exhausted','fallback','quote','catalog','evidence',
-        'verifier_verdict','verifier_invalid','verifier_transport','verifier_fallback'}
+        'verifier_verdict','verifier_invalid','verifier_transport','verifier_fallback',
+        'task_start','task_facts','task_valid','task_failure'}
     if event not in allowed:return
     record=trace.data.setdefault('speaking',{'version':1,'calls':[],'local_rejection_count':0,
         'semantic_rejection_count':0,'generation_call_count':0,'verifier_call_count':0,'candidate_attempt_count':0})
@@ -80,6 +86,8 @@ def _speaking_event(event, facts):
         trace.attempt['speaking']={'number':number,'provider_call_kind':'GENERATION','provider_started':False,
             'provider_returned':False,'provider_status_class':None,'envelope_valid':False,'json_valid':False,
             'local_prepare_reached':False,'local_prepare_valid':False,'rejection_category':None,'field':None,
+            'task_prepare_reached':False,'task_prepare_valid':False,'task_validation_stage':None,
+            'snapshot_v2_reached':False,'snapshot_v2_valid':False,
             'quote_occurrence':'UNKNOWN','semantic_reached':False,'semantic_returned':False,
             'semantic_result':'NOT_REACHED','semantic_reason_code':None,'failed_checks':[], 'accepted_candidate':False,
             'verifier_envelope_valid':False,'verifier_json_valid':False,'verifier_verdict_reached':False,
@@ -115,7 +123,29 @@ def _speaking_event(event, facts):
         attempt['verifier_invalid_category']=value if type(value) is str and value in VERIFIER_CATEGORIES else 'VERIFIER_OTHER_INVALID'
         attempt['verifier_invalid_field']=name if type(name) is str and name in VERIFIER_FIELDS else None
     elif event=='prepare_start':attempt['local_prepare_reached']=True
-    elif event=='prepare_valid':attempt['local_prepare_valid']=True
+    elif event=='prepare_valid':
+        attempt['local_prepare_valid']=True
+        stage('SPEAKING_EVIDENCE_VALID')
+    elif event in ('task_start','task_facts','task_valid','task_failure'):
+        if event=='task_start':
+            attempt['task_prepare_reached']=True
+            stage('SPEAKING_TASK_PREPARATION')
+        elif event=='task_valid':
+            attempt['task_prepare_valid']=True
+            stage('SPEAKING_TASK_VALID')
+        elif event=='task_failure' and not attempt['rejection_category']:
+            attempt.update(rejection_category='OTHER_TASK_VALIDATION_FAILURE',field=None)
+        value=facts.get('stage')
+        if type(value) is str and value in TASK_VALIDATION_STAGES:attempt['task_validation_stage']=value
+        for key,values in [('task_mode',TASK_MODES),('context_requirement',{'SELF_CONTAINED','CONTEXT_GROUNDED'}),
+                           ('context_length_bucket',{'EMPTY','WITHIN_LIMIT','OVER_LIMIT'}),
+                           ('context_id_set_reason',{'WRONG_TYPE','COUNT_INVALID','MEMBER_TYPE_INVALID','UNKNOWN_ID','DUPLICATE','SELF_NOT_EMPTY'})]:
+            value=facts.get(key)
+            if type(value) is str and value in values:attempt[key]=value
+        for key in ('context_ids_known','context_ids_unique','primary_evidence_included','context_ids_ordered',
+                    'context_ids_adjacent','antecedent_expansion_used','artifact_detected','snapshot_v2_reached','snapshot_v2_valid'):
+            if type(facts.get(key)) is bool:attempt[key]=facts[key]
+        if type(facts.get('context_id_count')) is int:attempt['context_id_count']=bounded('context_id_count',4)
     elif event=='evidence':
         if type(facts.get('valid')) is bool:attempt['evidence_id_valid']=facts['valid']
         for key,maximum in [('length',800),('index',24)]:
