@@ -26,6 +26,7 @@ def _observe_ids(catalog,ids,primary):
             context_ids_unique=len(set(ids))==len(ids) if all(type(i) is str for i in ids) else False,
             primary_evidence_included=primary in ids,
             context_ids_ordered=bool(positions) and positions==sorted(positions) and len(set(positions))==len(positions),
+            context_anchor_gap_present=bool(positions) and any(b-a>1 for a,b in zip(positions,positions[1:])),
             context_ids_adjacent=bool(positions) and positions==list(range(positions[0],positions[0]+len(ids))))
     except Exception:
         pass
@@ -63,8 +64,8 @@ def visible_context(material,catalog,ids,primary):
     if primary not in ids:
         _reject('CONTEXT_PRIMARY_EVIDENCE_MISSING','Invalid Speaking context references.','context_evidence_ids')
     positions=[list(catalog).index(i) for i in ids]
-    if positions!=list(range(positions[0],positions[0]+len(ids))):
-        _reject('CONTEXT_IDS_NON_ADJACENT','Invalid Speaking context references.','context_evidence_ids')
+    if positions!=sorted(positions):
+        _reject('CONTEXT_IDS_OUT_OF_ORDER','Invalid Speaking context references.','context_evidence_ids')
     diagnostics.speaking_observe('task_facts',stage='CONTEXT_BUILD',antecedent_expansion_used=False)
     start=catalog[ids[0]]['start'];end=catalog[ids[-1]]['end']
     # Complete exact sentences before a pronoun/dialogue reference can introduce
@@ -107,6 +108,7 @@ def prepare(data,material,level,catalog):
 
 
 def _prepare_context(data,material,level,catalog,evidence,mode,form):
+    diagnostics.speaking_observe('task_facts',context_auto_promoted=False)
     _observe_ids(catalog,data['context_evidence_ids'],data['evidence_id'])
     if form=='SELF_CONTAINED':
         if mode in REQUIRED:_reject('MODE_CONTEXT_MISMATCH','Speaking context is required.','task_mode')
@@ -117,8 +119,12 @@ def _prepare_context(data,material,level,catalog,evidence,mode,form):
         # additionally covers implied facts, pronouns and incomplete comparisons.
         names=set(re.findall(r'\b([A-Z][a-z]{2,})\s+(?:wakes|studies|goes|does|lives|works|eats|says|asks|left|leaves|arrives|arrived|went)\b',material))
         if any(re.search(r'\b'+re.escape(name)+r'\b',task) for name in names) or re.search(r'\b(?:mentioned|this passage|the story|the dialogue|this lesson)\b',task,re.I):
-            _reject('SELF_CONTAINED_DEPENDENCY_INVALID','Speaking task requires visible source context.')
-        public=None
+            # Canonicalize only the form; never rewrite the provider's task or
+            # infer missing facts. The verifier must judge this exact public view.
+            form='CONTEXT_GROUNDED'
+            diagnostics.speaking_observe('task_facts',context_auto_promoted=True,context_requirement=form)
+            public=visible_context(material,catalog,[data['evidence_id']],data['evidence_id'])
+        else:public=None
     else:public=visible_context(material,catalog,data['context_evidence_ids'],data['evidence_id'])
     result={**evidence,'version':2,'task_mode':mode,'context_requirement':form,'public_context':public}
     diagnostics.speaking_observe('task_facts',stage='SNAPSHOT_V2',snapshot_v2_reached=True)

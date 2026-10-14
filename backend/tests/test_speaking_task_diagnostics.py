@@ -48,9 +48,9 @@ class TaskDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         trace=await self.assert_gate(GROUND|{'context_evidence_ids':['E1']},'CONTEXT_PRIMARY_EVIDENCE_MISSING')
         self.assertFalse(trace.data['attempts'][0]['speaking']['primary_evidence_included'])
     async def test_order_and_adjacency(self):
-        for ids,ordered in [(['E3','E2'],False),(['E1','E3'],True)]:
+        for ids,ordered in [(['E3','E2'],False)]:
             data=GROUND|{'context_evidence_ids':ids,'evidence_id':'E3'}
-            trace=await self.assert_gate(data,'CONTEXT_IDS_NON_ADJACENT')
+            trace=await self.assert_gate(data,'CONTEXT_IDS_OUT_OF_ORDER')
             self.assertEqual(trace.data['attempts'][0]['speaking']['context_ids_ordered'],ordered)
             self.assertFalse(trace.data['attempts'][0]['speaking']['context_ids_adjacent'])
     async def test_context_too_long_including_expansion(self):
@@ -70,11 +70,16 @@ class TaskDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         # with a mechanically exact injected internal catalog, not a model repair.
         with patch.object(generation,'evidence_catalog',return_value=cat):
             await self.assert_gate(GROUND,'CONTEXT_CONSTRUCTION_FAILED',text)
-    async def test_dependency_intended_and_known_false_positives_unchanged(self):
+    async def test_dependency_detection_promotes_without_rewriting_task(self):
         for question in ['Why does Maria wake up at 6:30? Explain her routine.',
             'Describe a daily habit you mentioned in your answer and explain its benefits.',
             'Imagine Maria is your classmate. Describe your own routine to her.']:
-            await self.assert_gate(BASE|{'question':question},'SELF_CONTAINED_DEPENDENCY_INVALID')
+            candidate=BASE|{'question':question}
+            outcome,trace,call=await fixtures.DiagnosticTests().run_case([candidate,decision()],material=TEXT)
+            self.assertEqual(outcome[0],'accepted');self.assertEqual(call.await_count,2)
+            saved=outcome[1]['speaking_provenance'];self.assertEqual(saved['task'],question)
+            self.assertEqual(saved['context_requirement'],'CONTEXT_GROUNDED')
+            self.assertTrue(trace.data['attempts'][0]['speaking']['context_auto_promoted'])
     async def test_snapshot_v2_failure_and_flags(self):
         original=source.validate
         def validate(value,*args):
@@ -105,13 +110,13 @@ class TaskDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
             for value in [*task.REQUIRED,'1200','no duplicates','smallest sufficient','antecedent expansion','exactly []']:
                 self.assertIn(value,prompt)
     async def test_two_distinct_categories_http_422_no_persistence(self):
-        first=BASE|{'task_mode':'ORAL_SUMMARY'};second=GROUND|{'evidence_id':'E3','context_evidence_ids':['E1','E3']}
+        first=BASE|{'task_mode':'ORAL_SUMMARY'};second=GROUND|{'evidence_id':'E3','context_evidence_ids':['E3','E1']}
         with patch('test_speaking_s5_diagnostics.SOURCE',TEXT):
             response,snapshots,call,persist=fixtures.HttpDiagnosticTests().run_http([first,second])
         self.assertEqual(response.status_code,422);self.assertEqual(response.json()['detail']['code'],'generation_invalid')
         self.assertEqual(call.await_count,2);self.assertEqual(persist,1) # recovery only
         trace=snapshots[0];self.assertFalse(trace['persistence_reached']);self.assertEqual(trace['speaking']['verifier_call_count'],0)
-        self.assertEqual([a['speaking']['rejection_category'] for a in trace['attempts']],['MODE_CONTEXT_MISMATCH','CONTEXT_IDS_NON_ADJACENT'])
+        self.assertEqual([a['speaking']['rejection_category'] for a in trace['attempts']],['MODE_CONTEXT_MISMATCH','CONTEXT_IDS_OUT_OF_ORDER'])
     async def test_disabled_and_normalizer_failure_parity(self):
         for outputs in [[BASE,decision()],[GROUND|{'context_evidence_ids':[]}]*2]:
             normal,_,calls=await fixtures.DiagnosticTests().run_case(outputs,material=TEXT)
@@ -140,7 +145,7 @@ class TaskDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
 
 class PreservationTests(unittest.TestCase):
     def test_acceptance_and_snapshot_equal_checkpoint_matrix(self):
-        raw=subprocess.check_output(['git','show','501cc80:backend/app/services/speaking_task.py'],cwd=ROOT)
+        raw=subprocess.check_output(['git','show','0126a3c:backend/app/services/speaking_task.py'],cwd=ROOT)
         original={};exec(compile(raw,'<checkpoint>','exec'),original)
         for mode in task.MODES:
             for form in task.FORMS:
@@ -156,7 +161,7 @@ class PreservationTests(unittest.TestCase):
         paths=subprocess.check_output(['git','ls-files','backend/app','frontend/src','supabase'],cwd=ROOT,text=True).splitlines()
         for name in paths:
             if name in TASK_DIAGNOSTIC_FILES:continue
-            raw=subprocess.check_output(['git','show','501cc80:'+name],cwd=ROOT)
+            raw=subprocess.check_output(['git','show','0126a3c:'+name],cwd=ROOT)
             current=(ROOT/name).read_bytes()
             if raw.startswith(b'version https://git-lfs.github.com/spec/v1'):
                 import hashlib

@@ -27,9 +27,11 @@ class SourceTests(unittest.TestCase):
         for key in ['expected_response_context','quote_start','task_mode','evidence_id',source.PREFIX]:self.assertNotIn(key,json.dumps(public))
         grading=task.grading_source(saved);self.assertEqual(grading['student_visible_context'],MATERIAL)
         self.assertNotIn('expected_response_context',grading);self.assertNotIn('quote',grading)
-    def test_named_maria_without_visible_context_fails_even_before_verifier(self):
+    def test_named_dependency_gets_exact_canonical_visible_context(self):
         bad={**DATA,'task_mode':'PERSONAL_DESCRIPTION','context_requirement':'SELF_CONTAINED','context_evidence_ids':[]}
-        with self.assertRaises(ValueError):task.prepare(bad,MATERIAL,'B1',source.evidence_catalog(MATERIAL))
+        saved=task.prepare(bad,MATERIAL,'B1',source.evidence_catalog(MATERIAL))
+        self.assertEqual(saved['context_requirement'],'CONTEXT_GROUNDED');self.assertEqual(saved['task_mode'],'PERSONAL_DESCRIPTION')
+        self.assertIn(saved['public_context'],MATERIAL);self.assertIn(source.evidence_catalog(MATERIAL)['E1']['quote'],saved['public_context'])
     def test_personal_and_context_modes(self):
         for mode in ['PERSONAL_DESCRIPTION','PERSONAL_REFLECTION','OPINION','SCENARIO_ROLEPLAY','PROBLEM_SOLVING']:
             data={**DATA,'question':'Describe your own morning routine and explain one useful habit.','task_mode':mode,'context_requirement':'SELF_CONTAINED','context_evidence_ids':[]}
@@ -41,8 +43,8 @@ class SourceTests(unittest.TestCase):
         saved=task.prepare(data,MATERIAL,'B1',source.evidence_catalog(MATERIAL))
         self.assertTrue(saved['public_context'].startswith('Maria wakes'));self.assertTrue(saved['public_context'].endswith('after class.'))
         self.assertIn(saved['public_context'],MATERIAL)
-    def test_no_fuzzy_ids_nonadjacent_or_provider_authored_context(self):
-        for change in [{'context_evidence_ids':['E1','E3']},{'context_evidence_ids':['e1']},{'public_context':'Invented facts.'},
+    def test_no_fuzzy_ids_out_of_order_or_provider_authored_context(self):
+        for change in [{'context_evidence_ids':['E3','E1']},{'context_evidence_ids':['e1']},{'public_context':'Invented facts.'},
             {'task_mode':'RANDOM_TOPIC'},{'context_evidence_ids':[]}]:
             with self.assertRaises(ValueError):task.prepare({**DATA,**change},MATERIAL,'B1',source.evidence_catalog(MATERIAL))
     def test_context_does_not_include_teacher_only_model_answer(self):

@@ -21,7 +21,7 @@ _lock = threading.Lock()
 
 SPEAKING_CATEGORIES = frozenset('GENERATION_ENVELOPE_INVALID GENERATION_JSON_INVALID SCHEMA_FIELD_SET_INVALID TEXT_TYPE_INVALID TEXT_EMPTY TEXT_LENGTH_INVALID TEXT_CONTROL_INVALID QUOTE_NOT_FOUND QUOTE_NOT_UNIQUE LOCAL_NON_ENGLISH LOCAL_NOT_PRODUCTIVE LOCAL_YES_NO_ONLY SEMANTIC_REJECTED SEMANTIC_RESPONSE_INVALID SOURCE_UNUSABLE OTHER_VALIDATION_FAILURE NO_VALID_SPEAKING_CANDIDATE'.split())
 SPEAKING_CATEGORIES = SPEAKING_CATEGORIES | {'EVIDENCE_ID_INVALID'}
-TASK_CATEGORIES = frozenset('TASK_MODE_INVALID CONTEXT_REQUIREMENT_INVALID MODE_CONTEXT_MISMATCH CONTEXT_ID_SET_INVALID CONTEXT_PRIMARY_EVIDENCE_MISSING CONTEXT_IDS_NON_ADJACENT CONTEXT_TOO_LONG CONTEXT_SOURCE_ARTIFACT CONTEXT_CONSTRUCTION_FAILED SELF_CONTAINED_DEPENDENCY_INVALID SNAPSHOT_V2_INVALID OTHER_TASK_VALIDATION_FAILURE'.split())
+TASK_CATEGORIES = frozenset('TASK_MODE_INVALID CONTEXT_REQUIREMENT_INVALID MODE_CONTEXT_MISMATCH CONTEXT_ID_SET_INVALID CONTEXT_PRIMARY_EVIDENCE_MISSING CONTEXT_IDS_OUT_OF_ORDER CONTEXT_TOO_LONG CONTEXT_SOURCE_ARTIFACT CONTEXT_CONSTRUCTION_FAILED SELF_CONTAINED_DEPENDENCY_INVALID SNAPSHOT_V2_INVALID OTHER_TASK_VALIDATION_FAILURE'.split())
 SPEAKING_CATEGORIES = SPEAKING_CATEGORIES | TASK_CATEGORIES
 TASK_VALIDATION_STAGES = frozenset('CONTRACT_ENUMS MODE_CONTEXT SELF_DEPENDENCY CONTEXT_IDS CONTEXT_BUILD SNAPSHOT_V2 TASK_VALID'.split())
 TASK_MODES = frozenset('PERSONAL_DESCRIPTION PERSONAL_REFLECTION CONTEXT_EXPLANATION CONTEXT_PERSONAL_COMPARISON OPINION SCENARIO_ROLEPLAY PROBLEM_SOLVING ORAL_SUMMARY DIALOGUE_RESPONSE'.split())
@@ -87,6 +87,7 @@ def _speaking_event(event, facts):
             'provider_returned':False,'provider_status_class':None,'envelope_valid':False,'json_valid':False,
             'local_prepare_reached':False,'local_prepare_valid':False,'rejection_category':None,'field':None,
             'task_prepare_reached':False,'task_prepare_valid':False,'task_validation_stage':None,
+            'context_auto_promoted':False,
             'snapshot_v2_reached':False,'snapshot_v2_valid':False,
             'quote_occurrence':'UNKNOWN','semantic_reached':False,'semantic_returned':False,
             'semantic_result':'NOT_REACHED','semantic_reason_code':None,'failed_checks':[], 'accepted_candidate':False,
@@ -143,7 +144,8 @@ def _speaking_event(event, facts):
             value=facts.get(key)
             if type(value) is str and value in values:attempt[key]=value
         for key in ('context_ids_known','context_ids_unique','primary_evidence_included','context_ids_ordered',
-                    'context_ids_adjacent','antecedent_expansion_used','artifact_detected','snapshot_v2_reached','snapshot_v2_valid'):
+                    'context_ids_adjacent','context_anchor_gap_present','context_auto_promoted',
+                    'antecedent_expansion_used','artifact_detected','snapshot_v2_reached','snapshot_v2_valid'):
             if type(facts.get(key)) is bool:attempt[key]=facts[key]
         if type(facts.get('context_id_count')) is int:attempt['context_id_count']=bounded('context_id_count',4)
     elif event=='evidence':
