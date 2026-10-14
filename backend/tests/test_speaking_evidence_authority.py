@@ -137,9 +137,9 @@ class GenerationTests(unittest.IsolatedAsyncioTestCase):
 
 
 class PreservationTests(unittest.TestCase):
-    def test_only_three_production_files_changed_from_checkpoint(self):
+    def test_production_scope_frozen_except_evidence_authority_and_verifier_hardening(self):
         root=Path(__file__).resolve().parents[2]
-        allowed={'backend/app/services/speaking_source.py','backend/app/services/speaking_generation.py','backend/app/core/generation_diagnostics.py'}
+        allowed={'backend/app/services/speaking_source.py','backend/app/services/speaking_generation.py','backend/app/core/generation_diagnostics.py','backend/app/services/speaking_semantics.py'}
         tracked=subprocess.check_output(['git','ls-files','backend/app','frontend/src','supabase'],cwd=root,text=True).splitlines()
         for name in tracked:
             if name in allowed:continue

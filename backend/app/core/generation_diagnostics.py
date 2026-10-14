@@ -23,6 +23,8 @@ SPEAKING_CATEGORIES = frozenset('GENERATION_ENVELOPE_INVALID GENERATION_JSON_INV
 SPEAKING_CATEGORIES = SPEAKING_CATEGORIES | {'EVIDENCE_ID_INVALID'}
 SPEAKING_FIELDS = frozenset(('question','instruction','source_quote','evidence_id','expected_response_context'))
 SPEAKING_CHECKS = ('task_grounded','evidence_supports_task','english_suitable','cefr_suitable','speaking_suitable','answerable_from_material','not_trivia_only','not_yes_no_only','no_unsupported_source_claim')
+VERIFIER_CATEGORIES = frozenset('VERIFIER_ENVELOPE_INVALID VERIFIER_JSON_INVALID VERIFIER_KEY_SET_INVALID VERIFIER_INDEX_INVALID VERIFIER_BOOLEAN_TYPE_INVALID VERIFIER_REASON_INVALID VERIFIER_BOOLEAN_CONSISTENCY_INVALID VERIFIER_ACCEPTED_CONSISTENCY_INVALID VERIFIER_OTHER_INVALID'.split())
+VERIFIER_FIELDS = frozenset(('candidate_index','reason_code',*SPEAKING_CHECKS))
 SPEAKING_REASONS = frozenset('ACCEPTED UNGROUNDED NON_ENGLISH CEFR_MISMATCH NOT_PRODUCTIVE UNANSWERABLE UNSUPPORTED_FACT INVENTED_ERROR INVALID_CORRECTION ACOUSTIC_CLAIM IRRELEVANT_EXAMPLE SCORE_MISMATCH UNSUPPORTED_PRAISE UNCERTAIN'.split())
 SPEAKING_STAGES = frozenset('SPEAKING_SOURCE_SELECTION SPEAKING_GENERATION SPEAKING_GENERATION_ENVELOPE SPEAKING_GENERATION_JSON SPEAKING_LOCAL_VALIDATION SPEAKING_SEMANTIC_VERIFIER SPEAKING_CANDIDATE_ACCEPTED SPEAKING_ALTERNATIVE SPEAKING_NO_VALID_CANDIDATE'.split())
 STAGES = STAGES | SPEAKING_STAGES
@@ -46,7 +48,8 @@ def _speaking_event(event, facts):
     if not trace or trace.data.get('skill')!='speaking':return
     allowed={'source_start','source_result','source_failure','attempt','provider_start','provider_return','provider_error',
         'envelope','json','prepare_start','prepare_valid','rejection_detail','rejected','semantic_start','semantic_result',
-        'accepted','alternative','exhausted','fallback','quote','catalog','evidence'}
+        'accepted','alternative','exhausted','fallback','quote','catalog','evidence',
+        'verifier_verdict','verifier_invalid','verifier_transport','verifier_fallback'}
     if event not in allowed:return
     record=trace.data.setdefault('speaking',{'version':1,'calls':[],'local_rejection_count':0,
         'semantic_rejection_count':0,'generation_call_count':0,'verifier_call_count':0,'candidate_attempt_count':0})
@@ -78,7 +81,9 @@ def _speaking_event(event, facts):
             'provider_returned':False,'provider_status_class':None,'envelope_valid':False,'json_valid':False,
             'local_prepare_reached':False,'local_prepare_valid':False,'rejection_category':None,'field':None,
             'quote_occurrence':'UNKNOWN','semantic_reached':False,'semantic_returned':False,
-            'semantic_result':'NOT_REACHED','semantic_reason_code':None,'failed_checks':[], 'accepted_candidate':False}
+            'semantic_result':'NOT_REACHED','semantic_reason_code':None,'failed_checks':[], 'accepted_candidate':False,
+            'verifier_envelope_valid':False,'verifier_json_valid':False,'verifier_verdict_reached':False,
+            'verifier_verdict_valid':False,'verifier_invalid_category':None,'verifier_invalid_field':None,'verifier_transport_failed':False}
     kind=facts.get('kind')
     if kind not in ('GENERATION','TASK_VERIFIER'):kind=None
     if event=='provider_start' and kind and number in (1,2) and len(record['calls'])<4:
@@ -96,6 +101,19 @@ def _speaking_event(event, facts):
     if event in ('envelope','json') and kind=='GENERATION':
         stage('SPEAKING_GENERATION_ENVELOPE' if event=='envelope' else 'SPEAKING_GENERATION_JSON')
         if type(facts.get('valid')) is bool:attempt['envelope_valid' if event=='envelope' else 'json_valid']=facts['valid']
+    elif event in ('envelope','json') and kind=='TASK_VERIFIER':
+        if type(facts.get('valid')) is bool:attempt['verifier_envelope_valid' if event=='envelope' else 'verifier_json_valid']=facts['valid']
+    elif event=='verifier_verdict':
+        for key in ('reached','valid'):
+            if type(facts.get(key)) is bool:attempt['verifier_verdict_'+key]=facts[key]
+    elif event=='verifier_transport':attempt['verifier_transport_failed']=True
+    elif event=='verifier_fallback':
+        if not attempt['verifier_transport_failed'] and not attempt['verifier_invalid_category']:
+            attempt['verifier_invalid_category']='VERIFIER_OTHER_INVALID'
+    elif event=='verifier_invalid':
+        value=facts.get('category');name=facts.get('field')
+        attempt['verifier_invalid_category']=value if type(value) is str and value in VERIFIER_CATEGORIES else 'VERIFIER_OTHER_INVALID'
+        attempt['verifier_invalid_field']=name if type(name) is str and name in VERIFIER_FIELDS else None
     elif event=='prepare_start':attempt['local_prepare_reached']=True
     elif event=='prepare_valid':attempt['local_prepare_valid']=True
     elif event=='evidence':
@@ -114,9 +132,10 @@ def _speaking_event(event, facts):
         attempt['semantic_result']=result
         reason=facts.get('reason')
         attempt['semantic_reason_code']=None
-        if isinstance(reason,str) and reason in SPEAKING_REASONS:attempt['semantic_reason_code']=reason
+        if result!='INVALID' and attempt['verifier_verdict_valid'] and isinstance(reason,str) and reason in SPEAKING_REASONS:attempt['semantic_reason_code']=reason
         failed=facts.get('failed_checks')
-        if isinstance(failed,(list,tuple)):
+        attempt['failed_checks']=[]
+        if result!='INVALID' and attempt['verifier_verdict_valid'] and isinstance(failed,(list,tuple)):
             attempt['failed_checks']=[key for key in SPEAKING_CHECKS if key in failed]
         if result!='ACCEPTED':
             attempt['rejection_category']='SEMANTIC_REJECTED' if result=='REJECTED' else 'SEMANTIC_RESPONSE_INVALID'
