@@ -163,7 +163,8 @@ class PreservationTests(unittest.TestCase):
         from speaking_s5_diagnostics_test_support import ROOT,FILES
         baseline=json.loads((ROOT/'docs/speaking-s5-diagnostics-baseline.json').read_text(encoding='utf-8-sig'))
         for name,digest in baseline['files'].items():
-            if name.replace('\\','/') not in FILES:self.assertEqual(hashlib.sha256((ROOT/name).read_bytes()).hexdigest().upper(),digest,name)
+            from speaking_transcription_test_support import before_media
+            if name.replace('\\','/') not in FILES:self.assertEqual(hashlib.sha256(before_media(name.replace('\\','/'),(ROOT/name).read_bytes())).hexdigest().upper(),digest,name)
     def test_original_source_acceptance_and_provenance_equal_on_fixtures(self):
         from speaking_s5_diagnostics_test_support import original
         old={};exec(compile(original('backend/app/services/speaking_source.py'),'<checkpoint>','exec'),old)

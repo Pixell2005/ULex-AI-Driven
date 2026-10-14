@@ -9,6 +9,7 @@ from app.services.speaking_media import bounded_read
 from app.services.speaking_stt import model as stt_model
 from app.services.supabase_service import supabase_get_one, supabase_update_one
 from app.services import speaking_state as speaking
+from app.core import transcription_diagnostics as diagnostics
 
 router = APIRouter(prefix='/api/ai', tags=['AI'])
 
@@ -28,6 +29,7 @@ async def recover_transcript(session_id: str, user: AuthenticatedUser = Depends(
 
 
 @router.post('/transcribe')
+@diagnostics.traced
 async def transcribe_audio_endpoint(
     session_id: str = Form(...), request_id: str = Form(...),
     expected_receipt: str | None = Form(None), audio: UploadFile = File(...),
@@ -42,11 +44,13 @@ async def transcribe_audio_endpoint(
             if row.get('score') is not None:
                 raise HTTPException(409, 'Completed Speaking transcripts cannot be replaced.')
             prior = speaking.state(row)
+            diagnostics.observe(stage='MEDIA_READ')
             body = await bounded_read(audio)
             audio_hash = hashlib.sha256(body).hexdigest()
             if prior and prior['request_id'] == request_id:
                 if prior['audio_sha256'] != audio_hash:
                     raise HTTPException(409, 'Speaking transcription request conflicts with saved audio.')
+                diagnostics.observe(recovered=True)
                 return speaking.public_state(row)
             if expected != (prior['receipt'] if prior else None):
                 raise HTTPException(409, 'Speaking transcript changed. Reload before retrying.')
@@ -59,22 +63,26 @@ async def transcribe_audio_endpoint(
             except RuntimeError: raise HTTPException(502, 'Speaking transcription is temporarily unavailable.') from None
             if (not isinstance(text, str) or not text.strip() or len(text.strip()) > 10000
                     or text.strip().casefold() in {'no speech detected', '(no speech detected)'}):
+                diagnostics.observe(stage='TRANSCRIPT_VALIDATE',transcript_category='TRANSCRIPT_RESPONSE_INVALID')
                 raise HTTPException(422, 'Speaking transcript could not be validated.')
             text = text.strip()
             item = {'receipt': str(uuid.uuid4()), 'request_id': request_id, 'provider': stt_model(),
                     'version': prior['version'] + 1 if prior else 1,
                     'audio_sha256': audio_hash, 'text_sha256': speaking.digest(text)}
             payload = {'writing_text': text, 'answers': {speaking.KEY: item}}
+            diagnostics.observe(stage='PERSISTENCE',persistence_reached=True)
             try:
                 saved = supabase_update_one(table='practice_sessions',
                     filters={'id': session_id, 'student_id': user.user_id, 'skill': 'speaking', 'score': None,
                              speaking.FILTER: expected}, data=payload)
             except Exception: saved = None
             if saved and str(saved.get('id')) == session_id:
+                diagnostics.observe(persistence_succeeded=True)
                 return speaking.public_state({**row, **payload})
             winner = load_owned(session_id, user)
             current = speaking.state(winner)
             if current and current['request_id'] == request_id and current['audio_sha256'] == audio_hash:
+                diagnostics.observe(persistence_succeeded=True,recovered=True)
                 return speaking.public_state(winner)
             if winner.get('score') is not None or (current['receipt'] if current else None) != expected:
                 raise HTTPException(409, 'Speaking transcript changed. Reload before retrying.')

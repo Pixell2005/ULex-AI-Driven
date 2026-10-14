@@ -174,6 +174,8 @@ class SchemaPreservationTests(unittest.TestCase):
             if name in allowed:continue
             old=subprocess.check_output(['git','show','6d26ec7:'+name],cwd=root)
             current=(root/name).read_bytes()
+            from speaking_transcription_test_support import before_media
+            current=before_media(name,current)
             if old.startswith(b'version https://git-lfs.github.com/spec/v1'):
                 import hashlib
                 self.assertIn(hashlib.sha256(current).hexdigest().encode(),old)

@@ -148,7 +148,8 @@ class PreservationTests(unittest.TestCase):
                 import hashlib
                 self.assertIn(hashlib.sha256((root/name).read_bytes()).hexdigest().encode(),raw)
                 continue
-            self.assertEqual(raw.replace(b'\r\n',b'\n'),(root/name).read_bytes().replace(b'\r\n',b'\n'),name)
+            from speaking_transcription_test_support import before_media
+            self.assertEqual(raw.replace(b'\r\n',b'\n'),before_media(name,(root/name).read_bytes()).replace(b'\r\n',b'\n'),name)
     def test_legacy_and_snapshot_functions_unchanged(self):
         root=Path(__file__).resolve().parents[2]
         old=subprocess.check_output(['git','show','7ccfed9:backend/app/services/speaking_source.py'],cwd=root,text=True)

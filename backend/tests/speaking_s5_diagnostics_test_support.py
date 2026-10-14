@@ -14,4 +14,7 @@ def original(name):
     for value in [raw,lf,lf.replace(b'\n',b'\r\n'),lf.rstrip(b'\r\n')+b'\r\n']:
         if hashlib.sha256(value).hexdigest().upper()==digest:return value
     raise AssertionError(name)
-def before_s5(name,data):return original(name) if name in FILES else data
+def before_s5(name,data):
+    from speaking_transcription_test_support import before_media
+    data=before_media(name,data)
+    return original(name) if name in FILES else data

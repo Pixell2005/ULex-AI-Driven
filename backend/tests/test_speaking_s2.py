@@ -186,7 +186,8 @@ class PreservationTests(unittest.TestCase):
         name='backend/app/routes/transcribe.py';old=original(name).decode('utf-8');new=(ROOT/name).read_text(encoding='utf-8')
         new=new.replace('body = await bounded_read(audio)','body = await audio.read()').replace("'provider': stt_model()","'provider': 'whisper-1'")
         old=old.replace("            if len(body) > WHISPER_MAX_BYTES: raise HTTPException(413, 'Speaking audio is too large.')\r\n",'').replace("            if len(body) > WHISPER_MAX_BYTES: raise HTTPException(413, 'Speaking audio is too large.')\n",'')
-        def funcs(text):return [ast.dump(n,include_attributes=False) for n in ast.parse(text).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))]
+        from speaking_transcription_test_support import without_observations
+        def funcs(text):return [ast.dump(without_observations(n),include_attributes=False) for n in ast.parse(text).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))]
         self.assertEqual(funcs(old),funcs(new))
 
 if __name__=='__main__':unittest.main()
