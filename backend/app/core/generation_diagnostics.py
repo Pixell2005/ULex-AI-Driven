@@ -19,6 +19,108 @@ OUTPUT = Path(__file__).resolve().parents[2] / '.diagnostics' / 'generation.json
 _logger = None
 _lock = threading.Lock()
 
+SPEAKING_CATEGORIES = frozenset('GENERATION_ENVELOPE_INVALID GENERATION_JSON_INVALID SCHEMA_FIELD_SET_INVALID TEXT_TYPE_INVALID TEXT_EMPTY TEXT_LENGTH_INVALID TEXT_CONTROL_INVALID QUOTE_NOT_FOUND QUOTE_NOT_UNIQUE LOCAL_NON_ENGLISH LOCAL_NOT_PRODUCTIVE LOCAL_YES_NO_ONLY SEMANTIC_REJECTED SEMANTIC_RESPONSE_INVALID SOURCE_UNUSABLE OTHER_VALIDATION_FAILURE NO_VALID_SPEAKING_CANDIDATE'.split())
+SPEAKING_FIELDS = frozenset(('question','instruction','source_quote','expected_response_context'))
+SPEAKING_CHECKS = ('task_grounded','evidence_supports_task','english_suitable','cefr_suitable','speaking_suitable','answerable_from_material','not_trivia_only','not_yes_no_only','no_unsupported_source_claim')
+SPEAKING_REASONS = frozenset('ACCEPTED UNGROUNDED NON_ENGLISH CEFR_MISMATCH NOT_PRODUCTIVE UNANSWERABLE UNSUPPORTED_FACT INVENTED_ERROR INVALID_CORRECTION ACOUSTIC_CLAIM IRRELEVANT_EXAMPLE SCORE_MISMATCH UNSUPPORTED_PRAISE UNCERTAIN'.split())
+SPEAKING_STAGES = frozenset('SPEAKING_SOURCE_SELECTION SPEAKING_GENERATION SPEAKING_GENERATION_ENVELOPE SPEAKING_GENERATION_JSON SPEAKING_LOCAL_VALIDATION SPEAKING_SEMANTIC_VERIFIER SPEAKING_CANDIDATE_ACCEPTED SPEAKING_ALTERNATIVE SPEAKING_NO_VALID_CANDIDATE'.split())
+STAGES = STAGES | SPEAKING_STAGES
+
+
+def speaking_observe(event, **facts):
+    """One failure boundary for Speaking observation, including legacy counters.
+    No arbitrary objects, exceptions or text are copied into trace output.
+    """
+    try:
+        if event == 'attempt': begin_attempt(facts.get('number'))
+        if event == 'provider_start': provider(started=True)
+        if event == 'provider_return': provider(returned=True,status='success')
+        _speaking_event(event,facts)
+    except Exception:
+        pass  # Observation cannot affect acceptance, calls, errors or persistence.
+
+
+def _speaking_event(event, facts):
+    trace=_current.get()
+    if not trace or trace.data.get('skill')!='speaking':return
+    allowed={'source_start','source_result','source_failure','attempt','provider_start','provider_return','provider_error',
+        'envelope','json','prepare_start','prepare_valid','rejection_detail','rejected','semantic_start','semantic_result',
+        'accepted','alternative','exhausted','fallback','quote'}
+    if event not in allowed:return
+    record=trace.data.setdefault('speaking',{'version':1,'calls':[],'local_rejection_count':0,
+        'semantic_rejection_count':0,'generation_call_count':0,'verifier_call_count':0,'candidate_attempt_count':0})
+    def bounded(key,maximum):
+        value=facts.get(key)
+        return max(0,min(maximum,value)) if type(value) is int else None
+    category=facts.get('category')
+    if not isinstance(category,str) or category not in SPEAKING_CATEGORIES:category='OTHER_VALIDATION_FAILURE'
+    field=facts.get('field')
+    if not isinstance(field,str) or field not in SPEAKING_FIELDS:field=None
+    attempt=trace.attempt.get('speaking') if trace.attempt else None
+    number=trace.attempt.get('number') if trace.attempt else None
+    stage_for={'source_start':'SPEAKING_SOURCE_SELECTION','attempt':'SPEAKING_GENERATION',
+        'prepare_start':'SPEAKING_LOCAL_VALIDATION','semantic_start':'SPEAKING_SEMANTIC_VERIFIER',
+        'accepted':'SPEAKING_CANDIDATE_ACCEPTED','alternative':'SPEAKING_ALTERNATIVE','exhausted':'SPEAKING_NO_VALID_CANDIDATE'}
+    if event in stage_for:stage(stage_for[event])
+    if event=='source_start':
+        record['source']={'source_outer_length':bounded('outer_length',50000),'usable_source':False}
+    elif event=='source_result':
+        record.setdefault('source',{}).update(speaking_block_length=bounded('block_length',4000),
+            eligible_block_count=bounded('eligible_count',12000),usable_source=True)
+    elif event=='source_failure':
+        record.setdefault('source',{}).update(usable_source=False,source_failure_category=category)
+        record['final_category']=category
+    elif event=='attempt' and type(number) is int and 1<=number<=2:
+        record['candidate_attempt_count']=min(2,record['candidate_attempt_count']+1)
+        trace.attempt['speaking']={'number':number,'provider_call_kind':'GENERATION','provider_started':False,
+            'provider_returned':False,'provider_status_class':None,'envelope_valid':False,'json_valid':False,
+            'local_prepare_reached':False,'local_prepare_valid':False,'rejection_category':None,'field':None,
+            'quote_occurrence':'UNKNOWN','semantic_reached':False,'semantic_returned':False,
+            'semantic_result':'NOT_REACHED','semantic_reason_code':None,'failed_checks':[], 'accepted_candidate':False}
+    kind=facts.get('kind')
+    if kind not in ('GENERATION','TASK_VERIFIER'):kind=None
+    if event=='provider_start' and kind and number in (1,2) and len(record['calls'])<4:
+        record['calls'].append({'attempt':number,'call_kind':kind,'provider_started':True,'provider_returned':False,'provider_status_class':None})
+        key='generation_call_count' if kind=='GENERATION' else 'verifier_call_count'
+        record[key]=min(2,record[key]+1)
+        if attempt and kind=='GENERATION':attempt['provider_started']=True
+    elif event in ('provider_return','provider_error') and kind:
+        last=next((c for c in reversed(record['calls']) if c['attempt']==number and c['call_kind']==kind),None)
+        status='success' if event=='provider_return' else 'error'
+        if last:last.update(provider_returned=event=='provider_return',provider_status_class=status)
+        if attempt and kind=='GENERATION':attempt.update(provider_returned=event=='provider_return',provider_status_class=status)
+        if attempt and kind=='TASK_VERIFIER' and event=='provider_return':attempt['semantic_returned']=True
+    if not attempt:return
+    if event in ('envelope','json') and kind=='GENERATION':
+        stage('SPEAKING_GENERATION_ENVELOPE' if event=='envelope' else 'SPEAKING_GENERATION_JSON')
+        if type(facts.get('valid')) is bool:attempt['envelope_valid' if event=='envelope' else 'json_valid']=facts['valid']
+    elif event=='prepare_start':attempt['local_prepare_reached']=True
+    elif event=='prepare_valid':attempt['local_prepare_valid']=True
+    elif event=='rejection_detail':
+        attempt.update(rejection_category=category,field=field)
+    elif event=='rejected':
+        if not attempt['rejection_category']:attempt['rejection_category']='OTHER_VALIDATION_FAILURE'
+        record['local_rejection_count']=min(2,record['local_rejection_count']+1)
+    elif event=='semantic_start':attempt['semantic_reached']=True
+    elif event=='semantic_result':
+        result=facts.get('result')
+        if result not in ('ACCEPTED','REJECTED','INVALID'):return
+        attempt['semantic_result']=result
+        reason=facts.get('reason')
+        attempt['semantic_reason_code']=None
+        if isinstance(reason,str) and reason in SPEAKING_REASONS:attempt['semantic_reason_code']=reason
+        failed=facts.get('failed_checks')
+        if isinstance(failed,(list,tuple)):
+            attempt['failed_checks']=[key for key in SPEAKING_CHECKS if key in failed]
+        if result!='ACCEPTED':
+            attempt['rejection_category']='SEMANTIC_REJECTED' if result=='REJECTED' else 'SEMANTIC_RESPONSE_INVALID'
+            if result=='REJECTED':record['semantic_rejection_count']=min(2,record['semantic_rejection_count']+1)
+    elif event=='accepted':attempt['accepted_candidate']=True
+    elif event=='exhausted':record['final_category']='NO_VALID_SPEAKING_CANDIDATE'
+    elif event=='fallback':record['fallback_used']=True
+    occurrence=facts.get('quote_occurrence')
+    if isinstance(occurrence,str) and occurrence in ('ZERO','ONE','MULTIPLE','UNKNOWN'):attempt['quote_occurrence']=occurrence
+
 
 def _emit(data):
     global _logger

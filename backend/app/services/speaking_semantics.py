@@ -34,22 +34,34 @@ def strict_json(content):
     return json.loads(content,object_pairs_hook=pairs,parse_constant=constant)
 
 
-async def request(client,messages,*,tokens=2000,temperature=0):
-    diagnostics.provider(started=True)
+async def request(client,messages,*,tokens=2000,temperature=0,call_kind='GENERATION'):
+    diagnostics.speaking_observe('provider_start',kind=call_kind)
     try:
         response=await client.chat.completions.create(model=settings.OPENAI_MODEL,messages=messages,
             response_format={'type':'json_object'},max_tokens=tokens,temperature=temperature)
-        diagnostics.provider(returned=True,status='success')
+        diagnostics.speaking_observe('provider_return',kind=call_kind)
     except Exception as error:
+        diagnostics.speaking_observe('provider_error',kind=call_kind)
         provider._provider_failure('speaking_provider',error)
         raise RuntimeError('Speaking generation or evaluation is temporarily unavailable.') from None
+    diagnostics.speaking_observe('envelope',kind=call_kind,valid=False)
     try:
         choice=response.choices[0]
         if getattr(choice.message,'refusal',None) or getattr(choice,'finish_reason',None) in {'length','content_filter'}:
             raise ValueError()
-        return strict_json(choice.message.content)
+        content=choice.message.content
     except (ValueError,TypeError,KeyError,IndexError,AttributeError):
+        if call_kind=='GENERATION':diagnostics.speaking_observe('rejection_detail',category='GENERATION_ENVELOPE_INVALID')
         raise ValueError('Invalid Speaking provider response.') from None
+    diagnostics.speaking_observe('envelope',kind=call_kind,valid=True)
+    diagnostics.speaking_observe('json',kind=call_kind,valid=False)
+    try:
+        data=strict_json(content)
+    except (ValueError,TypeError,KeyError,IndexError,AttributeError):
+        if call_kind=='GENERATION':diagnostics.speaking_observe('rejection_detail',category='GENERATION_JSON_INVALID')
+        raise ValueError('Invalid Speaking provider response.') from None
+    diagnostics.speaking_observe('json',kind=call_kind,valid=True)
+    return data
 
 
 def verdict(data,checks):
@@ -83,6 +95,17 @@ async def verify(client,kind,payload):
         'Use only the supplied transcript/material evidence; no external facts. Do not repair input or change scores. '+policy+
         ' Return exactly one JSON object with candidate_index=0 and all listed strict booleans. All true iff reason_code=ACCEPTED; otherwise at least one false and a fixed negative reason. '
         'No explanations, reasoning or chain-of-thought. Contract: '+json.dumps(schema))
-    try:data=await request(client,[{'role':'system','content':system},{'role':'user','content':json.dumps(payload)}],tokens=600)
-    except ValueError:raise RuntimeError('Speaking semantic verification is unavailable.') from None
-    return verdict(data,checks)
+    if kind=='task':diagnostics.speaking_observe('semantic_start')
+    try:data=await request(client,[{'role':'system','content':system},{'role':'user','content':json.dumps(payload)}],tokens=600,call_kind='TASK_VERIFIER' if kind=='task' else None)
+    except ValueError:
+        if kind=='task':diagnostics.speaking_observe('semantic_result',result='INVALID')
+        raise RuntimeError('Speaking semantic verification is unavailable.') from None
+    except RuntimeError:
+        if kind=='task':diagnostics.speaking_observe('semantic_result',result='INVALID')
+        raise
+    try:result=verdict(data,checks)
+    except RuntimeError:
+        if kind=='task':diagnostics.speaking_observe('semantic_result',result='INVALID')
+        raise
+    if kind=='task':diagnostics.speaking_observe('semantic_result',result='ACCEPTED' if result else 'REJECTED',reason=data['reason_code'],failed_checks=[key for key in checks if not data[key]])
+    return result

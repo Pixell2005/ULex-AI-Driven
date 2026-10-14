@@ -103,7 +103,8 @@ class PreservationTests(unittest.TestCase):
         from speaking_s4_test_support import ROOT,FILES
         baseline=json.loads((ROOT/'docs/speaking-s4-baseline.json').read_text(encoding='utf-8-sig'))
         for name,digest in baseline['files'].items():
-            if name.replace('\\','/') not in FILES:self.assertEqual(hashlib.sha256((ROOT/name).read_bytes()).hexdigest().upper(),digest,name)
+            from speaking_s5_diagnostics_test_support import before_s5
+            if name.replace('\\','/') not in FILES:self.assertEqual(hashlib.sha256(before_s5(name.replace('\\','/'),(ROOT/name).read_bytes())).hexdigest().upper(),digest,name)
     def test_only_get_review_context_changes_shared_backend_route(self):
         from speaking_s4_test_support import ROOT,original
         name='backend/app/routes/evaluate.py';current=(ROOT/name).read_text(encoding='utf-8')

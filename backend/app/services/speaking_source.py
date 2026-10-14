@@ -2,12 +2,14 @@
 import json
 import re
 from app.services.supabase_service import supabase_select
+from app.core import generation_diagnostics as diagnostics
 
 PREFIX = '_ulex_speaking_source_v1:'
 FIELDS = {'version','level','task','instruction','quote','context','quote_start','quote_end','expected_response_context'}
 
 
 def usable_source(text):
+    diagnostics.speaking_observe('source_start',outer_length=len(text) if isinstance(text,str) else 0)
     # Keep contiguous natural paragraphs; an excluded unit breaks the excerpt.
     blocks=[]; current=[]
     for unit in re.split(r'\n+',text[:12000]):
@@ -23,39 +25,57 @@ def usable_source(text):
             current=[unit] if len(unit)<=4000 else []
     if current:blocks.append('\n'.join(current))
     candidates=[block for block in blocks if len(re.findall(r'[A-Za-z]+',block))>=12]
-    if not candidates:raise ValueError('No suitable Speaking source was found.')
+    if not candidates:
+        diagnostics.speaking_observe('source_failure',category='SOURCE_UNUSABLE')
+        raise ValueError('No suitable Speaking source was found.')
     source=max(candidates,key=len)
     words=re.findall(r'[A-Za-z]+',source.lower())
     if not set(words)&{'the','a','an','is','are','was','were','to','of','and','in','for','with','can','has','have'}:
+        diagnostics.speaking_observe('source_failure',category='SOURCE_UNUSABLE')
         raise ValueError('No suitable English Speaking source was found.')
     if sum(w in {'saya','kami','mereka','adalah','untuk','dengan','tidak'} for w in words)>=3:
+        diagnostics.speaking_observe('source_failure',category='SOURCE_UNUSABLE')
         raise ValueError('No suitable English Speaking source was found.')
+    diagnostics.speaking_observe('source_result',block_length=len(source),eligible_count=len(candidates))
     return source
 
 
-def text(value,limit):
-    if not isinstance(value,str) or not value.strip() or len(value)>limit or any(ord(c)<32 and c not in '\n\t' for c in value):
+def text(value,limit,*,field=None):
+    category = ('TEXT_TYPE_INVALID' if not isinstance(value,str) else 'TEXT_EMPTY' if not value.strip()
+        else 'TEXT_LENGTH_INVALID' if len(value)>limit else 'TEXT_CONTROL_INVALID' if any(ord(c)<32 and c not in '\n\t' for c in value) else None)
+    if category:
+        diagnostics.speaking_observe('rejection_detail',category=category,field=field)
         raise ValueError('Invalid Speaking task or evidence.')
     return value.strip()
 
 
 def prepare(data,source,level):
+    diagnostics.speaking_observe('prepare_start')
     if not isinstance(data,dict) or set(data)!={'question','instruction','source_quote','expected_response_context'}:
+        diagnostics.speaking_observe('rejection_detail',category='SCHEMA_FIELD_SET_INVALID')
         raise ValueError('Invalid Speaking task or evidence.')
-    task=text(data['question'],1000); instruction=text(data['instruction'],500)
-    quote=text(data['source_quote'],800); expected=text(data['expected_response_context'],400)
-    if source.count(quote)!=1:raise ValueError('Speaking evidence is not an exact unique source excerpt.')
+    task=text(data['question'],1000,field='question'); instruction=text(data['instruction'],500,field='instruction')
+    quote=text(data['source_quote'],800,field='source_quote'); expected=text(data['expected_response_context'],400,field='expected_response_context')
+    occurrences=source.count(quote)
+    diagnostics.speaking_observe('quote',quote_occurrence='ZERO' if occurrences==0 else 'ONE' if occurrences==1 else 'MULTIPLE')
+    if occurrences!=1:
+        diagnostics.speaking_observe('rejection_detail',category='QUOTE_NOT_FOUND' if occurrences==0 else 'QUOTE_NOT_UNIQUE',field='source_quote')
+        raise ValueError('Speaking evidence is not an exact unique source excerpt.')
     joined=task+' '+instruction
     if re.search(r'\b(?:pilih|jelaskan|jawablah|ceritakan|bagaimana|menurut|dengan|adalah)\b',joined,re.I):
+        diagnostics.speaking_observe('rejection_detail',category='LOCAL_NON_ENGLISH')
         raise ValueError('Speaking task must be English.')
     if re.search(r'\b(?:multiple choice|true or false|fill.in.the.blank|one.word|repeat (?:this|the|exact)|choose (?:a|the) (?:correct|option|answer))\b|_{3,}',joined,re.I):
+        diagnostics.speaking_observe('rejection_detail',category='LOCAL_NOT_PRODUCTIVE')
         raise ValueError('Speaking task must require a productive response.')
     if re.match(r'^(?:is|are|do|does|did|can|will|would|has|have)\b',task,re.I) and not re.search(r'\b(?:explain|describe|reason|why|example|discuss)\b',joined,re.I):
+        diagnostics.speaking_observe('rejection_detail',category='LOCAL_YES_NO_ONLY')
         raise ValueError('Speaking task cannot be yes/no only.')
     start=source.index(quote);end=start+len(quote)
     left=max(0,start-350);right=min(len(source),end+350)
     # Surrounding context is exact, bounded and may have clipped edges; the
     # verifier must reject tasks needing facts beyond it.
+    diagnostics.speaking_observe('prepare_valid')
     return {'version':1,'level':level,'task':task,'instruction':instruction,'quote':quote,
         'context':source[left:right],'quote_start':start-left,'quote_end':end-left,
         'expected_response_context':expected}
