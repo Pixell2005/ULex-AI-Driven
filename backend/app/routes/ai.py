@@ -9,7 +9,7 @@ import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_serializer
 
 from app.core.config import settings
 from app.core import generation_diagnostics as diagnostics
@@ -86,6 +86,10 @@ class SafeQuestion(BaseModel):
     options: list[str]
 
 
+class SpeakingContext(BaseModel):
+    text: str = Field(min_length=1,max_length=1200)
+
+
 class ExerciseResponse(BaseModel):
     """
     Public API response for a generated exercise.
@@ -109,6 +113,13 @@ class ExerciseResponse(BaseModel):
     passage:       Optional[str]
     script:        Optional[str] = None  # never return the listening transcript
     questions:     list[SafeQuestion] = Field(default_factory=list)
+    speaking_context: Optional[SpeakingContext] = None
+
+    @model_serializer(mode='wrap')
+    def serialize(self,handler):
+        result=handler(self)
+        if self.skill!='speaking' or self.speaking_context is None:result.pop('speaking_context',None)
+        return result
 
 
 @router.post("/exercise", response_model=ExerciseResponse)

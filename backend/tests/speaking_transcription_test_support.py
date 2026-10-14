@@ -13,6 +13,8 @@ FILES={'backend/app/services/speaking_media.py','backend/app/services/speaking_s
 
 
 def before_media(name,data):
+    from speaking_visible_test_support import before_visible
+    data=before_visible(name,data)
     if name not in FILES:return data
     raw=subprocess.check_output(['git','show','9e4d020:'+name],cwd=ROOT)
     baseline=json.loads((ROOT/'docs/speaking-s3-baseline.json').read_text(encoding='utf-8-sig'))['files']

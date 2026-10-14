@@ -5,7 +5,7 @@ from app.core import generation_diagnostics as diagnostics
 from app.services import openai_service as provider
 
 TASK_CHECKS=('task_grounded','evidence_supports_task','english_suitable','cefr_suitable','speaking_suitable',
-    'answerable_from_material','not_trivia_only','not_yes_no_only','no_unsupported_source_claim')
+    'answerable_from_material','not_trivia_only','not_yes_no_only','no_unsupported_source_claim','visible_context_sufficient')
 FEEDBACK_CHECKS=('transcript_faithful','corrections_real','explanations_match','source_claims_supported',
     'no_invented_error','no_acoustic_claim','improved_answer_relevant','improved_answer_consistent',
     'cefr_suitable','scores_calibrated','praise_supported','english_suitable')
@@ -121,10 +121,20 @@ async def verify(client,kind,payload):
         ' Return exactly one JSON object with candidate_index=0 and all listed strict booleans. All true iff reason_code=ACCEPTED; otherwise at least one false and a fixed negative reason. '
         'No explanations, reasoning or chain-of-thought. Contract: '+json.dumps(schema))
     if kind=='task':
+        system+=(' Judge answerability strictly from student_view: only prompt, instruction and visible context. '
+            'Private quote/context/expected_response_context must never supply missing Student facts. '
+            'For CONTEXT_GROUNDED require every requested fact, introduced named entities, pronoun antecedents and BOTH comparison sides in visible context. '
+            'Reject model-answer/teacher-only context and hidden facts. For SELF_CONTAINED require independently understandable personal/general experience/opinion/scenario '
+            'with no hidden facts; interpret answerable_from_material as genuine thematic/communicative grounding, not demanding the Student copy source facts. '
+            'Unrelated topic drift fails. visible_context_sufficient must be true for acceptance, including self-contained tasks without context.')
+        system+=(' speaking_suitable also requires task_mode to match the actual communicative activity; relabeling a description as opinion is not variety. '
+            'public_context is an exact server-authoritative Teacher excerpt and valid material evidence, including necessary related facts beyond the private quote window. '
+            'The quote anchors the chosen concept; judge required source facts against the complete visible stimulus. '
+            'Reject a visible stimulus that exposes teacher-only/model-answer content or irrelevant material unrelated to the task.')
         system+=(' Return ONLY the required object with exactly the listed keys, no additional fields or explanation field. '
             'candidate_index must be JSON integer 0, never a float, string, boolean or null. '
             'Every check must be JSON true or false. reason_code must be ONE fixed enum string, never an array or explanation. '
-            'No markdown or code fences. All nine booleans true iff reason_code == ACCEPTED. '
+            'No markdown or code fences. All required booleans true iff reason_code == ACCEPTED. '
             'If any boolean is false, reason_code must be an allowed negative enum string.')
     if kind=='task':diagnostics.speaking_observe('semantic_start')
     try:data=await request(client,[{'role':'system','content':system},{'role':'user','content':json.dumps(payload)}],tokens=600,call_kind='TASK_VERIFIER' if kind=='task' else None)

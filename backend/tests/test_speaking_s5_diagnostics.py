@@ -185,10 +185,10 @@ class PreservationTests(unittest.TestCase):
     def test_semantic_verifier_contract_equal_checkpoint(self):
         from speaking_s5_diagnostics_test_support import original
         old={};exec(compile(original('backend/app/services/speaking_semantics.py'),'<checkpoint>','exec'),old)
-        self.assertEqual(old['TASK_CHECKS'],semantic.TASK_CHECKS)
-        for failed in [None,*semantic.TASK_CHECKS]:
+        self.assertEqual(old['TASK_CHECKS'],semantic.TASK_CHECKS[:-1])
+        for failed in [None,*old['TASK_CHECKS']]:
             value=decision(failed=failed,reason='UNCERTAIN' if failed else 'ACCEPTED')
-            self.assertEqual(old['verdict'](value,old['TASK_CHECKS']),semantic.verdict(value,semantic.TASK_CHECKS))
+            self.assertEqual(old['verdict']({k:v for k,v in value.items() if k!='visible_context_sufficient'},old['TASK_CHECKS']),semantic.verdict(value,semantic.TASK_CHECKS))
 
 
 class HttpDiagnosticTests(unittest.TestCase):

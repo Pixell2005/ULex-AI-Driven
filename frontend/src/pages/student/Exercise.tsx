@@ -585,6 +585,10 @@ export default function Exercise() {
         <SubmitErrorBanner />
         <div className="px-6 space-y-5">
           {/* Prompt card */}
+          {aiExercise.speaking_context?.text && <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <h2 className="text-xs font-600 text-speak uppercase tracking-wide mb-3">Speaking Context</h2>
+            <p className="bg-speak-bg rounded-xl p-4 text-sm text-gray-700 leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{aiExercise.speaking_context.text}</p>
+          </section>}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <p className="text-xs font-600 text-speak uppercase tracking-wide mb-3">Speaking prompt</p>
             <p className="text-gray-900 font-600 leading-relaxed text-base">{aiQuestion}</p>

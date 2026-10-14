@@ -31,6 +31,7 @@ class SavedReviewTests(unittest.TestCase):
         if table=='practice_sessions':return copy.deepcopy(self.row)
         if table=='exercise_questions':return {'question_text':TASK['question'],'correct_index':3,'review_metadata':{'PRIVATE':'secret'}}
         if table=='materials':return {'title':'Plant Growth','file_url':'PRIVATE_LOCATOR'}
+        if table=='practice_generation_actions':return None
         raise AssertionError('Unexpected private query: '+table)
     def request(self,profile=ACTIVE):
         with (patch('app.core.authorization.supabase_get_one',return_value=profile),patch('app.routes.evaluate.supabase_get_one',side_effect=self.read),
@@ -46,7 +47,7 @@ class SavedReviewTests(unittest.TestCase):
         self.assertEqual(context['practice_seconds'],37);self.assertEqual(data['score'],85)
         for private in ['correct_index','review_metadata','PRIVATE','receipt','sha256','expected_response_context','safe_response']:
             self.assertNotIn(private,result.text)
-        self.assertEqual([t for t,_,_ in self.reads],['practice_sessions','exercise_questions','materials'])
+        self.assertEqual([t for t,_,_ in self.reads],['practice_sessions','exercise_questions','materials','practice_generation_actions'])
         self.assertEqual(self.reads[1][2],('question_text',))
     def test_zero_score_and_saved_review_recovery_no_write(self):
         self.row['score']=0;self.row['score_breakdown']={c:0 for c in self.row['score_breakdown']}

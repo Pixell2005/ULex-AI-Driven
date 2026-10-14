@@ -16,7 +16,7 @@ from app.services.learning_review import CRITERIA,stored_review
 SOURCE='Plants use sunlight to make food in their leaves. This process helps plants grow and provides energy for living things.'
 TASK={'question':'Explain how sunlight helps plants make food.','instruction':'Give a short explanation and one example from the material.',
     'source_quote':'Plants use sunlight to make food in their leaves.','expected_response_context':'Sunlight, leaves and making food for plant growth.'}
-EVIDENCE_TASK={k:v for k,v in TASK.items() if k!='source_quote'}|{'evidence_id':'E1'}
+EVIDENCE_TASK={k:v for k,v in TASK.items() if k!='source_quote'}|{'evidence_id':'E1','task_mode':'CONTEXT_EXPLANATION','context_requirement':'CONTEXT_GROUNDED','context_evidence_ids':['E1','E2']}
 TRANSCRIPT='Plants use sunlight in their leaves to make food. This gives them energy to grow.'
 
 

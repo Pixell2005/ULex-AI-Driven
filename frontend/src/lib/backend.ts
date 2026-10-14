@@ -56,6 +56,7 @@ export interface ExerciseResponse {
   passage: string | null;
   script: string | null;
   questions?: ExerciseQuestion[];
+  speaking_context?: { text: string } | null;
 }
 
 // ── Shared fetch helpers ──────────────────────────────────────────────────────
@@ -119,7 +120,9 @@ async function _handleJson<T>(res: Response, guard: (v: any) => boolean = v => o
 }
 function exerciseShape(v: any): boolean {
   if (!object(v) || "correct_index" in v || v.success !== true || !["session_id", "material_id", "level", "instruction"].every(k => text(v[k])) || !skills.includes(v.skill)) return false;
-  if (v.skill === "writing" || v.skill === "speaking") return text(v.question);
+  if (v.skill === "speaking") return text(v.question) && (v.speaking_context == null ||
+    (object(v.speaking_context) && Object.keys(v.speaking_context).length === 1 && text(v.speaking_context.text) && v.speaking_context.text.length <= 1200));
+  if (v.skill === "writing") return text(v.question);
   return Array.isArray(v.questions) && v.questions.length === 5 && v.questions.every((q: any, i: number) => object(q) && q.question_index === i && text(q.question) && Array.isArray(q.options) && q.options.length === 4 && q.options.every(text) && new Set(q.options).size === 4 && !("correct_index" in q)) &&
     (v.skill === "reading" ? text(v.passage) : v.script === null);
 }

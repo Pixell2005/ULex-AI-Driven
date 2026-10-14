@@ -10,12 +10,16 @@ export interface SpeakingReviewContext {
   material_title: string | null;
   created_at: string | null;
   practice_seconds: number | null;
+  text?: string | null;
+  instruction?: string | null;
 }
 export const speakingCriteria = ["content", "grammar", "vocabulary", "organization"] as const;
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const optionalText = (v: unknown, max: number) => v === null || (typeof v === "string" && !!v.trim() && v.length <= max);
 export function speakingContext(value: unknown): SpeakingReviewContext | null {
   if (!object(value) || value.version !== 1 ||
+    (value.text !== undefined && !optionalText(value.text,1200)) ||
+    (value.instruction !== undefined && !optionalText(value.instruction,500)) ||
     !optionalText(value.prompt,3000) || !optionalText(value.transcript,10000) ||
     !optionalText(value.material_title,500) || !optionalText(value.created_at,100) ||
     !(value.level === null || ["A1","A2","B1","B2","C1","C2"].includes(value.level as string)) ||
@@ -26,7 +30,9 @@ export function speakingContext(value: unknown): SpeakingReviewContext | null {
   return { version:1, prompt:value.prompt as string|null, transcript:value.transcript as string|null,
     transcript_origin:value.transcript_origin as SpeakingReviewContext["transcript_origin"],
     level:value.level as string|null, material_title:value.material_title as string|null,
-    created_at:value.created_at as string|null, practice_seconds:value.practice_seconds as number|null };
+    created_at:value.created_at as string|null, practice_seconds:value.practice_seconds as number|null,
+    ...(value.text !== undefined ? {text:value.text as string|null} : {}),
+    ...(value.instruction !== undefined ? {instruction:value.instruction as string|null} : {}) };
 }
 export function speakingReview(data: EvaluateResponse): LearningReview | null {
   if (!validReview(data.review) || !data.review.criteria_reviews) return null;

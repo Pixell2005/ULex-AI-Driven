@@ -170,12 +170,22 @@ def productive(task,instruction):
 
 
 def validate(value,task,level):
-    if not isinstance(value,dict) or set(value)!=FIELDS or type(value['version']) is not int or value['version']!=1 or value['level']!=level or value['task']!=task:
+    from app.services.speaking_task import MODES,FORMS,MAX_CONTEXT,REQUIRED
+    version=value.get('version') if isinstance(value,dict) else None
+    expected=FIELDS|{'task_mode','context_requirement','public_context'} if version==2 else FIELDS
+    if not isinstance(value,dict) or set(value)!=expected or type(version) is not int or version not in (1,2) or value['level']!=level or value['task']!=task:
         raise ValueError('Saved Speaking evidence is unavailable.')
     for key,limit in [('task',1000),('instruction',500),('quote',800),('context',1600),('expected_response_context',400)]:text(value[key],limit)
     a,b=value['quote_start'],value['quote_end']
     if type(a) is not int or type(b) is not int or not 0<=a<b<=len(value['context']) or value['context'][a:b]!=value['quote']:
         raise ValueError('Saved Speaking evidence is unavailable.')
+    if version==2:
+        if value['task_mode'] not in MODES or value['context_requirement'] not in FORMS:raise ValueError('Saved Speaking task is unavailable.')
+        public=value['public_context']
+        if value['context_requirement']=='SELF_CONTAINED':
+            if public is not None or value['task_mode'] in REQUIRED:raise ValueError('Saved Speaking task is unavailable.')
+        elif not isinstance(public,str) or not public.strip() or len(public)>MAX_CONTEXT or value['quote'] not in public:
+            raise ValueError('Saved Speaking task is unavailable.')
     return value
 
 
@@ -202,7 +212,11 @@ def decode(instruction,task,level):
 def public_response(response):
     if response.get('skill')!='speaking':return response
     evidence=decode(response.get('instruction'),response.get('question'),response.get('level'))
-    return {**response,'instruction':evidence['instruction']} if evidence else response
+    if not evidence:return response
+    result={**response,'instruction':evidence['instruction']}
+    result.pop('speaking_context',None)
+    if evidence.get('version')==2 and evidence['public_context'] is not None:result['speaking_context']={'text':evidence['public_context']}
+    return result
 
 
 def load(session,task,level):
@@ -216,4 +230,5 @@ def load(session,task,level):
         or row.get('skill')!='speaking' or row.get('cefr_level')!=level or not isinstance(response,dict)
         or response.get('skill')!='speaking' or response.get('session_id')!=str(session['id']) or response.get('question')!=task or response.get('level')!=level):
         raise ValueError('Saved Speaking evidence is unavailable.')
-    return decode(response.get('instruction'),task,level)
+    from app.services.speaking_task import grading_source
+    return grading_source(decode(response.get('instruction'),task,level))

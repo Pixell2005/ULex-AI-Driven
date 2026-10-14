@@ -57,7 +57,7 @@ class GenerationAudit(unittest.TestCase):
     def test_accumulated_history_all_four_skills(self):
         for skill in ('reading', 'listening', 'writing', 'speaking'):
             candidate = output(skill) if skill in ('reading', 'listening') else {'instruction': 'Respond to the task.', 'question': 'Describe why Maya enjoys a visit to the garden.', 'source_quote': SOURCE}
-            if skill=='speaking':candidate['expected_response_context']='Maya visits the garden and enjoys its quiet mornings.';candidate.pop('source_quote');candidate['evidence_id']='E1'
+            if skill=='speaking':candidate['expected_response_context']='Maya visits the garden and enjoys its quiet mornings.';candidate.pop('source_quote');candidate['evidence_id']='E1';candidate.update(task_mode='CONTEXT_EXPLANATION',context_requirement='CONTEXT_GROUNDED',context_evidence_ids=['E1'])
             texts = [q['question'] for q in candidate['questions']] if 'questions' in candidate else [candidate['question']]
             for practices in (0, 1, 5, 10, 20, 50):
                 recent = (texts * practices)[:40]
@@ -212,7 +212,7 @@ class RouteAudit(unittest.TestCase):
     def test_exact_history_is_http_422_in_all_skills(self):
         for skill in ('reading', 'listening', 'writing', 'speaking'):
             candidate = output(skill) if skill in ('reading', 'listening') else {'instruction': 'Respond to the task.', 'question': 'Describe why Maya enjoys a visit to the garden.', 'source_quote': SOURCE}
-            if skill=='speaking':candidate['expected_response_context']='Maya visits the garden and enjoys its quiet mornings.';candidate.pop('source_quote');candidate['evidence_id']='E1'
+            if skill=='speaking':candidate['expected_response_context']='Maya visits the garden and enjoys its quiet mornings.';candidate.pop('source_quote');candidate['evidence_id']='E1';candidate.update(task_mode='CONTEXT_EXPLANATION',context_requirement='CONTEXT_GROUNDED',context_evidence_ids=['E1'])
             recent = [q['question'] for q in candidate['questions']] if 'questions' in candidate else [candidate['question']]
             create = AsyncMock(return_value=completion(candidate))
             create=semantic_transport(create)

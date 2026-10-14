@@ -160,7 +160,7 @@ class SchemaPreservationTests(unittest.TestCase):
     def test_feedback_request_prompt_and_outcomes_frozen(self):
         root=Path(__file__).resolve().parents[2]
         old={};exec(compile(subprocess.check_output(['git','show','6d26ec7:backend/app/services/speaking_semantics.py'],cwd=root),'<checkpoint>','exec'),old)
-        self.assertEqual(old['TASK_CHECKS'],semantic.TASK_CHECKS);self.assertEqual(old['REASONS'],semantic.REASONS);self.assertEqual(old['CEFR'],semantic.CEFR)
+        self.assertEqual(old['TASK_CHECKS'],semantic.TASK_CHECKS[:-1]);self.assertEqual(old['REASONS'],semantic.REASONS);self.assertEqual(old['CEFR'],semantic.CEFR)
         for value in [decision('feedback'),decision('feedback',failed='scores_calibrated',reason='UNGROUNDED')]:
             requests=[];results=[]
             for verify in [old['verify'],semantic.verify]:
@@ -169,7 +169,7 @@ class SchemaPreservationTests(unittest.TestCase):
     def test_only_two_production_files_changed_and_strict_json_unchanged(self):
         root=Path(__file__).resolve().parents[2]
         allowed={'backend/app/services/speaking_semantics.py','backend/app/core/generation_diagnostics.py'}
-        paths=subprocess.check_output(['git','ls-files','backend/app','frontend/src','supabase'],cwd=root,text=True).splitlines()
+        paths=subprocess.check_output(['git','ls-tree','-r','--name-only','6d26ec7','--','backend/app','frontend/src','supabase'],cwd=root,text=True).splitlines()
         for name in paths:
             if name in allowed:continue
             old=subprocess.check_output(['git','show','6d26ec7:'+name],cwd=root)

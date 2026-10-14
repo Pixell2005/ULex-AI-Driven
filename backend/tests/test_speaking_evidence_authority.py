@@ -79,6 +79,8 @@ class CatalogTests(unittest.TestCase):
         with self.assertRaises(ValueError):source.prepare_evidence(NEW_TASK,SOURCE,'B1',catalog)
 
 
+GEN_TASK={**NEW_TASK,'task_mode':'CONTEXT_EXPLANATION','context_requirement':'CONTEXT_GROUNDED','context_evidence_ids':['E1','E2']}
+
 class GenerationTests(unittest.IsolatedAsyncioTestCase):
     async def run_case(self,outputs,material=SOURCE,recent=None):
         client,call=fake(outputs)
@@ -92,7 +94,7 @@ class GenerationTests(unittest.IsolatedAsyncioTestCase):
     async def test_old_quote_copy_mismatch_now_reaches_semantic_without_fuzzy_matching(self):
         material=SOURCE.replace('sunlight to','sunlight  to').replace('leaves.','leaves!')
         with self.assertRaises(ValueError):source.prepare(TASK,material,'B1')
-        outcome,result,call,trace,setup=await self.run_case([NEW_TASK,decision()],material)
+        outcome,result,call,trace,setup=await self.run_case([GEN_TASK,decision()],material)
         self.assertEqual(outcome,'accepted');self.assertEqual(call.await_count,2)
         self.assertEqual(result.speaking_provenance['quote'],'Plants use sunlight  to make food in their leaves!')
         setup.assert_called_once_with(max_retries=0,timeout=45.0)
@@ -100,34 +102,34 @@ class GenerationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(prompt['evidence_catalog']['E1'],result.speaking_provenance['quote'])
         self.assertEqual(trace.data['attempts'][0]['speaking']['semantic_result'],'ACCEPTED')
     async def test_semantic_repair_bounded_four_calls(self):
-        outcome,_,call,trace,_=await self.run_case([NEW_TASK,decision(failed='task_grounded',reason='UNGROUNDED'),NEW_TASK,decision()])
+        outcome,_,call,trace,_=await self.run_case([GEN_TASK,decision(failed='task_grounded',reason='UNGROUNDED'),GEN_TASK,decision()])
         self.assertEqual(outcome,'accepted');self.assertEqual(call.await_count,4)
         self.assertEqual([c['call_kind'] for c in trace.data['speaking']['calls']],['GENERATION','TASK_VERIFIER']*2)
     async def test_every_semantic_check_still_rejects(self):
         from app.services.speaking_semantics import TASK_CHECKS
         for check in TASK_CHECKS:
-            outcome,_,call,_,_=await self.run_case([NEW_TASK,decision(failed=check,reason='UNCERTAIN')]*2)
+            outcome,_,call,_,_=await self.run_case([GEN_TASK,decision(failed=check,reason='UNCERTAIN')]*2)
             self.assertEqual(outcome,'ValueError');self.assertEqual(call.await_count,4)
     async def test_invalid_id_repair_three_calls(self):
-        outcome,_,call,trace,_=await self.run_case([{**NEW_TASK,'evidence_id':'PRIVATE_INVALID'},NEW_TASK,decision()])
+        outcome,_,call,trace,_=await self.run_case([{**GEN_TASK,'evidence_id':'PRIVATE_INVALID'},GEN_TASK,decision()])
         self.assertEqual(outcome,'accepted');self.assertEqual(call.await_count,3)
         first=trace.data['attempts'][0]['speaking']
         self.assertEqual(first['rejection_category'],'EVIDENCE_ID_INVALID');self.assertFalse(first['evidence_id_valid'])
         self.assertNotIn('PRIVATE_INVALID',json.dumps(trace.data))
     async def test_two_bad_ids_or_malformed_json_exhaust_two_calls(self):
-        for outputs in [[{**NEW_TASK,'evidence_id':'E99'}]*2,['{','{'],['{"x":1,"x":2}']*2]:
+        for outputs in [[{**GEN_TASK,'evidence_id':'E99'}]*2,['{','{'],['{"x":1,"x":2}']*2]:
             outcome,_,call,_,_=await self.run_case(outputs)
             self.assertEqual(outcome,'ValueError');self.assertEqual(call.await_count,2)
     async def test_malformed_verifier_fails_no_additional_call(self):
         for value in ['{',{'candidate_index':99}]:
-            outcome,_,call,_,_=await self.run_case([NEW_TASK,value])
+            outcome,_,call,_,_=await self.run_case([GEN_TASK,value])
             self.assertEqual(outcome,'RuntimeError');self.assertEqual(call.await_count,2)
     async def test_empty_catalog_zero_client_setup(self):
         for material in ['Page 1','The history of the garden includes many plants and flowers without a complete ending']:
             outcome,_,call,_,setup=await self.run_case([],material)
             self.assertEqual(outcome,'ValueError');self.assertEqual(call.await_count,0);setup.assert_not_called()
     async def test_trace_counts_only_no_source_evidence_or_provider_text(self):
-        outcome,result,_,trace,_=await self.run_case([NEW_TASK,decision()])
+        outcome,result,_,trace,_=await self.run_case([GEN_TASK,decision()])
         self.assertEqual(outcome,'accepted')
         record=trace.data['attempts'][0]['speaking']
         self.assertTrue(record['evidence_id_valid']);self.assertEqual(record['selected_evidence_index'],1)
@@ -140,7 +142,7 @@ class PreservationTests(unittest.TestCase):
     def test_production_scope_frozen_except_evidence_authority_and_verifier_hardening(self):
         root=Path(__file__).resolve().parents[2]
         allowed={'backend/app/services/speaking_source.py','backend/app/services/speaking_generation.py','backend/app/core/generation_diagnostics.py','backend/app/services/speaking_semantics.py'}
-        tracked=subprocess.check_output(['git','ls-files','backend/app','frontend/src','supabase'],cwd=root,text=True).splitlines()
+        tracked=subprocess.check_output(['git','ls-tree','-r','--name-only','7ccfed9','--','backend/app','frontend/src','supabase'],cwd=root,text=True).splitlines()
         for name in tracked:
             if name in allowed:continue
             raw=subprocess.check_output(['git','show','7ccfed9:'+name],cwd=root)
@@ -155,7 +157,7 @@ class PreservationTests(unittest.TestCase):
         old=subprocess.check_output(['git','show','7ccfed9:backend/app/services/speaking_source.py'],cwd=root,text=True)
         def functions(raw):return {n.name:ast.dump(n,include_attributes=False) for n in ast.parse(raw).body if isinstance(n,ast.FunctionDef)}
         before=functions(old);after=functions((root/'backend/app/services/speaking_source.py').read_text())
-        for name in ['usable_source','text','validate','encode','decode','public_response','load']:self.assertEqual(before[name],after[name],name)
+        for name in ['usable_source','text','encode','decode']:self.assertEqual(before[name],after[name],name)
 
 
 if __name__=='__main__':unittest.main()

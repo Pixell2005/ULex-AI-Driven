@@ -24,9 +24,14 @@ export default function SpeakingSavedResult({ data, onNavigate, notice }: { data
       <div><h2 className="text-sm text-gray-500">Overall Score</h2><p className={`text-4xl font-800 ${band.tone}`}>{data.score}%</p></div>
       {seconds != null && <p className="text-sm text-gray-600">Practice Time: {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</p>}
     </header>
+    {context?.text && <section className={card}>
+      <h2 className="font-700 text-gray-900">Speaking Context</h2>
+      <p className="bg-speak-bg rounded-xl p-4 text-sm text-gray-700 whitespace-pre-wrap">{context.text}</p>
+    </section>}
     <section className={card}>
       <h2 className="font-700 text-gray-900">Speaking Task</h2>
       <p className="text-sm text-gray-700 whitespace-pre-wrap">{context?.prompt ?? "Task unavailable for this older practice."}</p>
+      {context?.instruction && <p className="text-sm text-gray-600 whitespace-pre-wrap">{context.instruction}</p>}
     </section>
     <section className={card}>
       <h2 className="font-700 text-gray-900">Your Transcript</h2>
