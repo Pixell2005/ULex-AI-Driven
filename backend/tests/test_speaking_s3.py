@@ -16,6 +16,7 @@ from app.services.learning_review import CRITERIA,stored_review
 SOURCE='Plants use sunlight to make food in their leaves. This process helps plants grow and provides energy for living things.'
 TASK={'question':'Explain how sunlight helps plants make food.','instruction':'Give a short explanation and one example from the material.',
     'source_quote':'Plants use sunlight to make food in their leaves.','expected_response_context':'Sunlight, leaves and making food for plant growth.'}
+EVIDENCE_TASK={k:v for k,v in TASK.items() if k!='source_quote'}|{'evidence_id':'E1'}
 TRANSCRIPT='Plants use sunlight in their leaves to make food. This gives them energy to grow.'
 
 
@@ -107,10 +108,10 @@ class SemanticContractTests(unittest.TestCase):
 class GenerationTests(unittest.IsolatedAsyncioTestCase):
     async def test_valid_cefr_matrix_and_bounded_evidence(self):
         tasks={'A1':'Describe how a plant gets food.','A2':'Explain how sunlight helps a plant grow.',
-            'B1':TASK['question'],'B2':'Discuss the relationship between sunlight and plant growth.',
+            'B1':EVIDENCE_TASK['question'],'B2':'Discuss the relationship between sunlight and plant growth.',
             'C1':'Synthesize the material to explain the significance of sunlight for plant growth.'}
         for level,question in tasks.items():
-            candidate={**TASK,'question':question};fake,call=client([candidate,decision()])
+            candidate={**EVIDENCE_TASK,'question':question};fake,call=client([candidate,decision()])
             with patch('app.services.openai_service._get_client',return_value=fake) as setup:
                 exercise=await generate(SOURCE,level,[],[])
             self.assertEqual(exercise.question,question);self.assertEqual(call.await_count,2)
@@ -118,36 +119,36 @@ class GenerationTests(unittest.IsolatedAsyncioTestCase):
             payload=json.loads(call.await_args_list[1].kwargs['messages'][1]['content'])
             self.assertEqual(payload['level'],level);self.assertEqual(payload['quote'],TASK['source_quote'])
     async def test_genuine_quote_unrelated_task_rejected_then_repaired(self):
-        bad={**TASK,'question':'Describe your favorite holiday.'}
-        fake,call=client([bad,decision(failed='task_grounded',reason='UNGROUNDED'),TASK,decision()])
+        bad={**EVIDENCE_TASK,'question':'Describe your favorite holiday.'}
+        fake,call=client([bad,decision(failed='task_grounded',reason='UNGROUNDED'),EVIDENCE_TASK,decision()])
         with patch('app.services.openai_service._get_client',return_value=fake):result=await generate(SOURCE,'B1',[],[])
-        self.assertEqual(result.question,TASK['question']);self.assertEqual(call.await_count,4)
+        self.assertEqual(result.question,EVIDENCE_TASK['question']);self.assertEqual(call.await_count,4)
     async def test_cefr_english_answerability_and_task_semantic_rejections(self):
         for field in ['english_suitable','cefr_suitable','speaking_suitable','evidence_supports_task','answerable_from_material','not_trivia_only','not_yes_no_only','no_unsupported_source_claim']:
-            fake,call=client([TASK,decision(failed=field,reason='UNCERTAIN'),TASK,decision(failed=field,reason='UNCERTAIN')])
+            fake,call=client([EVIDENCE_TASK,decision(failed=field,reason='UNCERTAIN'),EVIDENCE_TASK,decision(failed=field,reason='UNCERTAIN')])
             with patch('app.services.openai_service._get_client',return_value=fake),self.assertRaises(ValueError):await generate(SOURCE,'B1',[],[])
             self.assertEqual(call.await_count,4)
         for level,question in [('A1','Critically evaluate nuanced implications of photosynthesis for ecosystems.'),
             ('C1','Name one thing plants use.')]:
-            candidate={**TASK,'question':question}
+            candidate={**EVIDENCE_TASK,'question':question}
             fake,call=client([candidate,decision(failed='cefr_suitable',reason='CEFR_MISMATCH')]*2)
             with patch('app.services.openai_service._get_client',return_value=fake),self.assertRaises(ValueError):await generate(SOURCE,level,[],[])
             self.assertEqual(call.await_count,4)
     async def test_local_failure_skips_verifier_then_repairs(self):
-        for candidate in [{**TASK,'source_quote':'invented quote'},{**TASK,'question':'Jelaskan dengan contoh.'},{**TASK,'question':'Choose the correct answer.'}]:
-            fake,call=client([candidate,TASK,decision()])
+        for candidate in [{**EVIDENCE_TASK,'evidence_id':'E99'},{**EVIDENCE_TASK,'question':'Jelaskan dengan contoh.'},{**EVIDENCE_TASK,'question':'Choose the correct answer.'}]:
+            fake,call=client([candidate,EVIDENCE_TASK,decision()])
             with patch('app.services.openai_service._get_client',return_value=fake):await generate(SOURCE,'B1',[],[])
             self.assertEqual(call.await_count,3)
     async def test_history_variation_preferred_valid_fallback_allowed(self):
-        alternative={**TASK,'question':'Describe the role of leaves in making food for plant growth.'}
-        fake,call=client([TASK,decision(),alternative,decision()])
-        with patch('app.services.openai_service._get_client',return_value=fake):result=await generate(SOURCE,'B1',[TASK['question']],[45])
+        alternative={**EVIDENCE_TASK,'question':'Describe the role of leaves in making food for plant growth.'}
+        fake,call=client([EVIDENCE_TASK,decision(),alternative,decision()])
+        with patch('app.services.openai_service._get_client',return_value=fake):result=await generate(SOURCE,'B1',[EVIDENCE_TASK['question']],[45])
         self.assertEqual(result.question,alternative['question']);self.assertEqual(call.await_count,4)
-        fake,call=client([TASK,decision(),{**TASK,'source_quote':'invalid'}])
-        with patch('app.services.openai_service._get_client',return_value=fake):result=await generate(SOURCE,'B1',[TASK['question']],[])
-        self.assertEqual(result.question,TASK['question']);self.assertEqual(call.await_count,3)
+        fake,call=client([EVIDENCE_TASK,decision(),{**EVIDENCE_TASK,'evidence_id':'E99'}])
+        with patch('app.services.openai_service._get_client',return_value=fake):result=await generate(SOURCE,'B1',[EVIDENCE_TASK['question']],[])
+        self.assertEqual(result.question,EVIDENCE_TASK['question']);self.assertEqual(call.await_count,3)
     async def test_malformed_verifier_fails_closed_no_more_generation(self):
-        fake,call=client([TASK,{'candidate_index':999}])
+        fake,call=client([EVIDENCE_TASK,{'candidate_index':999}])
         with patch('app.services.openai_service._get_client',return_value=fake),self.assertRaises(RuntimeError):await generate(SOURCE,'B1',[],[])
         self.assertEqual(call.await_count,2)
     async def test_unsuitable_material_never_sets_up_provider(self):
@@ -257,7 +258,7 @@ class RouteTests(unittest.TestCase):
         def rpc(name,params):
             if name=='recover_generated_practice':return saved[0] if saved else None
             result=safe_rpc(name,params);saved.append(result);return result
-        fake,call=client([TASK,decision()])
+        fake,call=client([EVIDENCE_TASK,decision()])
         with (patch('app.routes.ai.require_material_access'),patch('app.routes.ai.supabase_get_one',side_effect=lambda table,*a,**k:
             {'id':MATERIAL,'file_url':'private.pdf'} if table=='materials' else {**ACTIVE,'cefr_level':'B1'}),
             patch('app.routes.ai.load_recent_context',return_value=([],[])),patch('app.routes.ai.extract_from_private_storage',return_value=NS(text=SOURCE)),

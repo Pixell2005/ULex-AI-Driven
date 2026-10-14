@@ -7,6 +7,91 @@ from app.core import generation_diagnostics as diagnostics
 PREFIX = '_ulex_speaking_source_v1:'
 FIELDS = {'version','level','task','instruction','quote','context','quote_start','quote_end','expected_response_context'}
 
+CATALOG_ITEMS = 24
+CATALOG_ITEM_CHARS = 800
+CATALOG_TOTAL_CHARS = 4000
+_ARTIFACT = re.compile(r'(?:https?://|www\.|copyright|all rights reserved)|^(?:page\s*\d|references?\b|bibliography\b|glossary\b|learning objectives?\b|instructions?\b|exercise\s*\d|answer key\b|student name\b|course code\b|choose the\b|fill in\b|submit your\b|repeat after\b)', re.I)
+_SPEAKER = re.compile(r'^([A-Z][A-Za-z -]{0,30}):\s+')
+
+
+def evidence_catalog(source):
+    """Bounded exact spans; never rewrite, join unrelated units or repair text.
+
+    Complete labelled turns require two distinct labels in the block. Prose
+    retains PDF line wraps inside contiguous sentences; artifact/label lines
+    break a prose run. No omitted line can be bridged into evidence.
+    """
+    if not isinstance(source,str) or len(source)>4000:
+        raise ValueError('No suitable Speaking evidence was found.')
+    lines=list(re.finditer(r'[^\n]+',source))
+    labels={m.group(1) for line in lines if (m:=_SPEAKER.match(line.group().strip()))}
+    dialogue_cue=any(_SPEAKER.match(line.group().strip()) and
+        re.search(r'\b(?:i|you|we|my|your|our|please|thanks|hello|hi)\b|\?',line.group().split(':',1)[1],re.I)
+        for line in lines)
+    runs=[];prose_start=None;prose_end=None
+    for line in lines:
+        raw=line.group(); stripped=raw.strip()
+        speaker=_SPEAKER.match(stripped)
+        if speaker or _ARTIFACT.search(stripped):
+            if prose_start is not None:runs.append((prose_start,prose_end,False));prose_start=None
+            if speaker and len(labels)>=2 and dialogue_cue and not _ARTIFACT.search(stripped):
+                runs.append((line.start()+len(raw)-len(raw.lstrip()),line.end()-len(raw)+len(raw.rstrip()),True))
+        else:
+            if prose_start is None:prose_start=line.start()
+            prose_end=line.end()
+    if prose_start is not None:runs.append((prose_start,prose_end,False))
+    catalog={};total=0
+    for run_start,run_end,dialogue in runs:
+        raw=source[run_start:run_end]
+        spans=[(run_start,run_end)] if dialogue else [(run_start+m.start(),run_start+m.end())
+            for m in re.finditer(r'\S.*?[.!?](?:[\"\u201d\u2019])?(?=\s|$)',raw,re.S)]
+        for start,end in spans:
+            while start<end and source[start].isspace():start+=1
+            quote=source[start:end]
+            speaker=_SPEAKER.match(quote) if dialogue else None
+            content=quote[speaker.end():] if speaker else quote
+            words=re.findall(r'[A-Za-z]+',content)
+            if (len(words)<5 or len(quote)>CATALOG_ITEM_CHARS or _ARTIFACT.search(quote)
+                or not re.search(r'[.!?][\"\u201d\u2019]?$',quote)
+                or not set(w.lower() for w in words)&{'the','a','an','is','are','was','were','to','of','and','in','for','with','can','has','have','i','you','we','she','he','they','it','my','your','this'}):continue
+            if len(catalog)>=CATALOG_ITEMS or total+len(quote)>CATALOG_TOTAL_CHARS:break
+            catalog[f'E{len(catalog)+1}']={'quote':quote,'start':start,'end':end}
+            total+=len(quote)
+    diagnostics.speaking_observe('catalog',count=len(catalog))
+    if not catalog:
+        diagnostics.speaking_observe('source_failure',category='SOURCE_UNUSABLE')
+        raise ValueError('No suitable Speaking evidence was found.')
+    return catalog
+
+
+def prepare_evidence(data,source,level,catalog):
+    """Only server catalog text can become new generation provenance."""
+    diagnostics.speaking_observe('prepare_start')
+    if not isinstance(data,dict) or set(data)!={'question','instruction','evidence_id','expected_response_context'}:
+        diagnostics.speaking_observe('rejection_detail',category='SCHEMA_FIELD_SET_INVALID')
+        raise ValueError('Invalid Speaking task or evidence.')
+    identifier=data['evidence_id']
+    valid=type(identifier) is str and identifier in catalog
+    diagnostics.speaking_observe('evidence',valid=valid)
+    if not valid:
+        diagnostics.speaking_observe('rejection_detail',category='EVIDENCE_ID_INVALID',field='evidence_id')
+        raise ValueError('Invalid Speaking evidence reference.')
+    item=catalog[identifier];quote=item['quote'];start=item['start'];end=item['end']
+    if (type(start) is not int or type(end) is not int or not 0<=start<end<=len(source)
+        or source[start:end]!=quote or not 0<len(quote)<=CATALOG_ITEM_CHARS):
+        raise ValueError('Invalid Speaking evidence reference.')
+    # Reuse the existing productive/English checks without any quote matching.
+    task=text(data['question'],1000,field='question');instruction=text(data['instruction'],500,field='instruction')
+    expected=text(data['expected_response_context'],400,field='expected_response_context')
+    productive(task,instruction)
+    left=max(0,start-350);right=min(len(source),end+350)
+    result={'version':1,'level':level,'task':task,'instruction':instruction,'quote':quote,
+        'context':source[left:right],'quote_start':start-left,'quote_end':end-left,'expected_response_context':expected}
+    validate(result,task,level)
+    diagnostics.speaking_observe('evidence',valid=True,length=len(quote),index=list(catalog).index(identifier)+1)
+    diagnostics.speaking_observe('prepare_valid')
+    return result
+
 
 def usable_source(text):
     diagnostics.speaking_observe('source_start',outer_length=len(text) if isinstance(text,str) else 0)
@@ -50,6 +135,7 @@ def text(value,limit,*,field=None):
 
 
 def prepare(data,source,level):
+    """Legacy/internal quote contract; new generation uses prepare_evidence."""
     diagnostics.speaking_observe('prepare_start')
     if not isinstance(data,dict) or set(data)!={'question','instruction','source_quote','expected_response_context'}:
         diagnostics.speaking_observe('rejection_detail',category='SCHEMA_FIELD_SET_INVALID')
@@ -61,6 +147,16 @@ def prepare(data,source,level):
     if occurrences!=1:
         diagnostics.speaking_observe('rejection_detail',category='QUOTE_NOT_FOUND' if occurrences==0 else 'QUOTE_NOT_UNIQUE',field='source_quote')
         raise ValueError('Speaking evidence is not an exact unique source excerpt.')
+    productive(task,instruction)
+    start=source.index(quote);end=start+len(quote)
+    left=max(0,start-350);right=min(len(source),end+350)
+    diagnostics.speaking_observe('prepare_valid')
+    return {'version':1,'level':level,'task':task,'instruction':instruction,'quote':quote,
+        'context':source[left:right],'quote_start':start-left,'quote_end':end-left,
+        'expected_response_context':expected}
+
+
+def productive(task,instruction):
     joined=task+' '+instruction
     if re.search(r'\b(?:pilih|jelaskan|jawablah|ceritakan|bagaimana|menurut|dengan|adalah)\b',joined,re.I):
         diagnostics.speaking_observe('rejection_detail',category='LOCAL_NON_ENGLISH')
@@ -71,14 +167,6 @@ def prepare(data,source,level):
     if re.match(r'^(?:is|are|do|does|did|can|will|would|has|have)\b',task,re.I) and not re.search(r'\b(?:explain|describe|reason|why|example|discuss)\b',joined,re.I):
         diagnostics.speaking_observe('rejection_detail',category='LOCAL_YES_NO_ONLY')
         raise ValueError('Speaking task cannot be yes/no only.')
-    start=source.index(quote);end=start+len(quote)
-    left=max(0,start-350);right=min(len(source),end+350)
-    # Surrounding context is exact, bounded and may have clipped edges; the
-    # verifier must reject tasks needing facts beyond it.
-    diagnostics.speaking_observe('prepare_valid')
-    return {'version':1,'level':level,'task':task,'instruction':instruction,'quote':quote,
-        'context':source[left:right],'quote_start':start-left,'quote_end':end-left,
-        'expected_response_context':expected}
 
 
 def validate(value,task,level):

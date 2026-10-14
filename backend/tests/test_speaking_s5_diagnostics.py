@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import AsyncMock,patch
 from app.core import generation_diagnostics as diag
 from app.services import speaking_generation as generation,speaking_source as source,speaking_semantics as semantic
-from test_speaking_s3 import SOURCE,TASK,decision,client
+from test_speaking_s3 import SOURCE,TASK as LEGACY_TASK,EVIDENCE_TASK as TASK,decision,client
 
 
 class DiagnosticTests(unittest.IsolatedAsyncioTestCase):
@@ -40,12 +40,13 @@ class DiagnosticTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(a['local_prepare_reached']);self.assertFalse(a['local_prepare_valid']);self.assertFalse(a['semantic_reached'])
         self.assertEqual(trace.data['speaking']['final_category'],'NO_VALID_SPEAKING_CANDIDATE')
         self.assertEqual(trace.data['final_stage'],'SPEAKING_NO_VALID_CANDIDATE')
-    async def test_quote_zero_and_multiple_are_distinct(self):
-        for quote,material,category,occurrence in [('Absent synthetic fact.',SOURCE,'QUOTE_NOT_FOUND','ZERO'),(TASK['source_quote'],SOURCE+' '+SOURCE,'QUOTE_NOT_UNIQUE','MULTIPLE')]:
-            bad={**TASK,'source_quote':quote};_,trace,_=await self.run_case([bad,bad],material=material)
-            self.assertEqual(self.attempts(trace)[0]['rejection_category'],category);self.assertEqual(self.attempts(trace)[0]['quote_occurrence'],occurrence)
+    async def test_invalid_evidence_ids_are_distinct_from_legacy_quote_failures(self):
+        for identifier in ['E99','e1',' E1']:
+            _,trace,_=await self.run_case([{**TASK,'evidence_id':identifier}]*2)
+            self.assertEqual(self.attempts(trace)[0]['rejection_category'],'EVIDENCE_ID_INVALID')
+            self.assertFalse(self.attempts(trace)[0]['evidence_id_valid'])
     async def test_all_text_categories_and_known_fields(self):
-        for field in ['question','instruction','source_quote','expected_response_context']:
+        for field in ['question','instruction','expected_response_context']:
             for value,category in [(42,'TEXT_TYPE_INVALID'),('  ','TEXT_EMPTY'),('x'*3001,'TEXT_LENGTH_INVALID'),('x\x00y','TEXT_CONTROL_INVALID')]:
                 bad={**TASK,field:value};_,trace,_=await self.run_case([bad,bad])
                 a=self.attempts(trace)[0];self.assertEqual(a['rejection_category'],category);self.assertEqual(a['field'],field)
@@ -66,11 +67,11 @@ class DiagnosticTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(create.await_count,2)
             finally:diag._current.reset(token)
     async def test_local_rejection_then_success_is_three_calls(self):
-        outcome,trace,call=await self.run_case([{**TASK,'source_quote':'absent'},TASK,decision()])
+        outcome,trace,call=await self.run_case([{**TASK,'evidence_id':'E99'},TASK,decision()])
         self.assertEqual(outcome[0],'accepted');self.assertEqual(call.await_count,3)
         self.assertEqual(self.kinds(trace),['GENERATION','GENERATION','TASK_VERIFIER'])
         self.assertEqual(self.attempts(trace)[1]['semantic_result'],'ACCEPTED');self.assertTrue(self.attempts(trace)[1]['accepted_candidate'])
-        self.assertEqual(self.attempts(trace)[1]['quote_occurrence'],'ONE')
+        self.assertTrue(self.attempts(trace)[1]['evidence_id_valid'])
     async def test_semantic_rejection_then_acceptance_four_calls_and_fixed_reason(self):
         negative=decision(failed='cefr_suitable',reason='CEFR_MISMATCH')
         outcome,trace,call=await self.run_case([TASK,negative,TASK,decision()])
@@ -168,36 +169,25 @@ class PreservationTests(unittest.TestCase):
         old={};exec(compile(original('backend/app/services/speaking_source.py'),'<checkpoint>','exec'),old)
         for material in [SOURCE,SOURCE+'\nInstructions: submit your response.',SOURCE+' '+SOURCE,'Page 1','x'*4001]:
             for function in ['usable_source','prepare']:
-                args=(material,) if function=='usable_source' else (TASK,material,'B1')
+                args=(material,) if function=='usable_source' else (LEGACY_TASK,material,'B1')
                 def outcome(call):
                     try:return ('value',call(*args))
                     except Exception as error:return (type(error).__name__,str(error))
                 self.assertEqual(outcome(old[function]),outcome(getattr(source,function)))
-        for field in TASK:
+        for field in LEGACY_TASK:
             for value in [None,42,'',' '*5,'x'*3001,'x\x00y']:
-                data={**TASK,field:value}
+                data={**LEGACY_TASK,field:value}
                 def outcome(call):
                     try:return ('value',call(data,SOURCE,'B1'))
                     except Exception as error:return (type(error).__name__,str(error))
                 self.assertEqual(outcome(old['prepare']),outcome(source.prepare))
-    def test_generation_outcome_and_actual_sdk_arguments_equal_checkpoint(self):
+    def test_semantic_verifier_contract_equal_checkpoint(self):
         from speaking_s5_diagnostics_test_support import original
-        old_source={};old_semantic={};old_generation={}
-        for name,namespace in [('speaking_source',old_source),('speaking_semantics',old_semantic),('speaking_generation',old_generation)]:
-            exec(compile(original('backend/app/services/'+name+'.py'),'<checkpoint>','exec'),namespace)
-        old_generation.update(usable_source=old_source['usable_source'],prepare=old_source['prepare'],request=old_semantic['request'],verify=old_semantic['verify'])
-        negative=decision(failed='task_grounded',reason='UNGROUNDED')
-        cases=[[TASK,decision()],[{**TASK,'extra':1}]*2,[{**TASK,'source_quote':'absent'},TASK,decision()],
-            [TASK,negative,TASK,decision()],[TASK,negative]*2,[TASK,{'candidate_index':999}]]
-        for outputs in cases:
-            results=[];requests=[]
-            for function in [old_generation['generate'],generation.generate]:
-                fake,call=client(outputs)
-                with patch('app.services.openai_service._get_client',return_value=fake):
-                    try:results.append(('accepted',asyncio.run(function(SOURCE,'B1',[],[])).__dict__))
-                    except (ValueError,RuntimeError) as error:results.append((type(error).__name__,str(error)))
-                requests.append(call.await_args_list)
-            self.assertEqual(results[0],results[1]);self.assertEqual(requests[0],requests[1])
+        old={};exec(compile(original('backend/app/services/speaking_semantics.py'),'<checkpoint>','exec'),old)
+        self.assertEqual(old['TASK_CHECKS'],semantic.TASK_CHECKS)
+        for failed in [None,*semantic.TASK_CHECKS]:
+            value=decision(failed=failed,reason='UNCERTAIN' if failed else 'ACCEPTED')
+            self.assertEqual(old['verdict'](value,old['TASK_CHECKS']),semantic.verdict(value,semantic.TASK_CHECKS))
 
 
 class HttpDiagnosticTests(unittest.TestCase):

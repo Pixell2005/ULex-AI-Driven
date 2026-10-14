@@ -20,7 +20,8 @@ _logger = None
 _lock = threading.Lock()
 
 SPEAKING_CATEGORIES = frozenset('GENERATION_ENVELOPE_INVALID GENERATION_JSON_INVALID SCHEMA_FIELD_SET_INVALID TEXT_TYPE_INVALID TEXT_EMPTY TEXT_LENGTH_INVALID TEXT_CONTROL_INVALID QUOTE_NOT_FOUND QUOTE_NOT_UNIQUE LOCAL_NON_ENGLISH LOCAL_NOT_PRODUCTIVE LOCAL_YES_NO_ONLY SEMANTIC_REJECTED SEMANTIC_RESPONSE_INVALID SOURCE_UNUSABLE OTHER_VALIDATION_FAILURE NO_VALID_SPEAKING_CANDIDATE'.split())
-SPEAKING_FIELDS = frozenset(('question','instruction','source_quote','expected_response_context'))
+SPEAKING_CATEGORIES = SPEAKING_CATEGORIES | {'EVIDENCE_ID_INVALID'}
+SPEAKING_FIELDS = frozenset(('question','instruction','source_quote','evidence_id','expected_response_context'))
 SPEAKING_CHECKS = ('task_grounded','evidence_supports_task','english_suitable','cefr_suitable','speaking_suitable','answerable_from_material','not_trivia_only','not_yes_no_only','no_unsupported_source_claim')
 SPEAKING_REASONS = frozenset('ACCEPTED UNGROUNDED NON_ENGLISH CEFR_MISMATCH NOT_PRODUCTIVE UNANSWERABLE UNSUPPORTED_FACT INVENTED_ERROR INVALID_CORRECTION ACOUSTIC_CLAIM IRRELEVANT_EXAMPLE SCORE_MISMATCH UNSUPPORTED_PRAISE UNCERTAIN'.split())
 SPEAKING_STAGES = frozenset('SPEAKING_SOURCE_SELECTION SPEAKING_GENERATION SPEAKING_GENERATION_ENVELOPE SPEAKING_GENERATION_JSON SPEAKING_LOCAL_VALIDATION SPEAKING_SEMANTIC_VERIFIER SPEAKING_CANDIDATE_ACCEPTED SPEAKING_ALTERNATIVE SPEAKING_NO_VALID_CANDIDATE'.split())
@@ -45,7 +46,7 @@ def _speaking_event(event, facts):
     if not trace or trace.data.get('skill')!='speaking':return
     allowed={'source_start','source_result','source_failure','attempt','provider_start','provider_return','provider_error',
         'envelope','json','prepare_start','prepare_valid','rejection_detail','rejected','semantic_start','semantic_result',
-        'accepted','alternative','exhausted','fallback','quote'}
+        'accepted','alternative','exhausted','fallback','quote','catalog','evidence'}
     if event not in allowed:return
     record=trace.data.setdefault('speaking',{'version':1,'calls':[],'local_rejection_count':0,
         'semantic_rejection_count':0,'generation_call_count':0,'verifier_call_count':0,'candidate_attempt_count':0})
@@ -70,6 +71,7 @@ def _speaking_event(event, facts):
     elif event=='source_failure':
         record.setdefault('source',{}).update(usable_source=False,source_failure_category=category)
         record['final_category']=category
+    elif event=='catalog':record['catalog_item_count']=bounded('count',24)
     elif event=='attempt' and type(number) is int and 1<=number<=2:
         record['candidate_attempt_count']=min(2,record['candidate_attempt_count']+1)
         trace.attempt['speaking']={'number':number,'provider_call_kind':'GENERATION','provider_started':False,
@@ -96,6 +98,10 @@ def _speaking_event(event, facts):
         if type(facts.get('valid')) is bool:attempt['envelope_valid' if event=='envelope' else 'json_valid']=facts['valid']
     elif event=='prepare_start':attempt['local_prepare_reached']=True
     elif event=='prepare_valid':attempt['local_prepare_valid']=True
+    elif event=='evidence':
+        if type(facts.get('valid')) is bool:attempt['evidence_id_valid']=facts['valid']
+        for key,maximum in [('length',800),('index',24)]:
+            if type(facts.get(key)) is int:attempt['selected_evidence_'+key]=bounded(key,maximum)
     elif event=='rejection_detail':
         attempt.update(rejection_category=category,field=field)
     elif event=='rejected':

@@ -92,7 +92,7 @@ class GenerationTests(unittest.TestCase):
     def test_four_skills_heavy_history_old_reproducer_now_returns_valid(self):
         for skill in ('reading','listening','writing','speaking'):
             candidate=output(skill) if skill in ('reading','listening') else {'instruction':'Respond','question':'Explain the visit to the garden','source_quote':SOURCE}
-            if skill=='speaking':candidate['expected_response_context']='A visit to the garden and its details.'
+            if skill=='speaking':candidate['expected_response_context']='A visit to the garden and its details.';candidate.pop('source_quote');candidate['evidence_id']='E1'
             texts=[q['question'] for q in candidate['questions']] if 'questions' in candidate else [candidate['question']]
             for practices in (0,5,20,50):
                 result,call=self.run_generation([candidate]*3,skill,(texts*practices)[:40])

@@ -92,7 +92,7 @@ class DesignTests(unittest.TestCase):
     def test_productive_prompts_varied_with_bounded_retries(self):
         for skill in ['writing','speaking']:
             old={'instruction':'Respond.','question':'Describe your visit to the garden.','source_quote':'Maya visits a garden on Monday.'}
-            if skill=='speaking':old['expected_response_context']='A visit to the garden.'
+            if skill=='speaking':old['expected_response_context']='A visit to the garden.';old.pop('source_quote');old['evidence_id']='E1'
             new={**old,'question':'Explain how rain can help a garden.'}
             result,calls=self.generate([old,new],[old['question']],skill)
             self.assertEqual(calls.await_count,2);self.assertEqual(result.question,new['question']);self.assertFalse(result.questions)
