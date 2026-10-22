@@ -1,0 +1,16 @@
+{
+  "baseline_branch": "development",
+  "baseline_head": "4be1b920ec6b6b1f7782d01c86759a007aa7cc15",
+  "baseline_source_files": 104,
+  "authorized_source_changes": [
+    "backend/app/routes/ai.py",
+    "backend/app/routes/evaluate.py",
+    "backend/app/services/exercise_design.py",
+    "backend/app/services/openai_service.py",
+    "frontend/src/lib/backend.ts",
+    "frontend/src/pages/student/Exercise.tsx",
+    "frontend/src/pages/student/Result.tsx"
+  ],
+  "unexpected_inherited_source_changes": [],
+  "protected_source_files_unchanged": 97
+}

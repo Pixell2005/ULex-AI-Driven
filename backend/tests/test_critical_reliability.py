@@ -21,6 +21,7 @@ from generation_test_support import safe_rpc
 
 class CompletionTests(unittest.TestCase):
     def setUp(self):
+        legacy=patch('app.services.writing_task.load',return_value=None);legacy.start();self.addCleanup(legacy.stop)
         app.dependency_overrides[get_current_user]=lambda:IDENTITY
         self.client=TestClient(app)
         self.stack=ExitStack(); self.addCleanup(self.stack.close)
@@ -65,9 +66,11 @@ class CompletionTests(unittest.TestCase):
             # Productive prompt read is separate from session read.
             self.read.side_effect=lambda *a,**k: {'question_text':'Describe the garden'} if a and a[0]=='exercise_questions' else dict(self.row)
             self.write.side_effect=self.commit;self.write.reset_mock()
+            answer=('My garden is green. I check the plants and water them when needed because I want them to grow well.'
+                    if skill=='writing' else 'My garden is green.')
             with patch('app.routes.evaluate.evaluate_'+skill,new_callable=AsyncMock,return_value=EvaluationResult(0,'Saved',[],[],{},None)) as ai, patch('app.routes.evaluate.load_speaking_source',return_value=None):
-                first=self.post(answer='  My garden is green.  ');self.assertEqual(first.status_code,200,first.text)
-                self.assertEqual(self.post(answer='My garden is green.').json(),first.json())
+                first=self.post(answer='  '+answer+'  ');self.assertEqual(first.status_code,200,first.text)
+                self.assertEqual(self.post(answer=answer).json(),first.json())
                 self.assertEqual(self.post(answer='Different submitted text').status_code,409)
                 self.assertEqual(ai.await_count,1);self.assertEqual(self.write.call_count,1)
 

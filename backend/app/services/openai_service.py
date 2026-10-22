@@ -16,6 +16,7 @@ from openai import AsyncOpenAI, APIError, AuthenticationError, RateLimitError, A
 
 from app.core.config import settings
 from app.core import generation_diagnostics as diagnostics
+from app.core import writing_evaluation_diagnostics as writing_diag
 from app.services.exercise_design import (
     ExerciseData, LEVELS, difficulty_band, normalize, similarity, parse_exercise,
     candidate_pool, select_candidates, history_penalty,
@@ -309,11 +310,15 @@ async def generate_exercise(material_text: str, level: str, skill: str,
                             recent_questions: list[str] | None = None,
                             recent_scores: list[int] | None = None, *,
                             action_id: str | None = None, material_id: str | None = None,
-                            reading_selection: ReadingPassage | None = None) -> ExerciseData:
+                            reading_selection: ReadingPassage | None = None,
+                            writing_identity: dict | None = None) -> ExerciseData:
     """Validate grounded five-question sets/tasks; at most three model calls."""
     if skill == 'speaking':
         from app.services.speaking_generation import generate
         return await generate(material_text,level,recent_questions or [],recent_scores or [])
+    if skill == 'writing' and writing_identity is not None:
+        from app.services.writing_task import generate
+        return await generate(material_text,level,writing_identity,recent_questions or [],recent_scores or [])
     # These three attempts are the full generation call budget.
     diagnostics.stage('PROVIDER_SETUP')
     reading_selection = reading_selection if skill == 'reading' else None
@@ -326,6 +331,9 @@ async def generate_exercise(material_text: str, level: str, skill: str,
         listening_selection = select_listening_script(material_text, level,
             action_id=action_id or '', material_id=material_id or '')
         material_text = listening_selection.text
+    if skill == 'writing':
+        from app.services.writing_source import require_writing_content
+        require_writing_content(material_text)
     client = _get_client(max_retries=0, timeout=45.0)
     recent, scores = recent_questions or [], recent_scores or []
     if reading_selection is not None:
@@ -368,6 +376,12 @@ async def generate_exercise(material_text: str, level: str, skill: str,
                 messages.append({'role':'user','content':json.dumps({
                     'already_valid_questions':[q.question for q in retained],
                     'request':'Seek different grounded angles for history repeats using the initial source-selection contract. A validated fallback remains available; do not invent facts.'})})
+            if skill == 'writing':
+                from app.services.writing_policy import instruction as writing_instruction
+                messages.append({'role': 'system', 'content':
+                    'WRITING_LENGTH_POLICY: ' + writing_instruction(level) +
+                    ' Return the task without word-count demands in question. The server supplies instruction. '
+                    'Do not invent a different target, task-specific range or mandatory maximum.'})
             diagnostics.stage('PROVIDER_CALL')
             diagnostics.provider(started=True)
             from app.services.reading_contract import response_format
@@ -404,6 +418,9 @@ async def generate_exercise(material_text: str, level: str, skill: str,
                 diagnostics.reject('PROVIDER_CONTRACT_FAILURE',scope='attempt')
                 continue
             data = json.loads(response.choices[0].message.content or '{}')
+            if skill == 'writing':
+                from app.services.writing_policy import bind_task
+                data = bind_task(data, level)
             diagnostics.stage('CANDIDATE_PARSE')
             if skill in ('reading','listening'):
                 diagnostics.stage('CANDIDATE_VALIDATION')
@@ -489,6 +506,82 @@ class EvaluationResult:
     review: dict | None = None
 
 
+WRITING_CRITERIA = ('content', 'grammar', 'vocabulary', 'organization')
+WRITING_CRITERIA_CONTRACT = (
+    'criteria_reviews MUST be a JSON array of EXACTLY FOUR objects, one each for content, grammar, vocabulary, organization. '
+    'Every criterion must appear exactly once: no duplicates, omissions, extra rows or unknown criterion names. '
+    'score_breakdown MUST contain exactly these four keys. Each row score MUST exactly match score_breakdown[criterion]. '
+    'Every score, including top-level score, MUST be a JSON integer 0-100 inclusive: never 75.0, "75", "75%", true or null. '
+)
+WRITING_TEXT_CONTRACT = (
+    'feedback MUST be a required non-empty string. strengths and improvements MUST be JSON arrays of 0-8 non-empty strings. '
+    'If no supported items exist use [], NEVER [""], null or a string; do not fabricate praise or issues to fill a list. '
+    'Every criteria_reviews object MUST include useful non-empty strings for what_was_good, explanation and practice_tip. '
+    'issue, evidence_from_student_answer, correction and improved_example MUST be non-empty strings or JSON null, NEVER "". '
+    'Non-empty means at least one non-whitespace character. Every supplied string MUST be concise and <=1500 raw characters; '
+    'non-null evidence additionally MUST be <=250 characters after trimming outer whitespace. '
+    'improved_version is optional and may be JSON null (including when no suitable correction is needed); '
+    'when supplied as text it MUST be non-empty, <=1500 raw characters and preserve the original answer content and intended meaning. '
+    'Do not use an empty string instead of null. '
+)
+WRITING_GROUNDING_CONTRACT = (
+    'If issue=null, correction and improved_example MUST both be null. Evidence may be null or an exact positive answer fragment. '
+    'Still supply honest useful what_was_good, explanation and practice_tip without inventing a weakness. '
+    'If an issue exists, copy ONE contiguous ORIGINAL Student-answer fragment verbatim into evidence_from_student_answer; '
+    'preserve original grammar, case, punctuation, apostrophes and internal whitespace. Never paraphrase evidence or put corrected wording there. '
+    'Put the actual correction only in correction; improved_example must demonstrate that same edit and explanation must describe the edit. '
+    'practice_tip must relate to the issue. Preserve numbers, negation, factual/intended meaning and original content in corrections/examples '
+    'and any improved_version; do not introduce new ideas or merely rewrite acceptable language for style. '
+)
+WRITING_MINIMAL_CORRECTION_CONTRACT = (
+    'CORRECTION_MUST_BE_MINIMAL_EDIT_OF_EVIDENCE: For a genuine issue use the exact verbatim original evidence, '
+    'never corrected evidence. Make ONLY the smallest necessary edit to that fragment to fix the identified error. '
+    'The correction must differ from the original beyond surrounding whitespace or letter case. '
+    'Preserve unrelated content words, entities, numbers, time expressions, negation, facts and intended meaning; '
+    'do not add ideas, remove important meaning, substitute synonyms or rewrite the whole sentence for style. '
+    'Keep the same non-empty normalized content-word set except for narrowly supported grammatical verb-form edits. '
+    'Supported single-word inflections are play/plays/played/playing, study/studies/studied/studying, '
+    'watch/watches/watched/watching and wake/wakes/waking; these are continuity checks, not permission to change tense or meaning. '
+    'After an unchanged do/does/did or modal auxiliary (optionally followed by not), a single works/worked/working -> work, '
+    'cooks/cooked/cooking -> cook or speaks/speaking -> speak edit is also supported. All other word tokens must stay unchanged. '
+    'Do not rely on arbitrary paraphrases, synonyms, stemming or other inflections. '
+    'Choose the smallest exact original fragment that contains the genuine issue and enough grammar context; never alter the evidence. '
+    'improved_example must demonstrate the SAME minimal edit and contain all corrected content words; '
+    'prefer the corrected fragment itself, without unrelated additions. '
+    'The optional full improved_version still requires the unchanged full-answer normalized content set; '
+    'use improved_version=null if a verb-form correction cannot meet that stricter full-answer check. '
+    'explanation must name the actual edited words and explain why this specific edit fixes the issue. '
+    'Do not invent an issue or rewrite acceptable English for naturalness, elegance or style preference. '
+    'If the original is acceptable use issue=null, correction=null, improved_example=null, with honest useful reinforcement. '
+    'Retain every required criterion field and any already-valid assessment compatible with these rules. '
+    'If a genuine correction cannot satisfy the contract, do not disguise the error as correct or fabricate a successful assessment. '
+)
+WRITING_FEEDBACK_SCHEMA = {
+    'score': 'required JSON integer 0-100 inclusive',
+    'feedback': 'required useful non-empty string <=1500 raw characters',
+    'strengths': ['0-8 supported NON-EMPTY string items <=1500 raw characters each; no items means [], NEVER [""]'],
+    'improvements': ['0-8 useful NON-EMPTY string items <=1500 raw characters each; no items means [], NEVER [""]'],
+    'score_breakdown': {criterion: 'required JSON integer 0-100 inclusive' for criterion in WRITING_CRITERIA},
+    'criteria_reviews': [{
+        'criterion': criterion,
+        'score': f'required JSON integer 0-100 exactly equal to score_breakdown[{criterion}]',
+        'what_was_good': 'required useful non-empty string <=1500 raw characters',
+        'issue': 'genuine non-empty issue string <=1500 raw characters or JSON null; NEVER ""',
+        'evidence_from_student_answer': 'exact ORIGINAL answer substring <=250 trimmed characters or JSON null when allowed; NEVER corrected/paraphrased evidence or ""',
+        'correction': 'non-empty grounded correction <=1500 raw characters when issue exists; otherwise JSON null; NEVER ""',
+        'explanation': 'required useful non-empty string <=1500 raw characters describing actual edit or why handled well',
+        'improved_example': 'non-empty example of same correction <=1500 raw characters when issue exists; otherwise JSON null; NEVER ""',
+        'practice_tip': 'required useful non-empty string <=1500 raw characters related to issue or reinforcement',
+    } for criterion in WRITING_CRITERIA],
+    'improved_version': 'optional JSON null or non-empty corrected version <=1500 raw characters preserving original content/meaning; NEVER ""',
+}
+WRITING_REPAIRS = {
+    'WRITING_CRITERIA_MISSING': 'CRITERIA_REVIEWS_MUST_CONTAIN_EXACTLY_FOUR_UNIQUE_ROWS: '+WRITING_CRITERIA_CONTRACT+WRITING_TEXT_CONTRACT,
+    'WRITING_TEXT_INVALID': 'TEXT_FIELDS_MUST_MATCH_SCHEMA: '+WRITING_TEXT_CONTRACT+WRITING_CRITERIA_CONTRACT,
+    'WRITING_CORRECTION_RELATION_INVALID': 'CORRECTION_MUST_PRESERVE_ORIGINAL_MEANING_AND_CONTENT: '+WRITING_MINIMAL_CORRECTION_CONTRACT,
+}
+
+
 async def _evaluate_productive(question: str, answer: str, level: str, speaking: bool) -> EvaluationResult:
     from app.services.learning_review import parse_corrective_feedback
     client = _get_client(max_retries=0, timeout=60.0)
@@ -503,6 +596,21 @@ async def _evaluate_productive(question: str, answer: str, level: str, speaking:
             "improved_example": "example showing the correction or null", "practice_tip": "specific next step"}],
         "improved_version": "short corrected version preserving meaning or null"
     }
+    if not speaking:
+        from app.services.writing_corrections import CONTRACT as operation_contract
+        from app.services.writing_development import CONTRACT as development_contract, CLAIMS
+        operation_contract += development_contract
+        schema = {**WRITING_FEEDBACK_SCHEMA, 'criteria_reviews': [
+            {**row, **{key: row[key]+'; JSON null in DEVELOPMENTAL_FEEDBACK' for key in CLAIMS},
+                'feedback_mode': 'NO_ISSUE / LOCAL_CORRECTION / DEVELOPMENTAL_FEEDBACK',
+                'development_kind': 'null outside developmental mode; otherwise permitted criterion-specific focus enum',
+                'example_kind': 'null or PLACEHOLDER in developmental mode only',
+                'correction_operation': 'null ONLY when issue is null; every issue requires a validated supported operation; '
+                'for a supported grammar operation: {'
+                'original: exact evidence fragment, occurrence: zero-based exact occurrence, '
+                'start: Unicode code-point offset, end: exclusive code-point offset, '
+                'replacement: one local replacement, kind: allowed operation enum}'} for row in WRITING_FEEDBACK_SCHEMA['criteria_reviews']]}
+        schema.update(review_version=2, improved_version='JSON null; validated examples belong to local corrections only')
     system = (
         f"You are an English teacher assessing CEFR {level}. Use level-appropriate expectations. "
         "A1/A2: short simple sentences and concrete examples. B2/C1/C2: nuanced explanations are appropriate. "
@@ -517,30 +625,54 @@ async def _evaluate_productive(question: str, answer: str, level: str, speaking:
         system += (" You have only a Whisper TRANSCRIPT, no audio. Assess text-observable ideas and language only. "
                    "NEVER assess pronunciation, accent, intonation, speech rate, fluency, timing, delivery, microphone or audio quality. "
                    "Do not infer how fast or slowly the student spoke.")
+    else:
+        system = system.replace('Every issue needs an exact fragment, correction, explanation, improved_example and practice_tip.',
+                                'Every LOCAL_CORRECTION needs an exact fragment, validated correction, explanation, improved_example and practice_tip.')
+        from app.services.writing_policy import instruction as writing_instruction
+        system += (' WRITING_LENGTH_POLICY: ' + writing_instruction(level) +
+                   ' Do not automatically reduce scores for missing a recommended target. '
+                   'Assess task development and language using the existing criteria; never invent facts to fill a target.')
+        system += (' The following v1 correction/text rules apply to LOCAL_CORRECTION and NO_ISSUE only; '
+                   'the explicit WRITING_FEEDBACK_V2 developmental branch governs developmental rows. '+
+                   WRITING_CRITERIA_CONTRACT+WRITING_TEXT_CONTRACT+WRITING_GROUNDING_CONTRACT+operation_contract)
     messages = [{"role": "system", "content": system}, {"role": "user", "content": json.dumps({"question": question, "student_answer": answer})}]
     for attempt in range(2):
+        if not speaking:writing_diag.observe(attempt=attempt+1,stage='WRITING_EVALUATION_PROVIDER',provider_started=True)
         try:
             response = await client.chat.completions.create(model=settings.OPENAI_MODEL, messages=messages,
                 response_format={"type": "json_object"}, max_tokens=2500, temperature=0.3)
         except AuthenticationError as exc:
+            if not speaking:writing_diag.observe(category='WRITING_PROVIDER_AUTHENTICATION')
             _provider_failure("provider_request", exc)
             raise RuntimeError("OpenAI authentication failed. Check server configuration.")
         except RateLimitError as exc:
+            if not speaking:writing_diag.observe(category='WRITING_PROVIDER_RATE_LIMIT')
             _provider_failure("provider_request", exc)
             raise RuntimeError("OpenAI rate limit reached. Please try again later.")
         except APIError as exc:
+            if not speaking:writing_diag.provider_failure(exc)
             _provider_failure("provider_request", exc)
             raise RuntimeError("OpenAI evaluation failed. Please try again later.")
+        if not speaking:writing_diag.observe(stage='WRITING_EVALUATION_PROVIDER_RETURNED',provider_returned=True)
         try:
+            if not speaking:writing_diag.observe(stage='WRITING_FEEDBACK_PARSE')
             data = json.loads(response.choices[0].message.content or '{}')
             if not isinstance(data, dict):
                 raise ValueError('Invalid evaluation structure.')
-            review = parse_corrective_feedback(data, answer, speaking)
+            review = parse_corrective_feedback(data, answer, speaking, structured_writing=not speaking, writing_question=question, writing_level=level if not speaking else None)
+            if not speaking:writing_diag.observe(stage='WRITING_SUCCESS',category='WRITING_SUCCESS',feedback_parsed=True)
             return EvaluationResult(data['score'], data['feedback'], data['strengths'], data['improvements'], data['score_breakdown'], review)
-        except (ValueError, TypeError, KeyError, IndexError, AttributeError):
+        except (ValueError, TypeError, KeyError, IndexError, AttributeError) as error:
+            if not speaking:writing_diag.failure(error)
             if attempt == 1:
                 raise ValueError('Could not validate grounded corrective feedback. Please try again.')
-            messages.append({"role": "user", "content": "Output failed validation. Return four criteria, matching integer scores, exact student fragments and no unsupported claims. Do not invent issues."})
+            repair = ''
+            if not speaking and isinstance(error, ValueError):
+                from app.services.writing_corrections import repair as operation_repair
+                category = writing_diag.PARSE_REASONS.get(str(error))
+                fixed = WRITING_REPAIRS.get(category, '') if category in ('WRITING_CRITERIA_MISSING','WRITING_TEXT_INVALID') else ''
+                repair = (operation_repair(error)+development_contract) if operation_repair(error) else fixed+operation_contract
+            messages.append({"role": "user", "content": repair+"Output failed validation. Return four criteria, matching integer scores, exact student fragments and no unsupported claims. Do not invent issues."})
     raise ValueError('Evaluation unavailable.')
 
 

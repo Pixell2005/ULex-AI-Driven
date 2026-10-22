@@ -165,7 +165,12 @@ class SchemaPreservationTests(unittest.TestCase):
             requests=[];results=[]
             for verify in [old['verify'],semantic.verify]:
                 fake,call=client([value]);results.append(asyncio.run(verify(fake,'feedback',{'synthetic':'payload'})));requests.append(call.await_args_list)
-            self.assertEqual(results[0],results[1]);self.assertEqual(requests[0],requests[1])
+            self.assertEqual(results[0],results[1])
+            from feedback_faithful_test_support import without_field_role_policy
+            old_request=dict(requests[0][0].kwargs);new_request=without_field_role_policy(requests[1][0].kwargs)
+            self.assertEqual(old_request.pop('response_format'),{'type':'json_object'})
+            self.assertEqual(new_request.pop('response_format'),semantic.feedback_response_format())
+            self.assertEqual(old_request,new_request)  # Only the exact field-role policy suffix is authorized.
     def test_only_two_production_files_changed_and_strict_json_unchanged(self):
         root=Path(__file__).resolve().parents[2]
         allowed={'backend/app/services/speaking_semantics.py','backend/app/core/generation_diagnostics.py'}

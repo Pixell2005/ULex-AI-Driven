@@ -1,0 +1,4135 @@
+[
+  {
+    "name": "paraphrase/main_idea",
+    "metadata": {
+      "version": 1,
+      "question_type": "main_idea",
+      "correct_explanation": "The speakers discuss waking up, exercising, breakfast and preparing for class.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Morning routines covers the several activities Sarah describes."
+        },
+        {
+          "option_index": 1,
+          "assessment": "PARTIAL_OR_TOO_NARROW",
+          "explanation": "Exercise is mentioned but is only one detail, too narrow for the whole routine."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Evening activities does not summarize the morning activities described."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "All students\u2019 lives is broader than this account of Sarah\u2019s routine."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "paraphrase/vocabulary",
+    "metadata": {
+      "version": 1,
+      "question_type": "vocabulary",
+      "correct_explanation": "Sarah studies this branch of mathematics at one o\u2019clock.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "A school subject fits how statistics is used in the phrase statistics class."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CONTEXTUAL_SENSE",
+          "explanation": "A morning meal does not fit statistics as the name of a class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "WRONG_CONTEXTUAL_SENSE",
+          "explanation": "A sports activity does not fit the word\u2019s use as a school subject here."
+        },
+        {
+          "option_index": 3,
+          "assessment": "WRONG_CONTEXTUAL_SENSE",
+          "explanation": "A meeting place does not fit how the sentence uses statistics."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "paraphrase/cause_effect",
+    "metadata": {
+      "version": 1,
+      "question_type": "cause_effect",
+      "correct_explanation": "Completing the assignment early makes dinner with Sarah possible.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Meeting Sarah for dinner is the outcome linked to finishing early."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "The conversation does not connect finishing early with going to bed."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "A history class is not the outcome linked to finishing the assignment."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Skipping the assignment is not the stated result of finishing it early."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "paraphrase/inference",
+    "metadata": {
+      "version": 1,
+      "question_type": "inference",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Often missing breakfast suggests it has a low priority in his routine."
+        },
+        {
+          "option_index": 1,
+          "assessment": "UNSUPPORTED_INFERENCE",
+          "explanation": "Nothing in this account suggests that Kevin is always hungry."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Missing breakfast often does not mean that Kevin never eats anything."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "The breakfast habit provides no clue about Kevin\u2019s feelings toward Sarah."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "paraphrase/implication",
+    "metadata": {
+      "version": 1,
+      "question_type": "implication",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Often missing breakfast suggests it has a low priority in his routine."
+        },
+        {
+          "option_index": 1,
+          "assessment": "UNSUPPORTED_INFERENCE",
+          "explanation": "Nothing in this account suggests that Kevin is always hungry."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Missing breakfast often does not mean that Kevin never eats anything."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "The breakfast habit provides no clue about Kevin\u2019s feelings toward Sarah."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "narrow/paraphrase",
+    "metadata": {
+      "version": 1,
+      "question_type": "main_idea",
+      "correct_explanation": "The speakers discuss waking up, exercising, breakfast and preparing for class.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Morning routines covers the several activities Sarah describes."
+        },
+        {
+          "option_index": 1,
+          "assessment": "PARTIAL_OR_TOO_NARROW",
+          "explanation": "Exercise occupies a segment of a conversation that also covers breakfast and class plans."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Evening activities does not summarize the morning activities described."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "All students\u2019 lives is broader than this account of Sarah\u2019s routine."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "narrow/mentions_fact_then_limits_option",
+    "metadata": {
+      "version": 1,
+      "question_type": "main_idea",
+      "correct_explanation": "The speakers discuss waking up, exercising, breakfast and preparing for class.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Morning routines covers the several activities Sarah describes."
+        },
+        {
+          "option_index": 1,
+          "assessment": "PARTIAL_OR_TOO_NARROW",
+          "explanation": "Exercise is discussed; breakfast is not mentioned by this option\u2019s description of the conversation."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Evening activities does not summarize the morning activities described."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "All students\u2019 lives is broader than this account of Sarah\u2019s routine."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "inference/direct_fact_then_conclusion",
+    "metadata": {
+      "version": 1,
+      "question_type": "inference",
+      "correct_explanation": "The passage states Kevin often misses breakfast. That habit points to a low priority for breakfast.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Often missing breakfast suggests it has a low priority in his routine."
+        },
+        {
+          "option_index": 1,
+          "assessment": "UNSUPPORTED_INFERENCE",
+          "explanation": "Nothing in this account suggests that Kevin is always hungry."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Missing breakfast often does not mean that Kevin never eats anything."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "The breakfast habit provides no clue about Kevin\u2019s feelings toward Sarah."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "bad/8",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "The correct answer is B.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "bad/9",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "B is correct.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "bad/10",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Your answer is wrong.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "bad/11",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Compare the options.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "bad/12",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Read the passage.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "bad/13",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "The stored correct answer is C.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "bad/14",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "SUPPORTED",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "bad/15",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "The answer is B because B is correct.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "bad/16",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Option C matches the stored answer.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "bad/17",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Internal verifier analysis considers the proposed key.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/detail/SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/detail/CONTRADICTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "CONTRADICTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/detail/NOT_SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/detail/PARTIAL_OR_TOO_NARROW",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "PARTIAL_OR_TOO_NARROW",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/detail/TOO_BROAD",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "TOO_BROAD",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/detail/WRONG_CONTEXTUAL_SENSE",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CONTEXTUAL_SENSE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/detail/WRONG_CAUSAL_DIRECTION",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CAUSAL_DIRECTION",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/detail/UNSUPPORTED_INFERENCE",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "UNSUPPORTED_INFERENCE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/main_idea/SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "main_idea",
+      "correct_explanation": "The speakers discuss waking up, exercising, breakfast and preparing for class.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/main_idea/CONTRADICTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "main_idea",
+      "correct_explanation": "The speakers discuss waking up, exercising, breakfast and preparing for class.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "CONTRADICTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/main_idea/NOT_SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "main_idea",
+      "correct_explanation": "The speakers discuss waking up, exercising, breakfast and preparing for class.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/main_idea/PARTIAL_OR_TOO_NARROW",
+    "metadata": {
+      "version": 1,
+      "question_type": "main_idea",
+      "correct_explanation": "The speakers discuss waking up, exercising, breakfast and preparing for class.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "PARTIAL_OR_TOO_NARROW",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/main_idea/TOO_BROAD",
+    "metadata": {
+      "version": 1,
+      "question_type": "main_idea",
+      "correct_explanation": "The speakers discuss waking up, exercising, breakfast and preparing for class.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "TOO_BROAD",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/main_idea/WRONG_CONTEXTUAL_SENSE",
+    "metadata": {
+      "version": 1,
+      "question_type": "main_idea",
+      "correct_explanation": "The speakers discuss waking up, exercising, breakfast and preparing for class.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CONTEXTUAL_SENSE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/main_idea/WRONG_CAUSAL_DIRECTION",
+    "metadata": {
+      "version": 1,
+      "question_type": "main_idea",
+      "correct_explanation": "The speakers discuss waking up, exercising, breakfast and preparing for class.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CAUSAL_DIRECTION",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/main_idea/UNSUPPORTED_INFERENCE",
+    "metadata": {
+      "version": 1,
+      "question_type": "main_idea",
+      "correct_explanation": "The speakers discuss waking up, exercising, breakfast and preparing for class.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "UNSUPPORTED_INFERENCE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/vocabulary/SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "vocabulary",
+      "correct_explanation": "Sarah studies this branch of mathematics at one o\u2019clock.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/vocabulary/CONTRADICTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "vocabulary",
+      "correct_explanation": "Sarah studies this branch of mathematics at one o\u2019clock.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "CONTRADICTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/vocabulary/NOT_SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "vocabulary",
+      "correct_explanation": "Sarah studies this branch of mathematics at one o\u2019clock.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/vocabulary/PARTIAL_OR_TOO_NARROW",
+    "metadata": {
+      "version": 1,
+      "question_type": "vocabulary",
+      "correct_explanation": "Sarah studies this branch of mathematics at one o\u2019clock.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "PARTIAL_OR_TOO_NARROW",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/vocabulary/TOO_BROAD",
+    "metadata": {
+      "version": 1,
+      "question_type": "vocabulary",
+      "correct_explanation": "Sarah studies this branch of mathematics at one o\u2019clock.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "TOO_BROAD",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/vocabulary/WRONG_CONTEXTUAL_SENSE",
+    "metadata": {
+      "version": 1,
+      "question_type": "vocabulary",
+      "correct_explanation": "Sarah studies this branch of mathematics at one o\u2019clock.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CONTEXTUAL_SENSE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/vocabulary/WRONG_CAUSAL_DIRECTION",
+    "metadata": {
+      "version": 1,
+      "question_type": "vocabulary",
+      "correct_explanation": "Sarah studies this branch of mathematics at one o\u2019clock.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CAUSAL_DIRECTION",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/vocabulary/UNSUPPORTED_INFERENCE",
+    "metadata": {
+      "version": 1,
+      "question_type": "vocabulary",
+      "correct_explanation": "Sarah studies this branch of mathematics at one o\u2019clock.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "UNSUPPORTED_INFERENCE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/cause_effect/SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "cause_effect",
+      "correct_explanation": "Completing the assignment early makes dinner with Sarah possible.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/cause_effect/CONTRADICTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "cause_effect",
+      "correct_explanation": "Completing the assignment early makes dinner with Sarah possible.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "CONTRADICTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/cause_effect/NOT_SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "cause_effect",
+      "correct_explanation": "Completing the assignment early makes dinner with Sarah possible.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/cause_effect/PARTIAL_OR_TOO_NARROW",
+    "metadata": {
+      "version": 1,
+      "question_type": "cause_effect",
+      "correct_explanation": "Completing the assignment early makes dinner with Sarah possible.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "PARTIAL_OR_TOO_NARROW",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/cause_effect/TOO_BROAD",
+    "metadata": {
+      "version": 1,
+      "question_type": "cause_effect",
+      "correct_explanation": "Completing the assignment early makes dinner with Sarah possible.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "TOO_BROAD",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/cause_effect/WRONG_CONTEXTUAL_SENSE",
+    "metadata": {
+      "version": 1,
+      "question_type": "cause_effect",
+      "correct_explanation": "Completing the assignment early makes dinner with Sarah possible.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CONTEXTUAL_SENSE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/cause_effect/WRONG_CAUSAL_DIRECTION",
+    "metadata": {
+      "version": 1,
+      "question_type": "cause_effect",
+      "correct_explanation": "Completing the assignment early makes dinner with Sarah possible.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CAUSAL_DIRECTION",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/cause_effect/UNSUPPORTED_INFERENCE",
+    "metadata": {
+      "version": 1,
+      "question_type": "cause_effect",
+      "correct_explanation": "Completing the assignment early makes dinner with Sarah possible.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "UNSUPPORTED_INFERENCE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/inference/SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "inference",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/inference/CONTRADICTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "inference",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "CONTRADICTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/inference/NOT_SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "inference",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/inference/PARTIAL_OR_TOO_NARROW",
+    "metadata": {
+      "version": 1,
+      "question_type": "inference",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "PARTIAL_OR_TOO_NARROW",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/inference/TOO_BROAD",
+    "metadata": {
+      "version": 1,
+      "question_type": "inference",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "TOO_BROAD",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/inference/WRONG_CONTEXTUAL_SENSE",
+    "metadata": {
+      "version": 1,
+      "question_type": "inference",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CONTEXTUAL_SENSE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/inference/WRONG_CAUSAL_DIRECTION",
+    "metadata": {
+      "version": 1,
+      "question_type": "inference",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CAUSAL_DIRECTION",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/inference/UNSUPPORTED_INFERENCE",
+    "metadata": {
+      "version": 1,
+      "question_type": "inference",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "UNSUPPORTED_INFERENCE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/sequence/SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "sequence",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/sequence/CONTRADICTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "sequence",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "CONTRADICTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/sequence/NOT_SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "sequence",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/sequence/PARTIAL_OR_TOO_NARROW",
+    "metadata": {
+      "version": 1,
+      "question_type": "sequence",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "PARTIAL_OR_TOO_NARROW",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/sequence/TOO_BROAD",
+    "metadata": {
+      "version": 1,
+      "question_type": "sequence",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "TOO_BROAD",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/sequence/WRONG_CONTEXTUAL_SENSE",
+    "metadata": {
+      "version": 1,
+      "question_type": "sequence",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CONTEXTUAL_SENSE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/sequence/WRONG_CAUSAL_DIRECTION",
+    "metadata": {
+      "version": 1,
+      "question_type": "sequence",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CAUSAL_DIRECTION",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/sequence/UNSUPPORTED_INFERENCE",
+    "metadata": {
+      "version": 1,
+      "question_type": "sequence",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "UNSUPPORTED_INFERENCE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/purpose/SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "purpose",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/purpose/CONTRADICTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "purpose",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "CONTRADICTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/purpose/NOT_SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "purpose",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/purpose/PARTIAL_OR_TOO_NARROW",
+    "metadata": {
+      "version": 1,
+      "question_type": "purpose",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "PARTIAL_OR_TOO_NARROW",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/purpose/TOO_BROAD",
+    "metadata": {
+      "version": 1,
+      "question_type": "purpose",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "TOO_BROAD",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/purpose/WRONG_CONTEXTUAL_SENSE",
+    "metadata": {
+      "version": 1,
+      "question_type": "purpose",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CONTEXTUAL_SENSE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/purpose/WRONG_CAUSAL_DIRECTION",
+    "metadata": {
+      "version": 1,
+      "question_type": "purpose",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CAUSAL_DIRECTION",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/purpose/UNSUPPORTED_INFERENCE",
+    "metadata": {
+      "version": 1,
+      "question_type": "purpose",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "UNSUPPORTED_INFERENCE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/interpretation/SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "interpretation",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/interpretation/CONTRADICTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "interpretation",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "CONTRADICTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/interpretation/NOT_SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "interpretation",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/interpretation/PARTIAL_OR_TOO_NARROW",
+    "metadata": {
+      "version": 1,
+      "question_type": "interpretation",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "PARTIAL_OR_TOO_NARROW",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/interpretation/TOO_BROAD",
+    "metadata": {
+      "version": 1,
+      "question_type": "interpretation",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "TOO_BROAD",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/interpretation/WRONG_CONTEXTUAL_SENSE",
+    "metadata": {
+      "version": 1,
+      "question_type": "interpretation",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CONTEXTUAL_SENSE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/interpretation/WRONG_CAUSAL_DIRECTION",
+    "metadata": {
+      "version": 1,
+      "question_type": "interpretation",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CAUSAL_DIRECTION",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/interpretation/UNSUPPORTED_INFERENCE",
+    "metadata": {
+      "version": 1,
+      "question_type": "interpretation",
+      "correct_explanation": "The sentence identifies the event being asked about in this question.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "UNSUPPORTED_INFERENCE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/implication/SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "implication",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/implication/CONTRADICTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "implication",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "CONTRADICTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/implication/NOT_SUPPORTED",
+    "metadata": {
+      "version": 1,
+      "question_type": "implication",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/implication/PARTIAL_OR_TOO_NARROW",
+    "metadata": {
+      "version": 1,
+      "question_type": "implication",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "PARTIAL_OR_TOO_NARROW",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/implication/TOO_BROAD",
+    "metadata": {
+      "version": 1,
+      "question_type": "implication",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "TOO_BROAD",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "matrix/implication/WRONG_CONTEXTUAL_SENSE",
+    "metadata": {
+      "version": 1,
+      "question_type": "implication",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CONTEXTUAL_SENSE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/implication/WRONG_CAUSAL_DIRECTION",
+    "metadata": {
+      "version": 1,
+      "question_type": "implication",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "WRONG_CAUSAL_DIRECTION",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "matrix/implication/UNSUPPORTED_INFERENCE",
+    "metadata": {
+      "version": 1,
+      "question_type": "implication",
+      "correct_explanation": "Repeatedly missing breakfast points to a low priority in Kevin\u2019s routine.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "UNSUPPORTED_INFERENCE",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": true
+  },
+  {
+    "name": "malformed/missing_correct",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/blank",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": " ",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/overlong",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/padding_overlong",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Sarah has a statistics class at one o\u2019clock. This identifies the class she has in the afternoon.                                                                                                                                                                                                                                                 ",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/option_long",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Sarah has a statistics class at one o\u2019clock. This identifies the class she has in the afternoon.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/duplicate_index",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Sarah has a statistics class at one o\u2019clock. This identifies the class she has in the afternoon.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 0,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/missing_option",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Sarah has a statistics class at one o\u2019clock. This identifies the class she has in the afternoon.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/extra_option",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Sarah has a statistics class at one o\u2019clock. This identifies the class she has in the afternoon.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        },
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/extra_field",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Sarah has a statistics class at one o\u2019clock. This identifies the class she has in the afternoon.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      },
+      "provider_body": "invalid"
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/invalid_type",
+    "metadata": {
+      "version": 1,
+      "question_type": "invalid",
+      "correct_explanation": "Sarah has a statistics class at one o\u2019clock. This identifies the class she has in the afternoon.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/unsupported_key",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Sarah has a statistics class at one o\u2019clock. This identifies the class she has in the afternoon.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/duplicate_explanation",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Sarah has a statistics class at one o\u2019clock. This identifies the class she has in the afternoon.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/bad_hash",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Sarah has a statistics class at one o\u2019clock. This identifies the class she has in the afternoon.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/bad_scope",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Sarah has a statistics class at one o\u2019clock. This identifies the class she has in the afternoon.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "passage"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/missing_explanation",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Sarah has a statistics class at one o\u2019clock. This identifies the class she has in the afternoon.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "NOT_SUPPORTED"
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  },
+  {
+    "name": "malformed/invalid_enum",
+    "metadata": {
+      "version": 1,
+      "question_type": "detail",
+      "correct_explanation": "Sarah has a statistics class at one o\u2019clock. This identifies the class she has in the afternoon.",
+      "options": [
+        {
+          "option_index": 0,
+          "assessment": "SUPPORTED",
+          "explanation": "Statistics is the class Sarah names for one o\u2019clock."
+        },
+        {
+          "option_index": 1,
+          "assessment": "invalid",
+          "explanation": "History is not identified as Sarah\u2019s afternoon class."
+        },
+        {
+          "option_index": 2,
+          "assessment": "NOT_SUPPORTED",
+          "explanation": "Biology is not the class Sarah names for the afternoon."
+        },
+        {
+          "option_index": 3,
+          "assessment": "TOO_BROAD",
+          "explanation": "Art is not identified as her class at one o\u2019clock."
+        }
+      ],
+      "evidence": {
+        "start": 0,
+        "end": 214,
+        "passage_sha256": "0ce96ff98c0516d8330bc47a22a91150b36138704fbb6aea7e07f93f872e5df4",
+        "scope": "local"
+      }
+    },
+    "passage": "Sarah wakes early, exercises, eats breakfast and prepares for class. Sarah has a statistics class at one o\u2019clock. If Kevin finishes his assignment early, he will meet Sarah for dinner. Kevin often misses breakfast.",
+    "key": 0,
+    "expected": false
+  }
+]

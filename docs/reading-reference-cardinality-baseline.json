@@ -1,0 +1,33 @@
+{
+  "hashes": {
+    "backend/app/services/reading_semantics.py": "567cb06a8447043084ad880a7f0d94277c255b57517d8e31f2776329933c6af4",
+    "backend/app/services/reading_reason_contract.py": "0428ebe53d4be67b191d68a47c38aa0282103a2529443dbd46dcb384f8fca555",
+    "backend/app/services/openai_service.py": "ffab29ef03d2c08732bd6ad581803f6d964a5c7f22520e18870de970a088693b",
+    "backend/app/services/reading_passage.py": "e786aedda637b251b236dfbda4acc3e50db4c25cd30fffd5402928519fe9f5c0",
+    "backend/app/services/reading_contract.py": "91fbaa47a71a3c3f52a95b046b149c7cbdc8db01cb3f7bf30a435b6f0fc6e9e1",
+    "backend/app/services/exercise_design.py": "256008f74d6b60510741393ab61408ac01fac43567585602df24e543ff85e653"
+  },
+  "function_hashes": {
+    "backend/app/services/openai_service.py": {
+      "_provider_failure": "77e93331d3e08e1da91a66ac476832eed949d991ee93b2d9d7066c457743a8e6",
+      "_get_client": "3b4cc0008e60f841739e4bcc0ec7d15f02e84fa4a5978d94c91d7536938bf594",
+      "generate_test_question": "c28cdebbc4c8208643a7ec86089681c8bf3ada5a14712a043fbec81866a922ae",
+      "reading_generation_messages": "8704f91604a8bc838fbadfe439b49275e0843ea076bccdcb1e4c3e1beb57a6be",
+      "generation_messages": "387b418f1874524dcc4b9fe2a5036dad0f786f4435c27da2df3b0bb50db33da7",
+      "_generate_reading": "9430b88914197c254b752c89b9626e15b40629a54971b64095ada959c1486f63",
+      "generate_exercise": "1672723a6b6d5c8671c07b7048996fd97c9d830d463d166b5cc2f4afe476faf1",
+      "_evaluate_productive": "02f1e8b0a925c3ec1cc9730cd96e61ea49c6b012d140ff954a44d64e078e2118",
+      "evaluate_writing": "936764e1a51ad616ebec2e20a8bbd9285566b9d81c1b7312466023a7d228edc6",
+      "evaluate_speaking": "c57e05a994cb37c18dccbf780e2ae93f51ecd1c3a6d2bf65eac9429658c50a3c",
+      "transcribe_audio": "a212c375b4f01217eb2727481c5152dec150d22c598146783d17b03984dd89e1",
+      "generate_tts": "0f624f47b7a9698730019be26061fd59a9c639d15b7ee4ab8949c12db7875b26"
+    },
+    "backend/app/services/reading_passage.py": {
+      "_spans": "5809b93c348477df72fc19ed2bfb368606d51d96ee0a4587089c046e929f20c2",
+      "select_reading_passage": "1d60ab449774b9eccaac9277621aa16574bc6384d67de3d7749eb103776b1240",
+      "passage_catalog": "44477f7b6c2b6f7eb8b2850b6245cdeb6d21eddf70650bd7b898236dc91ee53c",
+      "note_selection": "93daa3385914555c71bf9c95779b032729ad764c21e9767b5a2808ade99c459e",
+      "resolve_reading_row": "2e9859a0e8317a4d228a9e8616ec55ea46d4f2b4bf1ca356879dd624e2dd01c9"
+    }
+  }
+}

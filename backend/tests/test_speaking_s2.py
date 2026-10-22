@@ -172,7 +172,10 @@ class PreservationTests(unittest.TestCase):
         old=functions(original(name).decode('utf-8'));new=functions(before_s3(name,(ROOT/name).read_bytes()).decode('utf-8'))
         for function in old:
             if function!='transcribe_audio':self.assertEqual(old[function],new[function],function)
-        name='frontend/src/pages/student/Exercise.tsx';old=original(name).decode('utf-8').replace('\r\n','\n');new=(ROOT/name).read_text(encoding='utf-8')
+        from generalization_remediation_test_support import before_remediation
+        name='frontend/src/pages/student/Exercise.tsx';old=original(name).decode('utf-8').replace('\r\n','\n');new=before_remediation(name,(ROOT/name).read_bytes()).decode().replace('\r\n','\n')
+        # Only the leaf confirmation surrounds return values; preserve all existing skill JSX.
+        new=new.replace('return renderExercise((', 'return (').replace('\n    ));','\n    );').replace('\n  ));','\n  );')
         self.assertEqual(old[old.index('  // ── READING'):],new[new.index('  // ── READING'):])
         self.assertEqual(old[old.index('  // ── LISTENING'):old.index('  // ── SPEAKING')],new[new.index('  // ── LISTENING'):new.index('  // ── SPEAKING')])
 
@@ -181,9 +184,12 @@ class PreservationTests(unittest.TestCase):
         from speaking_s2_test_support import ROOT,original
         name='backend/app/services/speaking_state.py'
         old=original(name).decode('utf-8');new=(ROOT/name).read_text(encoding='utf-8')
+        from speaking_lifecycle_test_support import without_lifecycle
+        new=without_lifecycle(name,new)
         new=new.replace("item.get('provider') in {'whisper-1','gpt-transcribe'}","item.get('provider') == 'whisper-1'")
         self.assertEqual(ast.dump(ast.parse(old),include_attributes=False),ast.dump(ast.parse(new),include_attributes=False))
         name='backend/app/routes/transcribe.py';old=original(name).decode('utf-8');new=(ROOT/name).read_text(encoding='utf-8')
+        new=without_lifecycle(name,new)
         new=new.replace('body = await bounded_read(audio)','body = await audio.read()').replace("'provider': stt_model()","'provider': 'whisper-1'")
         old=old.replace("            if len(body) > WHISPER_MAX_BYTES: raise HTTPException(413, 'Speaking audio is too large.')\r\n",'').replace("            if len(body) > WHISPER_MAX_BYTES: raise HTTPException(413, 'Speaking audio is too large.')\n",'')
         from speaking_transcription_test_support import without_observations

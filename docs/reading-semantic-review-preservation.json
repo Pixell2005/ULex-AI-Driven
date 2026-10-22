@@ -1,0 +1,45 @@
+{
+  "changed_existing_production_files": [
+    "backend/app/core/deep_generation_diagnostics.py",
+    "backend/app/core/verifier_diagnostics.py",
+    "backend/app/routes/ai.py",
+    "backend/app/routes/evaluate.py",
+    "backend/app/services/exercise_design.py",
+    "backend/app/services/learning_review.py",
+    "backend/app/services/reading_semantics.py",
+    "frontend/src/components/LearningReview.tsx",
+    "frontend/src/components/ResultExperience.tsx",
+    "frontend/src/lib/backend.ts",
+    "frontend/src/lib/resultExperience.ts",
+    "frontend/src/lib/review.ts"
+  ],
+  "unchanged_existing_production_files": 90,
+  "changed_existing_backend_functions": {
+    "backend/app/core/deep_generation_diagnostics.py": [
+      "verifier_structure"
+    ],
+    "backend/app/core/verifier_diagnostics.py": [
+      "note",
+      "started",
+      "failure"
+    ],
+    "backend/app/routes/ai.py": [
+      "generate_exercise_endpoint"
+    ],
+    "backend/app/routes/evaluate.py": [
+      "evaluate_session",
+      "get_session_review"
+    ],
+    "backend/app/services/learning_review.py": [
+      "objective_review"
+    ],
+    "backend/app/services/reading_semantics.py": [
+      "response_format",
+      "_contract_failure",
+      "parse_results",
+      "verify",
+      "finalize"
+    ]
+  },
+  "prior_RLS_policies_triggers_storage_unchanged": true
+}

@@ -1,0 +1,9 @@
+{
+  "baselineFiles": 176,
+  "currentFiles": 176,
+  "changed": [
+    "frontend/src/pages/student/GeneratePractice.tsx"
+  ],
+  "unexpectedProductionChanges": 0,
+  "exactPassiveButtonAndImportOnly": true
+}

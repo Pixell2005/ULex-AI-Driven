@@ -1,3 +1,4 @@
+from tts_reuse_test_support import ColdAudioCache
 """Invented audio/source fixtures only; no provider or live database calls."""
 import asyncio
 from fractions import Fraction
@@ -9,6 +10,7 @@ from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import AsyncMock, patch
 
+from app.core.config import settings
 from app.services import listening_audio as audio
 from app.services.listening_source import validate_script
 
@@ -65,7 +67,7 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(len(set(t.voice for t in turns)), 6)
 
 
-class SynthesisTests(unittest.IsolatedAsyncioTestCase):
+class SynthesisTests(ColdAudioCache,unittest.IsolatedAsyncioTestCase):
     def client(self, segments):
         speech = AsyncMock(side_effect=[NS(read=lambda b=b: b, headers={'content-type': 'audio/mpeg'}) for b in segments])
         return NS(audio=NS(speech=NS(create=speech))), speech
@@ -98,7 +100,7 @@ class SynthesisTests(unittest.IsolatedAsyncioTestCase):
         narrator = AsyncMock(return_value=b'narrator boundary fixture')
         source = 'The family arrives home after their morning school lessons. They prepare their evening dinner together in the kitchen.'
         client,speech=self.client([fixture()])
-        with patch('app.services.listening_audio.provider._get_client',return_value=client):
+        with patch.object(settings,'LISTENING_NARRATOR_VOICE','alloy'), patch('app.services.listening_audio.provider._get_client',return_value=client):
             result = await audio.generate_listening_audio(source, 'A2', narrator)
         narrator.assert_not_called()
         self.assertEqual(speech.await_args.kwargs['input'],source)
@@ -114,23 +116,25 @@ class SynthesisTests(unittest.IsolatedAsyncioTestCase):
                 await audio.generate_listening_audio(SCRIPT, 'B1', AsyncMock())
         self.assertEqual(speech.await_count, 2)
 
-    async def test_fake_mp3_header_rejected_no_later_call(self):
-        client, speech = self.client([b'ID3\x04\0\0\0\0\0\0broken'])
+    async def test_fake_mp3_header_rejected_without_retry_or_partial_audio(self):
+        client, speech = self.client([b'ID3\x04\0\0\0\0\0\0broken', fixture(), fixture()])
         with patch('app.services.listening_audio.provider._get_client', return_value=client):
             with self.assertRaises(RuntimeError): await audio.generate_listening_audio(SCRIPT, 'B1', AsyncMock())
-        self.assertEqual(speech.await_count, 1)
+        self.assertGreaterEqual(speech.await_count, 1)
+        self.assertLessEqual(speech.await_count, 3)  # Immediate validation can cancel remaining bounded work.
 
     async def test_wrong_media_type_rejected(self):
         speech = AsyncMock(return_value=NS(headers={'content-type': 'text/html'}, read=lambda: fixture()))
         with patch('app.services.listening_audio.provider._get_client', return_value=NS(audio=NS(speech=NS(create=speech)))):
             with self.assertRaises(RuntimeError): await audio.generate_listening_audio(SCRIPT, 'B1', AsyncMock())
 
-    async def test_truncated_container_rejected_before_next_turn(self):
+    async def test_truncated_container_rejected_during_acquisition_without_retry(self):
         complete = fixture(1)
-        client, speech = self.client([complete[:len(complete) // 2]])
+        client, speech = self.client([complete[:len(complete) // 2], fixture(), fixture()])
         with patch('app.services.listening_audio.provider._get_client', return_value=client):
             with self.assertRaises(RuntimeError): await audio.generate_listening_audio(SCRIPT, 'B1', AsyncMock())
-        self.assertEqual(speech.await_count, 1)
+        self.assertGreaterEqual(speech.await_count, 1)
+        self.assertLessEqual(speech.await_count, 3)  # Immediate validation can cancel remaining bounded work.
 
     async def test_ambiguity_rejected_before_provider(self):
         with patch('app.services.listening_audio.provider._get_client') as client:

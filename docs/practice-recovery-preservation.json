@@ -1,0 +1,13 @@
+{
+  "baseline_count": 175,
+  "changed": [
+    "frontend/src/components/PracticeLeaveGuard.tsx",
+    "frontend/src/components/layout/AppShell.tsx",
+    "frontend/src/pages/student/Exercise.tsx"
+  ],
+  "added": [],
+  "unexpected": [],
+  "backend_unchanged": true,
+  "supabase_unchanged": true,
+  "preserved_other_files": 172
+}

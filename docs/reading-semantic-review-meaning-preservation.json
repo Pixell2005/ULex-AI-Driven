@@ -1,0 +1,12 @@
+{
+  "existing_production_changes": [
+    "backend/app/core/semantic_review_diagnostics.py",
+    "backend/app/services/semantic_review_contract.py"
+  ],
+  "existing_production_unchanged": 108,
+  "migration_008_unchanged": true,
+  "all_frontend_unchanged": true,
+  "policies_triggers_RLS_buckets_unchanged": true,
+  "new_migration": "supabase/migrations/009_semantic_review_meaning_validation.sql",
+  "python_sql_parity_cases": 106
+}

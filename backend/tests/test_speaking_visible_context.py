@@ -1,3 +1,4 @@
+from outbound_test_support import without_outbound
 """Synthetic student-view, persistence and material-boundary regressions."""
 import asyncio
 import copy
@@ -89,7 +90,9 @@ class SemanticTests(unittest.IsolatedAsyncioTestCase):
             ('missing_person','Explain how John studies each evening.',['E1']),('pronoun','Explain why he left the village.',['E1']),
             ('model_answer','Explain the supplied model answer.',['E1'])]:
             candidate={**DATA,'question':question,'context_evidence_ids':ids}
-            fake,call=client([candidate,decision(failed='visible_context_sufficient',reason='UNANSWERABLE')]*2)
+            alternative=candidate|{'evidence_id':'E2','context_evidence_ids':['E2']}
+            fake,call=client([candidate,decision(failed='visible_context_sufficient',reason='UNANSWERABLE'),
+                              alternative,decision(failed='visible_context_sufficient',reason='UNANSWERABLE')])
             with patch('app.services.openai_service._get_client',return_value=fake),self.assertRaises(ValueError):await generation.generate(MATERIAL,'B1',[],[])
             self.assertEqual(call.await_count,4)
     async def test_sufficient_maria_comparison_has_student_view_and_cefr(self):
@@ -120,10 +123,11 @@ class SemanticTests(unittest.IsolatedAsyncioTestCase):
 
 class PreservationTests(unittest.TestCase):
     def test_all_other_tracked_production_files_frozen(self):
-        paths=subprocess.check_output(['git','ls-files','backend/app','frontend/src','supabase'],cwd=ROOT,text=True).splitlines()
+        from writing_targeted_test_support import historical_tracked_paths
+        paths=historical_tracked_paths(ROOT)
         for name in paths:
             if name in FILES or name in TASK_DIAGNOSTIC_FILES:continue
-            raw=subprocess.check_output(['git','show',preservation_baseline(name)+':'+name],cwd=ROOT);current=(ROOT/name).read_bytes()
+            raw=subprocess.check_output(['git','show',preservation_baseline(name)+':'+name],cwd=ROOT);current=without_outbound(name,(ROOT/name).read_bytes())
             if raw.startswith(b'version https://git-lfs.github.com/spec/v1'):
                 import hashlib
                 self.assertIn(hashlib.sha256(current).hexdigest().encode(),raw)

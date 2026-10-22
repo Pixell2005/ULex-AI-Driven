@@ -9,7 +9,7 @@ import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, model_serializer
+from pydantic import BaseModel, Field, model_serializer, model_validator
 
 from app.core.config import settings
 from app.core import generation_diagnostics as diagnostics
@@ -24,6 +24,7 @@ from app.core.authorization import require_material_access
 from app.services.generation_persistence import generation_rpc
 from app.services.speaking_source import encode as encode_speaking_source, public_response
 from app.services.reading_variety import select_for_action, load_recent_passages
+from app.services import speaking_lifecycle as lifecycle
 
 router = APIRouter(prefix="/api/ai", tags=["AI"])
 
@@ -114,15 +115,26 @@ class ExerciseResponse(BaseModel):
     script:        Optional[str] = None  # never return the listening transcript
     questions:     list[SafeQuestion] = Field(default_factory=list)
     speaking_context: Optional[SpeakingContext] = None
+    writing_task: Optional[dict] = None
+
+    @model_validator(mode='before')
+    @classmethod
+    def writing_public(cls,value):
+        if isinstance(value,dict) and value.get('skill')=='writing':
+            from app.services.writing_task import public_response as writing_public_response
+            return writing_public_response(value)
+        return value
 
     @model_serializer(mode='wrap')
     def serialize(self,handler):
         result=handler(self)
         if self.skill!='speaking' or self.speaking_context is None:result.pop('speaking_context',None)
+        if self.skill!='writing' or self.writing_task is None:result.pop('writing_task',None)
         return result
 
 
 @router.post("/exercise", response_model=ExerciseResponse)
+@lifecycle.generation_guard
 async def generate_exercise_endpoint(
     body: ExerciseRequest,
     _user: AuthenticatedUser = Depends(get_current_user),
@@ -190,6 +202,8 @@ async def generate_exercise_endpoint(
         diagnostics.note(cefr=level, recovery_checked=True)
         diagnostics.stage('ACTION_RECOVERY')
         existing = generation_rpc('recover_generated_practice', context)
+        if body.skill=='speaking' and profile.get('role')=='student':
+            lifecycle.before_generation(_user.user_id,body.material_id,str(body.action_id),existing)
         if existing is not None:
             diagnostics.note(durable_action_found=True)
             return ExerciseResponse(**public_response(existing))
@@ -232,8 +246,14 @@ async def generate_exercise_endpoint(
             selected_source = select_listening_script(pdf_result.text, level,
                 owner_id=_user.user_id, material_id=str(body.material_id),
                 action_id=str(body.action_id)).text
+        elif body.skill == 'speaking':
+            # Speaking ranks bounded communicative regions across the material;
+            # the generic single-window selector would hide other useful regions.
+            selected_source = pdf_result.text
         else:
-            selected_source = select_source(pdf_result.text, _user.user_id, str(body.material_id), body.skill, str(body.action_id))
+            from app.services.writing_source import select_writing_source
+            selected_source = select_writing_source(pdf_result.text, _user.user_id, str(body.material_id), str(body.action_id))
+            selection_args['writing_identity']={'owner_id':_user.user_id,'material_id':str(body.material_id),'action_id':str(body.action_id)}
         exercise = await generate_exercise(
             material_text=selected_source,
             level=level,
@@ -272,6 +292,9 @@ async def generate_exercise_endpoint(
         diagnostics.stage('PERSISTENCE')
         diagnostics.note(persistence_reached=True)
         instruction = encode_speaking_source(exercise.speaking_provenance) if body.skill == 'speaking' else exercise.instruction
+        if body.skill == 'writing':
+            from app.services.writing_task import encode as encode_writing_task
+            instruction=encode_writing_task(exercise.writing_envelope)
         saved = generation_rpc('persist_generated_practice', {**context, 'p_instruction': instruction,
             'p_questions': questions, 'p_passage': exercise.passage if body.skill == 'reading' else exercise.script})
         if saved is None:

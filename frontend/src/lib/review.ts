@@ -1,9 +1,17 @@
 import type { LearningReview } from "./backend";
+import { validWritingAIFirst } from "./writing-ai-first";
+import { validWritingReview } from "./writing-review";
+import { validWritingV4 } from "./writing-v4";
+import { validWritingV3 } from "./writing-v3";
 const object = (v: unknown): v is Record<string, any> => !!v && typeof v === "object" && !Array.isArray(v);
 const text = (v: unknown) => typeof v === "string" && !!v.trim() && v.length <= 10000;
 const nullable = (v: unknown) => v === null || text(v);
 const integer = (v: unknown, max: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
 export function validReview(value: unknown): value is LearningReview {
+  if (object(value) && value.version === 5) return validWritingAIFirst(value);
+  if (object(value) && value.version === 4) return validWritingV4(value);
+  if (object(value) && value.version === 3) return validWritingV3(value);
+  if (object(value) && value.version === 2) return validWritingReview(value);
   if (!object(value) || value.version !== 1 || ("question_reviews" in value) === ("criteria_reviews" in value)) return false;
   if ("question_reviews" in value) {
     const rows = value.question_reviews;

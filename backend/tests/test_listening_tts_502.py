@@ -1,3 +1,4 @@
+from tts_reuse_test_support import ColdAudioCache
 """Real SDK wrappers, realistic locally encoded MP3; all providers mocked."""
 import asyncio
 import gzip
@@ -91,8 +92,9 @@ class IntegrityTests(unittest.TestCase):
         self.assertEqual(failed.exception.category,'FINAL_VALIDATE')
 
 
-class ServiceTests(unittest.IsolatedAsyncioTestCase):
+class ServiceTests(ColdAudioCache,unittest.IsolatedAsyncioTestCase):
     async def run_audio(self, responses):
+        audio.SEGMENT_CACHE=audio.SegmentCache()
         speech=AsyncMock(side_effect=responses)
         with patch('app.services.listening_audio.provider._get_client',return_value=NS(audio=NS(speech=NS(create=speech)))), \
              patch.object(diag.logger,'warning') as warning, patch.object(diag.logger,'info') as info:
@@ -112,13 +114,13 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(diag.current.get())
 
     async def test_real_sdk_wrong_media_type_fails_at_media(self):
-        result,speech,warning,_=await self.run_audio([wrapper(fixture(),'text/html')])
+        result,speech,warning,_=await self.run_audio([wrapper(fixture(),'text/html'),wrapper(fixture())])
         self.assertIsInstance(result,RuntimeError); self.assertEqual(speech.await_count,1)
         self.assertEqual(warning.call_args.args[2:4],('LISTENING_TTS_MEDIA','MEDIA'))
 
     async def test_content_length_mismatch_fails_before_decode(self):
         body=fixture()
-        result,speech,warning,_=await self.run_audio([wrapper(body,length=len(body)+4)])
+        result,speech,warning,_=await self.run_audio([wrapper(body,length=len(body)+4),wrapper(body)])
         self.assertIsInstance(result,RuntimeError); self.assertEqual(speech.await_count,1)
         self.assertEqual(warning.call_args.args[2:4],('LISTENING_TTS_MEDIA','MEDIA'))
 

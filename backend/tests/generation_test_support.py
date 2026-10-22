@@ -22,6 +22,11 @@ def semantic_transport(create):
     from types import SimpleNamespace as NS
     from unittest.mock import AsyncMock
     async def dispatch(**kwargs):
+        # Explicit positive wire for synthetic legacy Writing transport cases.
+        # Negative grounding controls live in test_writing_generation_grounding.
+        from writing_grounding_test_support import is_verifier, verifier_wire
+        if is_verifier(kwargs):
+            return NS(choices=[NS(finish_reason='stop',message=NS(content=json.dumps(verifier_wire(kwargs))))])
         fmt=kwargs.get('response_format',{}).get('json_schema',{})
         if fmt.get('name')!='ulex_reading_semantic_verdicts':
             return await create(**kwargs)

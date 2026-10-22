@@ -1,0 +1,29 @@
+{
+  "branch": "development",
+  "head": "4be1b920ec6b6b1f7782d01c86759a007aa7cc15",
+  "protected_files_checked": 104,
+  "changed_protected_files": [],
+  "missing_inherited_status_entries": [],
+  "credential_file_ignored": true,
+  "diff_check_exit": 0,
+  "new_audit_status_entries": [
+    "?? backend/tests/reliability_finalize.py",
+    "?? backend/tests/reliability_live_read.py",
+    "?? backend/tests/reliability_sql.mjs",
+    "?? backend/tests/test_reliability_audit.py",
+    "?? docs/reliability-backend-evidence.json",
+    "?? docs/reliability-backend-test-run.txt",
+    "?? docs/reliability-baseline.json",
+    "?? docs/reliability-build-run.txt",
+    "?? docs/reliability-failure-mode-audit.md",
+    "?? docs/reliability-frontend-evidence.json",
+    "?? docs/reliability-frontend-test-run.txt",
+    "?? docs/reliability-live-read-evidence.json",
+    "?? docs/reliability-preservation-evidence.json",
+    "?? docs/reliability-raw-error-sites.json",
+    "?? docs/reliability-sql-evidence.json",
+    "?? docs/reliability-sql-run.txt",
+    "?? docs/reliability-typescript-run.txt",
+    "?? frontend/tests/reliability-audit.test.tsx"
+  ]
+}

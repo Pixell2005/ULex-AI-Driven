@@ -1,0 +1,11 @@
+{
+  "files_checked": 177,
+  "changed_production_files": [
+    "backend/app/services/speaking_feedback.py",
+    "backend/app/services/speaking_semantics.py"
+  ],
+  "other_production_files_byte_identical": 175,
+  "diagnostics_parser_generation_lifecycle_other_skills_frozen": true,
+  "valid_first_attempt_provider_requests_identical": true,
+  "verifier_boolean_policy_preservation": "PASS"
+}

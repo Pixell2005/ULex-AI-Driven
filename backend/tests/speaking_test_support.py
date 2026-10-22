@@ -27,6 +27,8 @@ def before_speaking_s1(name, data):
     return original
 
 def without_speaking_score(node):
+    from writing_diag_test_support import without_writing_observation
+    node=without_writing_observation(node)
     from speaking_s2_test_support import without_s2_stt
     node=without_s2_stt(node)
     if node.name != 'evaluate_speaking': return node

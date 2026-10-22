@@ -100,10 +100,25 @@ class Choice:
 def choose_passage(text, level, owner, material, action, history):
     """Quality gate → structural blueprint → lexical freshness → action tie-break."""
     ranges = []; regions = source_windows(text[:MAX_SOURCE], _ranges=ranges)
+    # Region overlap must not turn the tail of a long dialogue into a new
+    # apparently complete conversation. Check boundaries against the full PDF
+    # text cap as well as each 12k region; never join separate excerpts.
+    dialogue_context = []
+    candidate_windows(text[:MAX_SOURCE], _spans(text[:MAX_SOURCE], 'S', max_units=12000),
+                      MAX_PASSAGE, dialogue_context=dialogue_context)
     all_windows = []; rejected = Counter(); excluded = Counter(); count = 0
     for region_index, region in enumerate(regions):
         spans = _spans(region, 'S', max_units=12000)
         windows, total, bad, omitted = candidate_windows(region, spans, MAX_PASSAGE)
+        safe = []
+        for window in windows:
+            start, end = ranges[region_index][0] + window.start, ranges[region_index][0] + window.end
+            if any(start < right and end > left and not (start <= left and end >= right)
+                   for left, right in dialogue_context):
+                bad['DIALOGUE_BOUNDARY'] += 1
+            else:
+                safe.append(window)
+        windows = safe
         count += total; rejected.update(bad); excluded.update(omitted)
         all_windows.extend((region_index, window, len(spans)) for window in windows
                            if 0 < window.end - window.start <= MAX_PASSAGE)

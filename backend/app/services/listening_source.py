@@ -292,7 +292,6 @@ def listening_generation_messages(text, level, recent, scores, attempt, requeste
     constraints, blueprint = LEVELS[level]; kinds = requested_types or blueprint
     band = difficulty_band(scores); catalog = evidence_units(text)
     evidence = {'source_id': '<source catalog ID>', 'answer_support': 'concise cited fact'}
-    if requested_types: evidence['passage_id'] = '<displayed catalog ID>'
     schema = {'questions': [{'question_index': 0, 'question_type': '<requested type>',
         'difficulty': band, 'question': '...', 'options': ['A', 'B', 'C', 'D'],
         'correct_index': 0, 'evidence': evidence}]}
@@ -307,7 +306,8 @@ def listening_generation_messages(text, level, recent, scores, attempt, requeste
         f'Indexes consecutive from 0; requested question types ONLY: {", ".join(kinds)}. '
         'Exactly four distinct plausible answer options, one integer correct_index 0-3. '
         'Each question tests a different supported aspect. Use evidence.source_id from the supplied catalogue; '
-        'omit passage_id initially; for top-ups use source_id and passage_id from the exact supplied catalogues. '
+        'Use this same source_id-only evidence contract for initial candidates and top-ups; omit passage_id. '
+        'The authoritative script is the source, so the server derives its exact passage reference. '
         'Do not return quote fields. The server resolves exact evidence internally. '
         'Evidence must support the same atomic answer; preserve entities, numbers and polarity. '
         'Correct options should reuse key factual words from the cited unit with ordinary grammatical variation. '
@@ -322,5 +322,5 @@ def listening_generation_messages(text, level, recent, scores, attempt, requeste
         'older_history_prefer_variety_but_reuse_grounded_concepts_if_needed': [q[:1000] for q in recent[5:40]],
         'evidence_contract': {'provider_selects_script': False,
             'allowed_source_ids': [u['id'] for u in catalog],
-            'candidate_evidence_required': ['source_id', 'passage_id'] if requested_types else ['source_id']}}
+            'candidate_evidence_required': ['source_id']}}
     return [{'role': 'system', 'content': system}, {'role': 'user', 'content': json.dumps(user, ensure_ascii=False)}]

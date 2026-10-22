@@ -1,0 +1,9 @@
+{
+  "purpose": "Independently reproduced documented JSON-mode instruction precondition. One Writing generation prompt phrase only; no historical preservation files rewritten. Functional tests execute current production.",
+  "changes": {
+    "backend/app/services/writing_task.py": {
+      "old": "fc03dbbca327eb13591d19c702098a5425a3e8871be11fce81a3f6b3d0b5cc72",
+      "new": "29d3fb5b2440ff6f9fa042dd03836ecf3e2d1fd858faf5ef00dee4aa2f6ff270"
+    }
+  }
+}

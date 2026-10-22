@@ -1,0 +1,5 @@
+[
+  "frontend/src/pages/student/Exercise.tsx",
+  "frontend/src/components/PracticeLeaveGuard.tsx",
+  "frontend/src/components/layout/AppShell.tsx"
+]

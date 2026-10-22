@@ -1,0 +1,198 @@
+{
+  "routes": [
+    {
+      "path": "/openapi.json",
+      "methods": [
+        "GET",
+        "HEAD"
+      ]
+    },
+    {
+      "path": "/docs",
+      "methods": [
+        "GET",
+        "HEAD"
+      ]
+    },
+    {
+      "path": "/docs/oauth2-redirect",
+      "methods": [
+        "GET",
+        "HEAD"
+      ]
+    },
+    {
+      "path": "/redoc",
+      "methods": [
+        "GET",
+        "HEAD"
+      ]
+    },
+    {
+      "path": "/health",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "path": "/api/ai/test",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "path": "/api/ai/exercise",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "path": "/api/materials",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "path": "/api/materials/{material_id}",
+      "methods": [
+        "DELETE"
+      ]
+    },
+    {
+      "path": "/api/materials/{material_id}",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "path": "/api/materials/{material_id}/content",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "path": "/api/materials/{material_id}/download-url",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "path": "/api/ai/evaluate",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "path": "/api/ai/review/{session_id}",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "path": "/api/ai/speaking/pending/{material_id}",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "path": "/api/ai/speaking/start-new/{material_id}",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "path": "/api/ai/evaluate/speaking-resume/{session_id}",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "path": "/api/ai/speaking/abandon/{session_id}",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "path": "/api/ai/transcribe/session/{session_id}",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "path": "/api/ai/transcribe",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "path": "/api/ai/tts/session/{session_id}",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "path": "/api/ai/tts",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "path": "/api/auth/me",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "path": "/api/storage/proof/{registration_id}",
+      "methods": [
+        "GET"
+      ]
+    },
+    {
+      "path": "/api/admin/accounts/{role}/{target_id}",
+      "methods": [
+        "PATCH"
+      ]
+    },
+    {
+      "path": "/api/admin/accounts/student/{target_id}/initial-level",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "path": "/api/admin/accounts/{role}/{target_id}/status",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "path": "/api/admin/accounts/{role}/{target_id}/password-reset",
+      "methods": [
+        "POST"
+      ]
+    },
+    {
+      "path": "/api/admin/accounts/student/{target_id}/classes/{class_id}",
+      "methods": [
+        "PUT"
+      ]
+    },
+    {
+      "path": "/api/admin/accounts/student/{target_id}/classes/{class_id}",
+      "methods": [
+        "DELETE"
+      ]
+    },
+    {
+      "path": "/api/admin/recommendations/{recommendation_id}/review",
+      "methods": [
+        "POST"
+      ]
+    }
+  ],
+  "identity_endpoint_registered": false,
+  "health_preserved": true,
+  "ai_smoke_test": "existing development + Active Admin dependency gate; not called",
+  "frontend_ai_test": "existing import.meta.env.DEV + Admin route; production absent"
+}

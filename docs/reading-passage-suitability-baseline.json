@@ -1,0 +1,93 @@
+{
+  "hashes": {
+    "backend/app/services/reading_passage.py": "56f0db7f134b8da0a3aee08f7277a7472551e859506410cb1e1b082983ba962a",
+    "backend/app/services/openai_service.py": "e470294e8e49a94d7001f7c1b05dcbc8161b45fab8240aaa2f1955e9845ee842",
+    "backend/app/services/reading_contract.py": "eda0c3398d37cb14ba4e518618422c811ac055611166268536029595cf764532",
+    "backend/app/services/reading_semantics.py": "567cb06a8447043084ad880a7f0d94277c255b57517d8e31f2776329933c6af4",
+    "backend/app/services/reading_reason_contract.py": "0428ebe53d4be67b191d68a47c38aa0282103a2529443dbd46dcb384f8fca555",
+    "backend/app/services/reading_reference_contract.py": "c750130d37f2ce18e54529b0f6e52fd2f3a4930f75a3ea54f0b7ee08a23ad228",
+    "backend/app/services/exercise_design.py": "256008f74d6b60510741393ab61408ac01fac43567585602df24e543ff85e653",
+    "backend/app/core/generation_diagnostics.py": "89d854ad5ae9357d176a74e94d8b89e081c905c392caabcc15c7959072f809a2"
+  },
+  "function_hashes": {
+    "backend/app/services/reading_passage.py": {
+      "_spans": "5809b93c348477df72fc19ed2bfb368606d51d96ee0a4587089c046e929f20c2",
+      "select_reading_passage": "1d60ab449774b9eccaac9277621aa16574bc6384d67de3d7749eb103776b1240",
+      "passage_catalog": "44477f7b6c2b6f7eb8b2850b6245cdeb6d21eddf70650bd7b898236dc91ee53c",
+      "note_selection": "93daa3385914555c71bf9c95779b032729ad764c21e9767b5a2808ade99c459e",
+      "resolve_reading_row": "64385e0d46bb16351f4f978f499c81fc508780c7cde11bfb2fe43fe62dceb581"
+    },
+    "backend/app/services/openai_service.py": {
+      "_provider_failure": "77e93331d3e08e1da91a66ac476832eed949d991ee93b2d9d7066c457743a8e6",
+      "_get_client": "3b4cc0008e60f841739e4bcc0ec7d15f02e84fa4a5978d94c91d7536938bf594",
+      "generate_test_question": "c28cdebbc4c8208643a7ec86089681c8bf3ada5a14712a043fbec81866a922ae",
+      "reading_generation_messages": "f595099da7277c9bcd4191fe027e7253c631b80d96605d39afd7b29c189a055e",
+      "generation_messages": "387b418f1874524dcc4b9fe2a5036dad0f786f4435c27da2df3b0bb50db33da7",
+      "_generate_reading": "9430b88914197c254b752c89b9626e15b40629a54971b64095ada959c1486f63",
+      "generate_exercise": "1672723a6b6d5c8671c07b7048996fd97c9d830d463d166b5cc2f4afe476faf1",
+      "_evaluate_productive": "02f1e8b0a925c3ec1cc9730cd96e61ea49c6b012d140ff954a44d64e078e2118",
+      "evaluate_writing": "936764e1a51ad616ebec2e20a8bbd9285566b9d81c1b7312466023a7d228edc6",
+      "evaluate_speaking": "c57e05a994cb37c18dccbf780e2ae93f51ecd1c3a6d2bf65eac9429658c50a3c",
+      "transcribe_audio": "a212c375b4f01217eb2727481c5152dec150d22c598146783d17b03984dd89e1",
+      "generate_tts": "0f624f47b7a9698730019be26061fd59a9c639d15b7ee4ab8949c12db7875b26"
+    },
+    "backend/app/services/reading_contract.py": {
+      "response_format": "bae8b71a7b604a390eb7e809c5518dd2f48932285b674c38b718cb8b5944d2e0",
+      "validate_candidate": "3a41ed28866b47144bc9d872d59164fde8771de7a1ffc73957ee2b3471b620ab"
+    },
+    "backend/app/services/reading_semantics.py": {
+      "target_word": "b7da429634b6841515c5afa548964f9bf7f6acbad085cbb41e1d976724d12d5b",
+      "context_for": "27fdc369e8216554162fa38abae57f58ec899fd81344bd8d3c1016fa4b71b966",
+      "factual_veto": "ab30c1f229f96f114ca5328a38af8715f978ddafe89826a42afd5290bc7aed6e",
+      "prepare": "e7c564daec037886aaff6234bd14ef4967247fb727078e710f5844726c02d3fb",
+      "strict_json": "91936a6a1a9bdfc19046707bcd1b48a0778aefb8e82b60350104173e2feac713",
+      "payload": "cca4b5417b6c2efa761e62fcea9e1077106701bd7dcf71e4bfcf9e16b27a629b",
+      "response_format": "0dbdb1064b00043f3e57b41ecad3515ac9a5ad019a431185d8530b9304727185",
+      "_contract_failure": "f4e20f594e11c82491272f14d41fb0481510e3dcf90867c88b4db02934df4646",
+      "parse_results": "95a8146dc0cacc07c43b0fb28e7bc84474b91e279ab9f1bcb378328cbd7ee96f",
+      "verify": "4b8572b6383aa61369a74f0b737e30df282783a0f967c8900c9078c71cc61c1a",
+      "finalize": "f5c5c90a05fafa555835263072ea1d7480a6b755f55a67162dd455a1424d0108"
+    },
+    "backend/app/services/reading_reason_contract.py": {
+      "allowed_reasons": "9d7c205f962ef3a22c54f44a9301f54e16fb4e31260b08afaed677560a474662",
+      "reason_instructions": "a8f944e505e7244f3174edfa784b81133f94f9d1791061fc658219dbaf7b3fa6"
+    },
+    "backend/app/services/reading_reference_contract.py": {
+      "reference_limits": "a8b5bb3248add9ca73bdac17cca06a96485332b9f80cb2b19ce1f197d1d04176",
+      "reference_rules": "5441e156e1989f30333db1d63fb49f43502629d8ba3c837c5d001052f5405a46",
+      "reference_instructions": "47f1e68e3a2c1c482584f4203dcb669dc8346f1093a8a79a1f5f1500ca6d7efe"
+    },
+    "backend/app/services/exercise_design.py": {
+      "load_recent_context": "f11756d566174e9cc0bcf9088fdc1cf5a4f31ac5919a3a4b13502b8d0ecea375",
+      "difficulty_band": "84e2b8c2497691bfa7200d38d86a3477360c9c4c280ec977ef79382e678fbea0",
+      "normalize": "2c0a6e9255e6c47128703c18d4d27ee1bc6bd1f473f6ff144ea386c61f7f683d",
+      "similarity": "3c5ac3f7fe21975aec68d16e3a0ae0e37d19be184b55f27a6bfcf2e079a390d8",
+      "candidate_pool": "f109063cdbc142da98784ba3d027f77a13a8f98657d3c21aaa738d228970e2ee",
+      "history_penalty": "702ce16e444fd9e4b4c3a9d56b791c361107858698bee6321ddf0bacc5e8b43d",
+      "select_candidates": "a11f31f9eb6e315a69f951b1e350ae80a6e87c1f3c9aa85cdd09b55184244667",
+      "_parse_question": "e740b64d99401392b07886b77daa3778228995e1a366b66a5b134059798c6f30",
+      "_vocabulary_target": "efba52d784e811f5450d8b575a7f977072ff07de80badaf8b0fb02c8b1df256f",
+      "parse_exercise": "37a6ed3a9e24e5cbbfea7809f5955f9b28e2402299f8f2e1f46875ab349d97e6"
+    },
+    "backend/app/core/generation_diagnostics.py": {
+      "_emit": "e0300eb4aeea7701fe3f60694e229043765aebb4ca0cd8b2ddc47a9894c0603a",
+      "note": "cd671d44a94ecbbb5c056208f954036c97526a1533f977cb3e449c0747ba7821",
+      "stage": "0ead47690b08495482ff5fa3ee286f1facf224617e9235fda88d1609220aa525",
+      "error": "b17da67671f95d475b00ef75c445b81f7adc160b416ddf38cf6befd9fb9ad7d8",
+      "at_stage": "97db49e9dd2634ca4afb88534fb21060059f411fb23545be894b8a35bea4fded",
+      "begin_attempt": "167ad7378bf24b543c472db3ba97d2a805cfd477951dd0265f72c4ff0c1a7459",
+      "counts": "cb6fe31fbbfd347d9b120dbb4a0660d8c15c39f5f50d5cf71c56bcd5f144b64d",
+      "retained_types": "0207251739dcc77f89ca18ff9df0399cf8c71357f896f21951b247013834184e",
+      "answer_check": "c4c0b0989f128e23de9e45cf1476fad5726e5b8f9ffc68403ba1ebeb739774d9",
+      "references": "48b474f9d2d2252d66aac38a6568e9e4cd446ced25e83efc08817e454289b3c3",
+      "reference_result": "56d238435b1043429c1db9abf1e02481d2f6c4f12867ed7372074e53d9c0d059",
+      "provider": "ac947c5d50d9c96642a16228a645a3d3caf71118cc7a6535ab64f4355a4be13d",
+      "invalid": "df162816a2ccb141ff165dc182708ba854cfdf12a3f8af0cf3214c4c267c32c1",
+      "reject": "153c8cba1686758e8ea304b629e55d52848322822add76a63024ede198f4b131",
+      "rejected_exception": "ad2c65717752a5ab0fdea0ae83af3fa44734f2e6559884bcca0367422b2e1ba6",
+      "middleware": "954d232dca2a2b66ef10b31cc272cbcada3d8949cd454852eb616c8b10f1ce79",
+      "semantic_called": "4419b584fb0b7b715503b490c4e48696cccf770467422c64134871cc5829e112",
+      "semantic_results": "fea90382c45da164bc58ffa55d3ec9d04f010350fe8e9921001ffa04535cf4f9"
+    }
+  }
+}

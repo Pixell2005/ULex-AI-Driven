@@ -24,6 +24,8 @@ def require_owner(user, row):
         raise HTTPException(403, 'Speaking is available to the Student owner only.')
     if row.get('skill') != 'speaking':
         raise HTTPException(400, 'This session is not a Speaking practice.')
+    from app.services.speaking_lifecycle import require_active
+    require_active(row)
 
 def digest(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()

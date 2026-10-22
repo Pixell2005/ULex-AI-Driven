@@ -1,0 +1,2840 @@
+[
+  {
+    "case": "strong",
+    "level": "A1",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 85,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "A1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            20,
+            40
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 85,
+          "grammar": 85,
+          "vocabulary": 85,
+          "organization": 85
+        },
+        "score": 85
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response communicates its ideas clearly for this task.",
+    "strengths": [
+      "Content: The submitted sentences communicate a clear sequence.",
+      "Grammar: The submitted sentences communicate a clear sequence.",
+      "Vocabulary: The submitted sentences communicate a clear sequence.",
+      "Organization: The submitted sentences communicate a clear sequence."
+    ],
+    "improvements": [],
+    "score_breakdown": {
+      "content": 85,
+      "grammar": 85,
+      "vocabulary": 85,
+      "organization": 85
+    }
+  },
+  {
+    "case": "weak",
+    "level": "A1",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 28,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "A1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            20,
+            40
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          },
+          {
+            "id": "R2",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "TASK_COVERAGE",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 35,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "GRAMMAR_CONTROL",
+            "explanation": "The verb form in the selected sentence needs attention.",
+            "strength": null,
+            "guidance": "Check the subject and verb form in each sentence.",
+            "correction_unavailable_reason": "NO_SAFE_LOCAL_CORRECTION",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "WORD_CHOICE",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "SEQUENCING",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 25,
+          "grammar": 35,
+          "vocabulary": 25,
+          "organization": 25
+        },
+        "score": 28
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response provides limited relevant detail for this task.",
+    "strengths": [],
+    "improvements": [
+      "Content: Develop one clear task-related idea at a time.",
+      "Grammar: Check the subject and verb form in each sentence.",
+      "Vocabulary: Develop one clear task-related idea at a time.",
+      "Organization: Develop one clear task-related idea at a time."
+    ],
+    "score_breakdown": {
+      "content": 25,
+      "grammar": 35,
+      "vocabulary": 25,
+      "organization": 25
+    }
+  },
+  {
+    "case": "unavailable",
+    "level": "A1",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 81,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "A1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            20,
+            40
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 70,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "GRAMMAR_CONTROL",
+            "explanation": "The verb form in the selected sentence needs attention.",
+            "strength": null,
+            "guidance": "Check the subject and verb form in each sentence.",
+            "correction_unavailable_reason": "NO_SAFE_LOCAL_CORRECTION",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 85,
+          "grammar": 70,
+          "vocabulary": 85,
+          "organization": 85
+        },
+        "score": 81
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response communicates its ideas clearly for this task.",
+    "strengths": [
+      "Content: The submitted sentences communicate a clear sequence.",
+      "Vocabulary: The submitted sentences communicate a clear sequence.",
+      "Organization: The submitted sentences communicate a clear sequence."
+    ],
+    "improvements": [
+      "Grammar: Check the subject and verb form in each sentence."
+    ],
+    "score_breakdown": {
+      "content": 85,
+      "grammar": 70,
+      "vocabulary": 85,
+      "organization": 85
+    }
+  },
+  {
+    "case": "strong",
+    "level": "A2",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 85,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "A2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            40,
+            70
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 85,
+          "grammar": 85,
+          "vocabulary": 85,
+          "organization": 85
+        },
+        "score": 85
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response communicates its ideas clearly for this task.",
+    "strengths": [
+      "Content: The submitted sentences communicate a clear sequence.",
+      "Grammar: The submitted sentences communicate a clear sequence.",
+      "Vocabulary: The submitted sentences communicate a clear sequence.",
+      "Organization: The submitted sentences communicate a clear sequence."
+    ],
+    "improvements": [],
+    "score_breakdown": {
+      "content": 85,
+      "grammar": 85,
+      "vocabulary": 85,
+      "organization": 85
+    }
+  },
+  {
+    "case": "weak",
+    "level": "A2",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 28,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "A2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            40,
+            70
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          },
+          {
+            "id": "R2",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "TASK_COVERAGE",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 35,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "GRAMMAR_CONTROL",
+            "explanation": "The verb form in the selected sentence needs attention.",
+            "strength": null,
+            "guidance": "Check the subject and verb form in each sentence.",
+            "correction_unavailable_reason": "NO_SAFE_LOCAL_CORRECTION",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "WORD_CHOICE",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "SEQUENCING",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 25,
+          "grammar": 35,
+          "vocabulary": 25,
+          "organization": 25
+        },
+        "score": 28
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response provides limited relevant detail for this task.",
+    "strengths": [],
+    "improvements": [
+      "Content: Develop one clear task-related idea at a time.",
+      "Grammar: Check the subject and verb form in each sentence.",
+      "Vocabulary: Develop one clear task-related idea at a time.",
+      "Organization: Develop one clear task-related idea at a time."
+    ],
+    "score_breakdown": {
+      "content": 25,
+      "grammar": 35,
+      "vocabulary": 25,
+      "organization": 25
+    }
+  },
+  {
+    "case": "unavailable",
+    "level": "A2",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 81,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "A2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            40,
+            70
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 70,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "GRAMMAR_CONTROL",
+            "explanation": "The verb form in the selected sentence needs attention.",
+            "strength": null,
+            "guidance": "Check the subject and verb form in each sentence.",
+            "correction_unavailable_reason": "NO_SAFE_LOCAL_CORRECTION",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 85,
+          "grammar": 70,
+          "vocabulary": 85,
+          "organization": 85
+        },
+        "score": 81
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response communicates its ideas clearly for this task.",
+    "strengths": [
+      "Content: The submitted sentences communicate a clear sequence.",
+      "Vocabulary: The submitted sentences communicate a clear sequence.",
+      "Organization: The submitted sentences communicate a clear sequence."
+    ],
+    "improvements": [
+      "Grammar: Check the subject and verb form in each sentence."
+    ],
+    "score_breakdown": {
+      "content": 85,
+      "grammar": 70,
+      "vocabulary": 85,
+      "organization": 85
+    }
+  },
+  {
+    "case": "strong",
+    "level": "B1",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 85,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "B1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            80,
+            120
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 85,
+          "grammar": 85,
+          "vocabulary": 85,
+          "organization": 85
+        },
+        "score": 85
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response communicates its ideas clearly for this task.",
+    "strengths": [
+      "Content: The submitted sentences communicate a clear sequence.",
+      "Grammar: The submitted sentences communicate a clear sequence.",
+      "Vocabulary: The submitted sentences communicate a clear sequence.",
+      "Organization: The submitted sentences communicate a clear sequence."
+    ],
+    "improvements": [],
+    "score_breakdown": {
+      "content": 85,
+      "grammar": 85,
+      "vocabulary": 85,
+      "organization": 85
+    }
+  },
+  {
+    "case": "weak",
+    "level": "B1",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 28,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "B1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            80,
+            120
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          },
+          {
+            "id": "R2",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "TASK_COVERAGE",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 35,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "GRAMMAR_CONTROL",
+            "explanation": "The verb form in the selected sentence needs attention.",
+            "strength": null,
+            "guidance": "Check the subject and verb form in each sentence.",
+            "correction_unavailable_reason": "NO_SAFE_LOCAL_CORRECTION",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "WORD_CHOICE",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "SEQUENCING",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 25,
+          "grammar": 35,
+          "vocabulary": 25,
+          "organization": 25
+        },
+        "score": 28
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response provides limited relevant detail for this task.",
+    "strengths": [],
+    "improvements": [
+      "Content: Develop one clear task-related idea at a time.",
+      "Grammar: Check the subject and verb form in each sentence.",
+      "Vocabulary: Develop one clear task-related idea at a time.",
+      "Organization: Develop one clear task-related idea at a time."
+    ],
+    "score_breakdown": {
+      "content": 25,
+      "grammar": 35,
+      "vocabulary": 25,
+      "organization": 25
+    }
+  },
+  {
+    "case": "unavailable",
+    "level": "B1",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 81,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "B1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            80,
+            120
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 70,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "GRAMMAR_CONTROL",
+            "explanation": "The verb form in the selected sentence needs attention.",
+            "strength": null,
+            "guidance": "Check the subject and verb form in each sentence.",
+            "correction_unavailable_reason": "NO_SAFE_LOCAL_CORRECTION",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 85,
+          "grammar": 70,
+          "vocabulary": 85,
+          "organization": 85
+        },
+        "score": 81
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response communicates its ideas clearly for this task.",
+    "strengths": [
+      "Content: The submitted sentences communicate a clear sequence.",
+      "Vocabulary: The submitted sentences communicate a clear sequence.",
+      "Organization: The submitted sentences communicate a clear sequence."
+    ],
+    "improvements": [
+      "Grammar: Check the subject and verb form in each sentence."
+    ],
+    "score_breakdown": {
+      "content": 85,
+      "grammar": 70,
+      "vocabulary": 85,
+      "organization": 85
+    }
+  },
+  {
+    "case": "strong",
+    "level": "B2",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 85,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "B2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            140,
+            190
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 85,
+          "grammar": 85,
+          "vocabulary": 85,
+          "organization": 85
+        },
+        "score": 85
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response communicates its ideas clearly for this task.",
+    "strengths": [
+      "Content: The submitted sentences communicate a clear sequence.",
+      "Grammar: The submitted sentences communicate a clear sequence.",
+      "Vocabulary: The submitted sentences communicate a clear sequence.",
+      "Organization: The submitted sentences communicate a clear sequence."
+    ],
+    "improvements": [],
+    "score_breakdown": {
+      "content": 85,
+      "grammar": 85,
+      "vocabulary": 85,
+      "organization": 85
+    }
+  },
+  {
+    "case": "weak",
+    "level": "B2",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 28,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "B2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            140,
+            190
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          },
+          {
+            "id": "R2",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "TASK_COVERAGE",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 35,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "GRAMMAR_CONTROL",
+            "explanation": "The verb form in the selected sentence needs attention.",
+            "strength": null,
+            "guidance": "Check the subject and verb form in each sentence.",
+            "correction_unavailable_reason": "NO_SAFE_LOCAL_CORRECTION",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "WORD_CHOICE",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "SEQUENCING",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 25,
+          "grammar": 35,
+          "vocabulary": 25,
+          "organization": 25
+        },
+        "score": 28
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response provides limited relevant detail for this task.",
+    "strengths": [],
+    "improvements": [
+      "Content: Develop one clear task-related idea at a time.",
+      "Grammar: Check the subject and verb form in each sentence.",
+      "Vocabulary: Develop one clear task-related idea at a time.",
+      "Organization: Develop one clear task-related idea at a time."
+    ],
+    "score_breakdown": {
+      "content": 25,
+      "grammar": 35,
+      "vocabulary": 25,
+      "organization": 25
+    }
+  },
+  {
+    "case": "unavailable",
+    "level": "B2",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 81,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "B2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            140,
+            190
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 70,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "GRAMMAR_CONTROL",
+            "explanation": "The verb form in the selected sentence needs attention.",
+            "strength": null,
+            "guidance": "Check the subject and verb form in each sentence.",
+            "correction_unavailable_reason": "NO_SAFE_LOCAL_CORRECTION",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 85,
+          "grammar": 70,
+          "vocabulary": 85,
+          "organization": 85
+        },
+        "score": 81
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response communicates its ideas clearly for this task.",
+    "strengths": [
+      "Content: The submitted sentences communicate a clear sequence.",
+      "Vocabulary: The submitted sentences communicate a clear sequence.",
+      "Organization: The submitted sentences communicate a clear sequence."
+    ],
+    "improvements": [
+      "Grammar: Check the subject and verb form in each sentence."
+    ],
+    "score_breakdown": {
+      "content": 85,
+      "grammar": 70,
+      "vocabulary": 85,
+      "organization": 85
+    }
+  },
+  {
+    "case": "strong",
+    "level": "C1",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 85,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "C1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            220,
+            260
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 85,
+          "grammar": 85,
+          "vocabulary": 85,
+          "organization": 85
+        },
+        "score": 85
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response communicates its ideas clearly for this task.",
+    "strengths": [
+      "Content: The submitted sentences communicate a clear sequence.",
+      "Grammar: The submitted sentences communicate a clear sequence.",
+      "Vocabulary: The submitted sentences communicate a clear sequence.",
+      "Organization: The submitted sentences communicate a clear sequence."
+    ],
+    "improvements": [],
+    "score_breakdown": {
+      "content": 85,
+      "grammar": 85,
+      "vocabulary": 85,
+      "organization": 85
+    }
+  },
+  {
+    "case": "weak",
+    "level": "C1",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 28,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "C1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            220,
+            260
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          },
+          {
+            "id": "R2",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "TASK_COVERAGE",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 35,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "GRAMMAR_CONTROL",
+            "explanation": "The verb form in the selected sentence needs attention.",
+            "strength": null,
+            "guidance": "Check the subject and verb form in each sentence.",
+            "correction_unavailable_reason": "NO_SAFE_LOCAL_CORRECTION",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "WORD_CHOICE",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "SEQUENCING",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 25,
+          "grammar": 35,
+          "vocabulary": 25,
+          "organization": 25
+        },
+        "score": 28
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response provides limited relevant detail for this task.",
+    "strengths": [],
+    "improvements": [
+      "Content: Develop one clear task-related idea at a time.",
+      "Grammar: Check the subject and verb form in each sentence.",
+      "Vocabulary: Develop one clear task-related idea at a time.",
+      "Organization: Develop one clear task-related idea at a time."
+    ],
+    "score_breakdown": {
+      "content": 25,
+      "grammar": 35,
+      "vocabulary": 25,
+      "organization": 25
+    }
+  },
+  {
+    "case": "unavailable",
+    "level": "C1",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 81,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "C1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            220,
+            260
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 70,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "GRAMMAR_CONTROL",
+            "explanation": "The verb form in the selected sentence needs attention.",
+            "strength": null,
+            "guidance": "Check the subject and verb form in each sentence.",
+            "correction_unavailable_reason": "NO_SAFE_LOCAL_CORRECTION",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 85,
+          "grammar": 70,
+          "vocabulary": 85,
+          "organization": 85
+        },
+        "score": 81
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response communicates its ideas clearly for this task.",
+    "strengths": [
+      "Content: The submitted sentences communicate a clear sequence.",
+      "Vocabulary: The submitted sentences communicate a clear sequence.",
+      "Organization: The submitted sentences communicate a clear sequence."
+    ],
+    "improvements": [
+      "Grammar: Check the subject and verb form in each sentence."
+    ],
+    "score_breakdown": {
+      "content": 85,
+      "grammar": 70,
+      "vocabulary": 85,
+      "organization": 85
+    }
+  },
+  {
+    "case": "strong",
+    "level": "C2",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 85,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "C2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            260,
+            320
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 85,
+          "grammar": 85,
+          "vocabulary": 85,
+          "organization": 85
+        },
+        "score": 85
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response communicates its ideas clearly for this task.",
+    "strengths": [
+      "Content: The submitted sentences communicate a clear sequence.",
+      "Grammar: The submitted sentences communicate a clear sequence.",
+      "Vocabulary: The submitted sentences communicate a clear sequence.",
+      "Organization: The submitted sentences communicate a clear sequence."
+    ],
+    "improvements": [],
+    "score_breakdown": {
+      "content": 85,
+      "grammar": 85,
+      "vocabulary": 85,
+      "organization": 85
+    }
+  },
+  {
+    "case": "weak",
+    "level": "C2",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 28,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "C2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            260,
+            320
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          },
+          {
+            "id": "R2",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "TASK_COVERAGE",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 35,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "GRAMMAR_CONTROL",
+            "explanation": "The verb form in the selected sentence needs attention.",
+            "strength": null,
+            "guidance": "Check the subject and verb form in each sentence.",
+            "correction_unavailable_reason": "NO_SAFE_LOCAL_CORRECTION",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "WORD_CHOICE",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 25,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "SEQUENCING",
+            "explanation": "The response provides limited relevant detail for this task.",
+            "strength": null,
+            "guidance": "Develop one clear task-related idea at a time.",
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 25,
+          "grammar": 35,
+          "vocabulary": 25,
+          "organization": 25
+        },
+        "score": 28
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response provides limited relevant detail for this task.",
+    "strengths": [],
+    "improvements": [
+      "Content: Develop one clear task-related idea at a time.",
+      "Grammar: Check the subject and verb form in each sentence.",
+      "Vocabulary: Develop one clear task-related idea at a time.",
+      "Organization: Develop one clear task-related idea at a time."
+    ],
+    "score_breakdown": {
+      "content": 25,
+      "grammar": 35,
+      "vocabulary": 25,
+      "organization": 25
+    }
+  },
+  {
+    "case": "unavailable",
+    "level": "C2",
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 81,
+    "review": {
+      "version": 5,
+      "skill": "writing",
+      "rubric_id": "ulex-writing-academic-2026-10-v1",
+      "basis": "AI assessment of the full submitted answer; exact evidence verifies provenance only.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "C2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            260,
+            320
+          ]
+        }
+      },
+      "answer_text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.",
+      "answer_word_count": 39,
+      "ai_assessment": {
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": {
+            "start": 0,
+            "end": 112,
+            "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+          }
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            }
+          }
+        ],
+        "criteria": {
+          "content": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "grammar": {
+            "score": 70,
+            "finding": "ISSUE_IDENTIFIED",
+            "confidence": "SUFFICIENT",
+            "focus": "GRAMMAR_CONTROL",
+            "explanation": "The verb form in the selected sentence needs attention.",
+            "strength": null,
+            "guidance": "Check the subject and verb form in each sentence.",
+            "correction_unavailable_reason": "NO_SAFE_LOCAL_CORRECTION",
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "vocabulary": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          },
+          "organization": {
+            "score": 85,
+            "finding": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "focus": null,
+            "explanation": "The response communicates its ideas clearly for this task.",
+            "strength": "The submitted sentences communicate a clear sequence.",
+            "guidance": null,
+            "correction_unavailable_reason": null,
+            "evidence": {
+              "start": 0,
+              "end": 112,
+              "text": "I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn."
+            },
+            "corrections": []
+          }
+        },
+        "score_breakdown": {
+          "content": 85,
+          "grammar": 70,
+          "vocabulary": 85,
+          "organization": 85
+        },
+        "score": 81
+      }
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. The response communicates its ideas clearly for this task.",
+    "strengths": [
+      "Content: The submitted sentences communicate a clear sequence.",
+      "Vocabulary: The submitted sentences communicate a clear sequence.",
+      "Organization: The submitted sentences communicate a clear sequence."
+    ],
+    "improvements": [
+      "Grammar: Check the subject and verb form in each sentence."
+    ],
+    "score_breakdown": {
+      "content": 85,
+      "grammar": 70,
+      "vocabulary": 85,
+      "organization": 85
+    }
+  }
+]

@@ -18,6 +18,7 @@ export function safeError(error: unknown, status?: number): UserSafeError {
   status ??= typeof (value as any)?.status === "number" ? (value as any).status : undefined;
   const detail = value?.detail;
   const message = typeof detail === "string" ? detail : typeof (detail as any)?.message === "string" ? (detail as any).message : typeof value?.message === "string" ? value.message : "";
+  if (/writing assessment could not be completed reliably/i.test(message)) return new UserSafeError("TEMPORARY_SERVICE", status, "Your Writing evaluation could not be completed reliably. Your text is still here; please retry when you are ready.");
   if (/level.*(?:assign|missing)|cefr.*(?:assign|missing)/i.test(message)) return new UserSafeError("ACTION_REQUIRED", status);
   if (/class.*(?:full|capacity)|capacity.*class/i.test(message)) return new UserSafeError("VALIDATION", status, "This class is full. Please choose another class.");
   if (/nim.*(?:use|duplicate)|identifier.*(?:use|duplicate)/i.test(message)) return new UserSafeError("VALIDATION", status, "This Student identifier is already in use.");

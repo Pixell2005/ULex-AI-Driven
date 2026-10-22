@@ -12,7 +12,9 @@ from app.services.learning_review import objective_review, parse_corrective_feed
 from app.services.openai_service import evaluate_writing, evaluate_speaking, EvaluationResult
 from test_phase16_security import USER, OTHER, SESSION, IDENTITY, ACTIVE
 
-ANSWER = 'I go campus every morning. I study English.'
+# Valid HTTP Writing fixture under the approved 20-word submit minimum. The
+# quoted grammar fragment is unchanged; this remains entirely synthetic.
+ANSWER = 'I go campus every morning. I study English. I read my notes and practice with my classmates before the lesson begins.'
 PASSAGE = 'Maria wakes at 5:30 AM. She carries a blue bag.'
 ROWS = [{'question_index': i, 'question_text': f'Question {i}', 'options': ['5:30 AM', '6:00 AM', '7:00 AM', '8:00 AM'], 'correct_index': 0, 'reading_passage': PASSAGE} for i in range(5)]
 
@@ -22,11 +24,14 @@ def feedback():
                 'evidence_from_student_answer': None, 'correction': None, 'explanation': 'This was handled well.',
                 'improved_example': None, 'practice_tip': 'Keep expressing one idea per sentence.'} for c in CRITERIA]
     details[1].update(issue='Missing to before the destination.', evidence_from_student_answer='I go campus every morning.',
-                      correction='I go to campus every morning.', explanation='Use go to + place.',
+                      correction='I go to campus every morning.', explanation='Use to before the destination: go to + place.',
                       improved_example='I go to campus every morning.', practice_tip='Practice go to + place.')
+    for row in details: row['correction_operation'] = None
+    details[1]['correction_operation'] = {'original': 'I go campus every morning.', 'occurrence': 0,
+        'start': 5, 'end': 5, 'replacement': 'to ', 'kind': 'DESTINATION_TO'}
     return {'score': 70, 'feedback': 'Your ideas are clear. Add to after go.', 'strengths': ['Clear ideas.'],
             'improvements': ['Practice go to + place.'], 'score_breakdown': {c: 70 for c in CRITERIA},
-            'criteria_reviews': details, 'improved_version': 'I go to campus every morning. I study English.'}
+            'criteria_reviews': details, 'improved_version': ANSWER.replace('go campus', 'go to campus')}
 
 
 class QualityTests(unittest.TestCase):
@@ -101,6 +106,7 @@ class QualityTests(unittest.TestCase):
 
 class RouteTests(unittest.TestCase):
     def setUp(self):
+        legacy=patch('app.services.writing_task.load',return_value=None);legacy.start();self.addCleanup(legacy.stop)
         app.dependency_overrides[get_current_user] = lambda: IDENTITY
         self.client = TestClient(app)
         self.profile = patch('app.core.authorization.supabase_get_one', return_value=ACTIVE)

@@ -3,6 +3,7 @@ import json
 import re
 from app.services.supabase_service import supabase_select
 from app.core import generation_diagnostics as diagnostics
+from app.services.speaking_viability import COMMUNICATIVE
 
 PREFIX = '_ulex_speaking_source_v1:'
 FIELDS = {'version','level','task','instruction','quote','context','quote_start','quote_end','expected_response_context'}
@@ -14,7 +15,7 @@ _ARTIFACT = re.compile(r'(?:https?://|www\.|copyright|all rights reserved)|^(?:p
 _SPEAKER = re.compile(r'^([A-Z][A-Za-z -]{0,30}):\s+')
 
 
-def evidence_catalog(source):
+def evidence_catalog(source,*,observe=True):
     """Bounded exact spans; never rewrite, join unrelated units or repair text.
 
     Complete labelled turns require two distinct labels in the block. Prose
@@ -51,15 +52,16 @@ def evidence_catalog(source):
             speaker=_SPEAKER.match(quote) if dialogue else None
             content=quote[speaker.end():] if speaker else quote
             words=re.findall(r'[A-Za-z]+',content)
-            if (len(words)<5 or len(quote)>CATALOG_ITEM_CHARS or _ARTIFACT.search(quote)
+            minimum=4 if COMMUNICATIVE.match(content.strip()) else 5
+            if (len(words)<minimum or len(quote)>CATALOG_ITEM_CHARS or _ARTIFACT.search(quote)
                 or not re.search(r'[.!?][\"\u201d\u2019]?$',quote)
                 or not set(w.lower() for w in words)&{'the','a','an','is','are','was','were','to','of','and','in','for','with','can','has','have','i','you','we','she','he','they','it','my','your','this'}):continue
             if len(catalog)>=CATALOG_ITEMS or total+len(quote)>CATALOG_TOTAL_CHARS:break
             catalog[f'E{len(catalog)+1}']={'quote':quote,'start':start,'end':end}
             total+=len(quote)
-    diagnostics.speaking_observe('catalog',count=len(catalog))
+    if observe:diagnostics.speaking_observe('catalog',count=len(catalog))
     if not catalog:
-        diagnostics.speaking_observe('source_failure',category='SOURCE_UNUSABLE')
+        if observe:diagnostics.speaking_observe('source_failure',category='SOURCE_UNUSABLE')
         raise ValueError('No suitable Speaking evidence was found.')
     return catalog
 
@@ -123,6 +125,117 @@ def usable_source(text):
         raise ValueError('No suitable English Speaking source was found.')
     diagnostics.speaking_observe('source_result',block_length=len(source),eligible_count=len(candidates))
     return source
+
+
+SOURCE_KINDS=('SPEAKING_PRACTICE','DIALOGUE','NARRATIVE','GRAMMAR_COMMUNICATIVE','VOCABULARY_COMMUNICATIVE','OTHER_USABLE')
+SOURCE_PRIORITY=dict(zip(SOURCE_KINDS,(100,95,90,85,85,80)))
+MAX_MATERIAL_CHARS=48000
+MAX_SOURCE_BLOCKS=64
+_HISTORY_STOP=set('the and this that with from your own what which when where how why explain describe discuss give opinion compare would could should about into their there have does usually'.split())
+_RECALL=re.compile(r'\b(?:third.person|singular|plural|conjugat\w*|inflect\w*|suffix|grammar rule|tense rule)\b',re.I)
+_PRIVATE_ARTIFACT=re.compile(r'^(?:model answer|expected answer|teacher.only|teacher note|testing notice|test notice|header|footer)\b',re.I)
+
+
+def _section_kind(line):
+    if len(line)>90 or re.search(r'[.!?]$',line) or _SPEAKER.match(line):return None
+    if re.search(r'\b(?:speaking|oral|discussion|conversation)\b',line,re.I):return 'SPEAKING_PRACTICE'
+    if re.search(r'\b(?:dialogue|listening)\b',line,re.I):return 'DIALOGUE'
+    if re.search(r'\b(?:reading|narrative|story|passage)\b',line,re.I):return 'NARRATIVE'
+    if re.search(r'\b(?:grammar|language focus)\b',line,re.I):return 'GRAMMAR_COMMUNICATIVE'
+    if re.search(r'\b(?:vocabulary|word study)\b',line,re.I):return 'VOCABULARY_COMMUNICATIVE'
+    return None
+
+
+def source_candidates(material):
+    """Bounded exact regions; headings classify but never become source evidence."""
+    text=material[:MAX_MATERIAL_CHARS];blocks=[];start=None;end=None;kind='OTHER_USABLE'
+    def flush():
+        nonlocal start,end
+        if start is None:return
+        block=text[start:end]
+        words=re.findall(r'[A-Za-z]+',block.lower())
+        communicative=bool(re.search(r'(?im)^\s*(?:describe|discuss|tell|talk|share|imagine|reflect)\b',block))
+        minimum=4 if communicative else 12
+        if (len(block)<=4000 and len(words)>=minimum and
+            set(words)&{'the','a','an','is','are','was','were','to','of','and','in','for','with','can','has','have','i','you','we','my','your','our','he','she','they','it','this'} and
+            sum(w in {'saya','kami','mereka','adalah','untuk','dengan','tidak'} for w in words)<3 and
+            not _RECALL.search(block)):
+            try:catalog=evidence_catalog(block,observe=False)
+            except ValueError:catalog={}
+            if catalog:
+                complete=list(re.finditer(r'\S.*?[.!?](?:[\"\u201d\u2019])?(?=\s|$)',block,re.S))
+                region_start=start
+                # Keep complete introducers even if they are not catalog anchors;
+                # dropping them would destroy later pronoun/character context.
+                block=block[:complete[-1].end()]
+                if len(re.findall(r'[A-Za-z]+',block))<minimum:
+                    start=None;end=None;return
+                try:evidence_catalog(block,observe=False)
+                except ValueError:
+                    start=None;end=None;return
+                category=kind
+                labels={m.group(1) for line in block.splitlines() if (m:=_SPEAKER.match(line.strip()))}
+                if len(labels)>=2:category='DIALOGUE'
+                elif re.search(r'(?m)^\s*(?:\d+[.)]\s*|[-*]\s*)?(?:describe|discuss|compare|tell|talk|ask|answer|give|explain|share|imagine|suggest|reflect)\b',block,re.I):category='SPEAKING_PRACTICE'
+                elif category in ('GRAMMAR_COMMUNICATIVE','VOCABULARY_COMMUNICATIVE') and not re.search(r'\b(?:i|you|we|my|your|our|he|she|they)\b',block,re.I):
+                    start=None;end=None;return
+                elif category=='OTHER_USABLE' and len(catalog)>=2:category='NARRATIVE'
+                blocks.append({'text':block,'kind':category,'start':region_start})
+        start=None;end=None
+    for match in re.finditer(r'[^\n]+(?:\n|$)|\n',text):
+        raw=match.group();line=raw.strip()
+        if not line:
+            flush()
+            continue
+        heading=_section_kind(line)
+        artifact=_ARTIFACT.search(line) or _PRIVATE_ARTIFACT.search(line) or _RECALL.search(line)
+        generic_heading=len(line)<=90 and len(re.findall(r'[A-Za-z]+',line))<=8 and not re.search(r'[.!?]$',line) and not _SPEAKER.match(line)
+        if heading or artifact or generic_heading or re.match(r'^(?:write|complete|translate|memorize|define)\b',line,re.I):
+            flush()
+            if heading:kind=heading
+            elif generic_heading and re.match(r'^(?:unit|chapter|part|writing)\b',line,re.I):kind='OTHER_USABLE'
+            if len(blocks)>=MAX_SOURCE_BLOCKS:break
+            continue
+        if start is not None and match.end()-start>4000:flush()
+        if len(raw)>4000:continue
+        if start is None:start=match.start()+len(raw)-len(raw.lstrip())
+        end=match.end()-len(raw)+len(raw.rstrip())
+    if len(blocks)<MAX_SOURCE_BLOCKS:flush()
+    return blocks[:MAX_SOURCE_BLOCKS]
+
+
+def _source_history_hits(block,recent):
+    tokens={w for w in re.findall(r'[a-z]{3,}',block.lower()) if w not in _HISTORY_STOP}
+    names={w.lower() for w in re.findall(r'\b[A-Z][a-z]{2,}\b',block) if w.lower() not in _HISTORY_STOP|{'students','student','learners','the','this','they','describe','compare','explain','give','tell','share','imagine','she','usually'}}
+    hits=0
+    for question in recent[:40]:
+        if not isinstance(question,str):continue
+        query={w for w in re.findall(r'[a-z]{3,}',question[:1000].lower()) if w not in _HISTORY_STOP}
+        shared=tokens&query
+        if names&query or len(shared)>=2 and len(shared)/max(1,min(len(tokens),len(query)))>=.35:hits+=1
+    return hits
+
+
+def ranked_speaking_sources(material,recent,desired_mode=None):
+    from app.services.speaking_viability import compatible_modes
+    candidates=source_candidates(material)
+    viable=[]
+    for row in candidates:
+        modes=compatible_modes(row['text'],evidence_catalog(row['text'],observe=False))
+        if modes and (desired_mode is None or desired_mode in modes):viable.append(row)
+    return sorted(viable,key=lambda row:(_source_history_hits(row['text'],recent),-SOURCE_PRIORITY[row['kind']],row['start']))
+
+
+def select_speaking_source(material,recent,desired_mode=None):
+    diagnostics.speaking_observe('source_start',outer_length=len(material))
+    candidates=ranked_speaking_sources(material,recent,desired_mode)
+    if not candidates:
+        diagnostics.speaking_observe('source_failure',category='SOURCE_UNUSABLE')
+        raise ValueError('No suitable English Speaking source was found.')
+    selected=candidates[0]
+    diagnostics.speaking_observe('source_result',block_length=len(selected['text']),eligible_count=len(candidates))
+    diagnostics.speaking_observe('source_choice',kind=selected['kind'],count=len(candidates),history_count=min(40,len(recent)))
+    return selected['text'],selected['kind']
 
 
 def text(value,limit,*,field=None):

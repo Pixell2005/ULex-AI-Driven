@@ -320,7 +320,8 @@ class PreservationTests(unittest.TestCase):
         name='frontend/src/pages/student/Exercise.tsx'; old=original(name).replace('\r\n','\n'); new=before_s2(name,(root/name).read_bytes()).decode('utf-8').replace('\r\n','\n')
         self.assertEqual(old[old.index('  // ── READING'):],new[new.index('  // ── READING'):])
         self.assertEqual(old[old.index('  // ── LISTENING'):old.index('  // ── SPEAKING')],new[new.index('  // ── LISTENING'):new.index('  // ── SPEAKING')])
-        name='backend/app/routes/evaluate.py'; old=original(name); new=(root/name).read_text(encoding='utf-8')
+        from generalization_remediation_test_support import before_remediation
+        name='backend/app/routes/evaluate.py'; old=original(name); new=before_remediation(name,(root/name).read_bytes()).decode().replace('\r\n','\n')
         begin="    elif skill in ('reading', 'listening'):"; end='    review = (objective_review'
         self.assertEqual(old[old.index(begin):old.index(end)],new[new.index(begin):new.index(end)])
 

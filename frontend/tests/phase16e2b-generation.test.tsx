@@ -1,3 +1,4 @@
+vi.mock("../src/lib/speaking-pending",()=>({getPendingSpeaking:vi.fn(async()=>null),evaluateResumedSpeaking:vi.fn(),startNewSpeaking:vi.fn(async(_m,_s,action)=>action),freshSpeakingAction:()=>{const action=crypto.randomUUID();return async()=>action;},abandonSpeaking:vi.fn(async()=>{})}));
 import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -29,8 +30,10 @@ it('concurrent re-render and same action remount share pending promise',async()=
  expect(api.generate).toHaveBeenCalledTimes(1); await act(async()=>resolve(response())); expect(host.textContent).toContain('Current question');
 });
 it('successful same-action remount reuses exercise; genuine new action generates',async()=>{
- api.generate.mockResolvedValue(response()); await mount(); await act(async()=>router.navigate('/other')); await act(async()=>router.navigate(entry().pathname, {state:entry().state}));
- expect(api.generate).toHaveBeenCalledTimes(1); await act(async()=>router.navigate(entry('material',`${action}-new`).pathname, {state:entry('material',`${action}-new`).state})); expect(api.generate).toHaveBeenCalledTimes(2);
+ api.generate.mockResolvedValue(response()); await mount(); await act(async()=>router.navigate('/other'));
+ await act(async()=>[...host.querySelectorAll('button')].find(b=>b.textContent==='Leave Practice')!.click()); await act(async()=>router.navigate(entry().pathname, {state:entry().state}));
+ expect(api.generate).toHaveBeenCalledTimes(1); await act(async()=>router.navigate(entry('material',`${action}-new`).pathname, {state:entry('material',`${action}-new`).state}));
+ await act(async()=>[...host.querySelectorAll('button')].find(b=>b.textContent==='Leave Practice')!.click()); expect(api.generate).toHaveBeenCalledTimes(2);
 });
 it('stale response cannot replace changed-material exercise',async()=>{
  let resolve!:(value:any)=>void; api.generate.mockImplementationOnce(()=>new Promise(r=>{resolve=r;})).mockResolvedValueOnce(response('New material question')); await mount();

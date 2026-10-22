@@ -1,0 +1,90 @@
+{
+  "no_issue": {
+    "what_was_good": "AI assessment: no issue identified for this criterion.",
+    "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+    "practice_tip": "Compare your response with the displayed task before your next practice."
+  },
+  "local": {
+    "what_was_good": "Your original wording is quoted below.",
+    "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+    "practice_tip": "Practice this supported grammar pattern without changing your intended facts."
+  },
+  "operations": {
+    "PRESENT_AGREEMENT": "Match the subject and verb for agreement.",
+    "AUXILIARY_BASE": "Use the base verb after the auxiliary.",
+    "DESTINATION_TO": "Use to before this destination.",
+    "SINGULAR_ARTICLE": "Use the article a before this singular noun."
+  },
+  "development": {
+    "MISSING_DETAIL": {
+      "criterion": "content",
+      "issue": "Develop the supporting detail for this task.",
+      "guidance": {
+        "A1": "Choose one point in your response. Add one short sentence with a concrete detail that is true for you.",
+        "A2": "Choose one point in your response and connect a simple, relevant detail to it using common words. Keep the detail true for you.",
+        "B1": "Support one point in your response with a relevant detail or a simple cause and effect explanation. Use information that is true for you.",
+        "B2": "Connect a supporting detail to your point and explain the relationship clearly, using a more complex sentence where it helps. Keep your facts unchanged.",
+        "C1": "Select a detail that supports the purpose of your point and explain its implications with suitable qualification. Use only information you can support.",
+        "C2": "Distinguish the precise implication supported by your detail from another possible interpretation. Qualify the claim without introducing unsupported facts."
+      },
+      "practice_tip": "After each main point, ask what relevant detail you can truthfully add.",
+      "hypothetical_example": "[Your point] because [a reason that is true for you]."
+    },
+    "TASK_COVERAGE": {
+      "criterion": "content",
+      "issue": "Review the coverage of the task.",
+      "guidance": {
+        "A1": "Read each part of the task. Use short, simple sentences to add your own information for a part you have not answered.",
+        "A2": "Check each part of the task and connect simple sentences to answer any missing part with your own relevant information.",
+        "B1": "Compare each part of the task with your connected response. Add a relevant explanation for any part not yet addressed.",
+        "B2": "Review how the connected parts of your response address the task. Develop any missing part and make its relationship to your main point clear.",
+        "C1": "Review the purpose and qualifications requested by the task. Address any missing part while distinguishing your evidence from its implications.",
+        "C2": "Check the distinctions and interpretations requested by the task. Address any missing part precisely without claiming more than your information supports."
+      },
+      "practice_tip": "Make a short checklist from the task before revising.",
+      "hypothetical_example": null
+    },
+    "IDEA_DEVELOPMENT": {
+      "criterion": "content",
+      "issue": "Develop the connection between your ideas and the task.",
+      "guidance": {
+        "A1": "Choose an idea already in your response. Add a short sentence about it using simple, concrete words and your own information.",
+        "A2": "Choose an idea already in your response. Connect it to a simple explanation using common words and your own information.",
+        "B1": "Explain why an idea already in your response matters for this task. Connect it to your own reason or a simple cause and effect relationship.",
+        "B2": "Develop the relationship between an existing idea and your explanation. Use connected, more complex language where it clarifies your meaning without changing your facts.",
+        "C1": "Explain the implications of an idea already in your response for the purpose of this task. Qualify the interpretation where your evidence is limited.",
+        "C2": "Develop the subtle distinction between your existing idea and a competing interpretation. Explain which implication your own information supports and why."
+      },
+      "practice_tip": "Explain one main idea before introducing another.",
+      "hypothetical_example": "[Your idea]. This matters because [your explanation]."
+    },
+    "ORGANIZATION": {
+      "criterion": "organization",
+      "issue": "Review the order and connection of your ideas.",
+      "guidance": {
+        "A1": "Put your short sentences in a clear order. Keep sentences about the same concrete point together.",
+        "A2": "Put related sentences together in a simple sequence. Use a common connecting word only when it fits their relationship.",
+        "B1": "Group related ideas and connect your points and reasons in a clear sequence. Use cause and effect links only when they fit your meaning.",
+        "B2": "Arrange connected ideas so that their relationships are clear across simple and complex sentences. Choose transitions that reflect those relationships.",
+        "C1": "Organize your points around the purpose of the response. Make transitions between claims, qualifications and supported implications explicit.",
+        "C2": "Organize competing interpretations and subtle distinctions so the reader can follow your reasoning. Use precise transitions without implying unsupported relationships."
+      },
+      "practice_tip": "Outline your existing ideas before rearranging them.",
+      "hypothetical_example": "[First relevant point]. [Next related point]."
+    },
+    "VOCABULARY_REPETITION": {
+      "criterion": "vocabulary",
+      "issue": "Review repeated wording in your response.",
+      "guidance": {
+        "A1": "Look at the repeated word in the quotation. Keep it if it expresses your meaning clearly; try another simple word only if the meaning stays the same.",
+        "A2": "Check the repeated wording in its sentence. Consider a common alternative only if it connects naturally and preserves your meaning.",
+        "B1": "Compare the repeated wording with an alternative in context. Choose a more precise everyday expression only if it preserves your facts and intended meaning.",
+        "B2": "Review whether repeated wording obscures a relationship between ideas. Consider a precise contextual alternative without changing the meaning or your facts.",
+        "C1": "Check the nuance and purpose of the repeated wording. Use a contextual alternative only if its connotations preserve the supported meaning.",
+        "C2": "Compare the subtle distinctions conveyed by the repeated wording and possible alternatives. Retain repetition when variation would alter the implication or your facts."
+      },
+      "practice_tip": "Compare possible expressions in context before replacing a repeated word.",
+      "hypothetical_example": null
+    }
+  }
+}

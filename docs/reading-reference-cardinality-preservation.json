@@ -1,0 +1,5 @@
+{
+  "backend/app/services/reading_semantics.py": true,
+  "backend/app/services/reading_reason_contract.py": true,
+  "backend/app/services/exercise_design.py": true
+}

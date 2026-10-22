@@ -23,6 +23,8 @@ from app.services.learning_review import objective_review, REVIEW_KEY, stored_re
 from app.services import speaking_state as speaking
 from app.services.speaking_source import load as load_speaking_source
 
+from app.core import evaluation_diagnostics as diag
+
 router = APIRouter(prefix="/api/ai", tags=["AI"])
 
 
@@ -94,14 +96,19 @@ def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUse
         review = stored_review(review)
     if not matches:
         raise HTTPException(409, 'This practice is already completed with a different submission. Start a new practice to try again.')
+    safe={}
+    if skill=='writing':
+        from app.services.writing_ai_first import saved_fields
+        safe=saved_fields(answers.get(REVIEW_KEY),review)
     return EvaluateResponse(success=True, session_id=body.session_id, skill=skill, score=row['score'],
-        feedback=row.get('feedback') or '', strengths=row.get('strengths'), improvements=row.get('improvements'),
-        score_breakdown=row.get('score_breakdown'), review=review if str(row['student_id']) == user.user_id else None)
+        feedback=safe.get('feedback',row.get('feedback') or ''), strengths=safe.get('strengths',row.get('strengths')), improvements=safe.get('improvements',row.get('improvements')),
+        score_breakdown=safe.get('score_breakdown',row.get('score_breakdown')), review=review if str(row['student_id']) == user.user_id else None)
 
 
 # ── Endpoint ──────────────────────────────────────────────────────────────────
 
 @router.post("/evaluate", response_model=EvaluateResponse, dependencies=[Depends(reject_duplicate_keys)])
+@diag.traced
 async def evaluate_session(
     body: EvaluateRequest,
     _user: AuthenticatedUser = Depends(get_current_user),
@@ -138,7 +145,8 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
 
     # ── Step 2: Fetch the practice_sessions row ───────────────────────────────
     # student_id fetched here for ownership check (Phase 15C).
-    SESSION_COLS = "id,student_id,skill,cefr_level_at_session,writing_text,question_count,score,feedback,strengths,improvements,score_breakdown,answers"
+    diag.observe(stage="SESSION_LOAD")
+    SESSION_COLS = "id,student_id,material_id,skill,cefr_level_at_session,writing_text,question_count,score,feedback,strengths,improvements,score_breakdown,answers"
     try:
         session_row = supabase_get_one(
             table="practice_sessions",
@@ -152,6 +160,7 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         raise HTTPException(status_code=404, detail=f"Practice session '{body.session_id}' not found.")
 
     # ── Step 2b: Ownership check — BEFORE OpenAI evaluation ──────────────────
+    diag.observe(stage='OWNER_VALIDATE', owner_match=str(session_row.get('student_id')) == _user.user_id)
     if session_row.get('skill') == 'speaking':
         speaking.require_owner(_user, session_row)
         if not speaking_locked:
@@ -160,12 +169,14 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
     else:
         require_session_owner(user=_user, session_row=session_row)
 
+    diag.observe(stage="SKILL_VALIDATE")
     skill = session_row.get("skill", "")
     level = session_row.get("cefr_level_at_session") or "B1"
 
     if skill not in ("reading", "listening", "writing", "speaking"):
         raise HTTPException(status_code=400, detail=f"Unsupported skill for evaluation: '{skill}'.")
 
+    diag.observe(stage="TASK_LOAD")
     # Objective evaluation loads every indexed question, not only position zero.
     try:
         if skill in ('reading', 'listening'):
@@ -187,9 +198,11 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         # Speaking — OpenAI subjective evaluation from Whisper transcript.
         # Evaluation is restricted to text-observable criteria; pronunciation
         # and audio quality are explicitly excluded from the prompt.
+        diag.observe(stage="STT_AUTHORITY_VALIDATE", transcript_present=bool(session_row.get("writing_text")), receipt_present=bool(body.transcription_receipt))
         transcript = speaking.authoritative(session_row, body.transcription_receipt, body.answer)
         body.answer = transcript
         if not question_text:
+            diag.observe(category="QUESTION_MISSING")
             raise HTTPException(
                 status_code=422,
                 detail="No speaking prompt found for this session. Cannot evaluate without context.",
@@ -197,7 +210,13 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         if session_row.get('score') is not None:
             return _completed_response(session_row, body, _user)
         try:
-            source = load_speaking_source(session_row, question_text, level)
+            diag.observe(stage="SOURCE_SNAPSHOT_LOAD", cefr=level)
+            try:
+                source = load_speaking_source(session_row, question_text, level)
+            except ValueError:
+                diag.observe(category="SOURCE_SNAPSHOT_INVALID")
+                raise
+            diag.observe(stage="EVALUATION_INPUT_VALIDATE", context_present=bool(source and source.get("student_visible_context")))
             evaluation = await evaluate_speaking(
                 question=question_text,
                 transcript=transcript,
@@ -240,13 +259,26 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         if session_row.get('score') is not None:
             return _completed_response(session_row, body, _user)
 
+        from app.services.writing_policy import POLICY, word_count
+        if word_count(body.answer) < POLICY['minimum_submit']:
+            raise HTTPException(422, f'Writing answer must contain at least {POLICY["minimum_submit"]} words.')
+
         try:
-            evaluation = await evaluate_writing(
-                question=question_text,
-                student_answer=body.answer,
-                level=level,
-            )
+            from app.services.writing_task import load as load_writing_task
+            envelope=load_writing_task(session_row,question_text,level)
+            if envelope is not None:
+                from app.services.writing_ai_first import evaluate as evaluate_ai_first
+                evaluation=await evaluate_ai_first(question_text,body.answer,level,envelope)
+            else:
+                evaluation = await evaluate_writing(
+                    question=question_text,
+                    student_answer=body.answer,
+                    level=level,
+                )
         except ValueError as exc:
+            from app.services.writing_v3 import AssessmentUncertain, FAILURE
+            if isinstance(exc,AssessmentUncertain):
+                raise HTTPException(status_code=422,detail=FAILURE)
             raise HTTPException(status_code=422, detail=f"Evaluation parse error: {exc}")
         except RuntimeError as exc:
             raise HTTPException(status_code=502, detail=str(exc))
@@ -255,6 +287,7 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
               if skill in ('reading', 'listening') else evaluation.review)
 
     # ── Step 6: UPDATE practice_sessions ─────────────────────────────────────
+    if skill == "speaking":diag.observe(stage="PERSISTENCE", persistence_reached=True)
     update_payload: dict = {
         "score":          evaluation.score,
         "feedback":       evaluation.feedback,
@@ -281,8 +314,13 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
     try:
         completion_filters = {"id": body.session_id, "student_id": str(session_row["student_id"]), "score": None}
         if skill == 'speaking':
+            from app.services.speaking_lifecycle import FILTER as lifecycle_filter
+            completion_filters[lifecycle_filter] = None
             completion_filters['skill'] = 'speaking'
             completion_filters[speaking.FILTER] = speaking.state(session_row)['receipt']
+        if skill == 'writing' and isinstance(review, dict) and review.get('version') in (3, 4, 5):
+            from app.core.writing_evaluation_diagnostics import feedback_persistence
+            feedback_persistence()
         persisted = supabase_update_one(
             table="practice_sessions",
             filters=completion_filters,
@@ -305,6 +343,7 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         raise HTTPException(502, 'Could not confirm your saved result. Retry the same submission.')
 
     # ── Step 7: Return response (correct_index excluded) ──────────────────────
+    if skill == "speaking":diag.observe(stage="SUCCESS", persistence_succeeded=True)
     return EvaluateResponse(
         success=True,
         session_id=body.session_id,
@@ -347,6 +386,9 @@ async def get_session_review(session_id: str, user: AuthenticatedUser = Depends(
             review = stored_review(review)
         result = {k: row.get(k) for k in ('skill', 'score', 'feedback', 'strengths', 'improvements', 'score_breakdown')}
         result['feedback'] = row.get('feedback') or ''  # Historical NULL feedback keeps its score.
+        if row['skill']=='writing':
+            from app.services.writing_ai_first import saved_fields
+            result.update(saved_fields(answers.get(REVIEW_KEY),review))
         if row['skill'] == 'speaking':
             from app.services.speaking_saved_review import context, public_review
             result['speaking_context'] = context(row,read=supabase_get_one)
@@ -354,3 +396,7 @@ async def get_session_review(session_id: str, user: AuthenticatedUser = Depends(
         return result | {'success': True, 'session_id': session_id, 'review': review}
     except (RuntimeError, ValueError):
         raise HTTPException(502, 'Could not load completed review.')
+
+
+from app.routes.speaking_pending import router as pending_speaking_router
+router.include_router(pending_speaking_router)

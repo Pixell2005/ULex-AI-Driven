@@ -259,7 +259,7 @@ class RouteTests(unittest.TestCase):
             if name=='recover_generated_practice':return saved[0] if saved else None
             result=safe_rpc(name,params);saved.append(result);return result
         fake,call=client([EVIDENCE_TASK,decision()])
-        with (patch('app.routes.ai.require_material_access'),patch('app.routes.ai.supabase_get_one',side_effect=lambda table,*a,**k:
+        with (patch('app.services.speaking_lifecycle.before_generation'),patch('app.routes.ai.require_material_access'),patch('app.routes.ai.supabase_get_one',side_effect=lambda table,*a,**k:
             {'id':MATERIAL,'file_url':'private.pdf'} if table=='materials' else {**ACTIVE,'cefr_level':'B1'}),
             patch('app.routes.ai.load_recent_context',return_value=([],[])),patch('app.routes.ai.extract_from_private_storage',return_value=NS(text=SOURCE)),
             patch('app.routes.ai.generation_rpc',side_effect=rpc) as persist,patch('app.services.openai_service._get_client',return_value=fake)):
@@ -321,10 +321,12 @@ class PreservationTests(unittest.TestCase):
         from speaking_s3_test_support import original
         root=Path(__file__).resolve().parents[2]
         def functions(raw):return {n.name:ast.dump(n,include_attributes=False) for n in ast.parse(raw).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
-        path='backend/app/services/openai_service.py';old=functions(original(path).decode('utf-8'));new=functions((root/path).read_text(encoding='utf-8'))
+        from writing_diag_test_support import without_writing_diag
+        path='backend/app/services/openai_service.py';old=functions(original(path).decode('utf-8'));new=functions(without_writing_diag(path,(root/path).read_bytes()).decode('utf-8'))
         for name in old:
             if name not in {'generate_exercise','evaluate_speaking'}:self.assertEqual(old[name],new[name],name)
-        raw=(root/path).read_text(encoding='utf-8')
+        from generalization_remediation_test_support import before_remediation
+        raw=before_remediation(path,(root/path).read_bytes()).decode().replace('\r\n','\n')
         raw=raw.replace("    if skill == 'speaking':\n        from app.services.speaking_generation import generate\n        return await generate(material_text,level,recent_questions or [],recent_scores or [])\n",'')
         self.assertEqual(functions(raw)['generate_exercise'],old['generate_exercise'])
         raw=raw.replace('async def evaluate_speaking(question: str, transcript: str, level: str, source: dict | None = None)',

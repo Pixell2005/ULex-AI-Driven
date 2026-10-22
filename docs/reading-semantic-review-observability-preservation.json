@@ -1,0 +1,31 @@
+{
+  "changed_existing_production_files": [
+    "backend/app/core/deep_generation_diagnostics.py",
+    "backend/app/core/verifier_diagnostics.py",
+    "backend/app/services/reading_semantics.py",
+    "backend/app/services/semantic_review_contract.py"
+  ],
+  "unchanged_existing_production_files": 105,
+  "all_frontend_and_migrations_unchanged": true,
+  "new_production_file": "backend/app/core/semantic_review_diagnostics.py",
+  "new_test_file": "backend/tests/test_semantic_review_observability.py",
+  "task_artifacts": [
+    "docs/reading-semantic-review-observability-backend-check.py",
+    "docs/reading-semantic-review-observability-backend.log",
+    "docs/reading-semantic-review-observability-baseline.json",
+    "docs/reading-semantic-review-observability-build.log",
+    "docs/reading-semantic-review-observability-compile.log",
+    "docs/reading-semantic-review-observability-diff.log",
+    "docs/reading-semantic-review-observability-evidence-redirect.cjs",
+    "docs/reading-semantic-review-observability-expected-catalog.json",
+    "docs/reading-semantic-review-observability-focused.log",
+    "docs/reading-semantic-review-observability-frontend.log",
+    "docs/reading-semantic-review-observability-sql-check.mjs",
+    "docs/reading-semantic-review-observability-sql-evidence.json",
+    "docs/reading-semantic-review-observability-sql.log",
+    "docs/reading-semantic-review-observability-suite-phase16f2b-audit-evidence.json",
+    "docs/reading-semantic-review-observability-typescript.log"
+  ],
+  "validator_predicates_and_order_AST_parity": "PASS",
+  "differential_invented_cases": 153
+}

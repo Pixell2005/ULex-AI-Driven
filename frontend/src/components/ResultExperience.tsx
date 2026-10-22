@@ -36,15 +36,15 @@ export default function ResultExperience({ data, onNavigate }: { data: EvaluateR
       <h2 className="font-700 text-gray-900">Criterion scores</h2>
       {criteria.map(c => <div key={c.criterion} className="flex flex-wrap justify-between gap-2 text-sm"><span className="capitalize">{c.criterion}</span><span className={performance(c.score).tone}>{c.score}% · {performance(c.score).label}</span></div>)}
     </section>}
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    {model.review?.version !== 5 && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <section className="bg-success-bg border border-success/20 rounded-2xl p-4"><h2 className="text-sm font-700 text-success mb-2">What went well</h2><ul className="space-y-2 text-sm text-gray-700">{model.well.map((s,i) => <li key={i}>{s}</li>)}</ul></section>
       <section className="bg-warning-bg border border-warning/20 rounded-2xl p-4"><h2 className="text-sm font-700 text-warning mb-2">Needs more practice</h2><ul className="space-y-2 text-sm text-gray-700">{(model.priorities.length ? model.priorities : ["Detailed priorities are unavailable for this saved attempt."]).map((s,i) => <li key={i}>{s}</li>)}</ul></section>
-    </div>
-    <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+    </div>}
+    {model.review?.version !== 5 && <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
       <h2 className="flex gap-2 items-center font-700 text-gray-900 mb-3"><BookOpen size={18} aria-hidden="true" />Learning feedback</h2>
       <p className="text-sm text-gray-700 leading-relaxed">{model.summary}</p>
       {!model.rows && !criteria && <p className="text-xs text-gray-500 mt-2">Saved feedback; detailed review unavailable.</p>}
-    </section>
+    </section>}
     <LearningReview review={model.review} />
     <nav aria-label="Next practice actions" className="space-y-3">
       <button onClick={() => onNavigate("/student/practice")} className="w-full bg-brand-600 text-white py-3 px-4 rounded-xl font-700 text-sm hover:bg-brand-700 transition-colors flex items-center justify-center gap-2">Try Another Practice <ArrowRight size={16} /></button>

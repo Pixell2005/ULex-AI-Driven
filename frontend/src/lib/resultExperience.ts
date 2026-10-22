@@ -88,11 +88,31 @@ export function resultExperience(data: EvaluateResponse) {
     priorities = criteria.filter(c => c.issue || c.score < 75).sort((a,b) => a.score-b.score).slice(0, 3).map(c => `${c.criterion}: ${c.practice_tip}`);
     if (!priorities.length) priorities = ["Review the criterion feedback and apply its advice to your next response."];
     summary = `${band.message} ${data.skill === "speaking" ? "This evaluation covers the content and language of your transcript only." : "This evaluation covers your written response."} ${priorities[0]}`;
+    if (data.skill === "writing" && [3, 4].includes(review.version)) {
+      well = review.criteria_reviews.filter(c => c.evidence_from_student_answer).map(c => `Your words: “${c.evidence_from_student_answer}”`).slice(0, 2);
+      if (!well.length) well = ["Your submitted writing is available in the review."];
+      priorities = review.criteria_reviews.filter(c => c.issue).map(c => c.guidance ?? c.practice_tip).slice(0, 3);
+      summary = `AI relevance assessment: ${review.assessment!.relevance.status.replace(/_/g, " ")}. These are model judgments, not independently verified facts.`;
+    }
   } else {
     well = data.score >= 60 ? (data.strengths ?? []).filter(s => !/good comprehension/i.test(s)) : [];
     if (!well.length) well = ["This practice is complete. Detailed question or criterion results are unavailable for this saved attempt."];
     priorities = data.improvements?.slice(0, 3) ?? [];
     summary = data.feedback || `${band.message} Open another practice when you are ready.`;
+    if (data.skill === "writing" && ([3, 4, 5].includes(data.review?.version ?? 0) || data.review?.ai_assessment)) {
+      well = []; priorities = []; summary = "Detailed Writing assessment could not be confirmed. Please reload the saved result.";
+    }
+  }
+  if (data.skill === "writing" && review?.version === 4) {
+    well = review.score_explanations!.filter((_, i) => review.assessment!.criteria[i].mode === "NO_ISSUE").map(x => `${x.criterion}: ${x.observations.join(" ")}`).slice(0, 2);
+    priorities = review.score_explanations!.filter(x => x.guidance_kind === "SUPPORTED_TARGET").map(x => x.guidance);
+    if (!priorities.length) priorities = ["No supported improvement target was identified. Optional criterion-specific practice is available below."];
+  }
+  if (data.skill === "writing" && review?.version === 5) {
+    const a = review.ai_assessment!;
+    well = Object.entries(a.criteria).filter(([, r]) => r.strength).map(([n, r]) => `${n}: ${r.strength}`).slice(0, 2);
+    priorities = Object.entries(a.criteria).filter(([, r]) => r.guidance).map(([n, r]) => `${n}: ${r.guidance}`);
+    summary = `AI relevance assessment: ${a.relevance.status.replace(/_/g, " ")}. ${a.criteria.content.explanation}`;
   }
   return { band, review: objective && !rows ? null : review, rows, breakdown, well, priorities, summary };
 }

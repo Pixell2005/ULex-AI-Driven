@@ -1,3 +1,4 @@
+vi.mock("../src/lib/speaking-pending",()=>({getPendingSpeaking:vi.fn(async()=>null),evaluateResumedSpeaking:vi.fn(),startNewSpeaking:vi.fn(async(_m,_s,action)=>action),freshSpeakingAction:()=>{const action=crypto.randomUUID();return async()=>action;},abandonSpeaking:vi.fn(async()=>{})}));
 import {act} from "react";
 import {createRoot,type Root} from "react-dom/client";
 import {createMemoryRouter,RouterProvider} from "react-router";
@@ -53,13 +54,14 @@ it("same recording retry retains request ID and double click produces one reques
   await act(async()=>button("Transcribe Recording").click());expect(api.transcribe).toHaveBeenCalledTimes(2);
   const first=api.transcribe.mock.calls[0],second=api.transcribe.mock.calls[1];expect(first[2]).toBe(second[2]);expect(first[0]).toBe(second[0]);expect(first[4]).toBe("recording.webm");
 });
-it("fresh recording retains old expected receipt but uses a fresh operation ID",async()=>{
-  api.recover.mockResolvedValue({success:true,session_id:"owned-speaking",transcript:"Old saved response.",receipt:"old-receipt",version:1,completed:false});
-  await mount();await act(async()=>button("Record Again").click());await record();await act(async()=>button("Transcribe Recording").click());
-  expect(api.transcribe.mock.calls[0][3]).toBe("old-receipt");const oldId=api.transcribe.mock.calls[0][2];
+it("a second recording retains this session's receipt but uses a fresh operation ID",async()=>{
+  await mount();await record();await act(async()=>button("Transcribe Recording").click());
+  const oldId=api.transcribe.mock.calls[0][2];
   await act(async()=>button("Record Again").click());await record();await act(async()=>button("Transcribe Recording").click());
   expect(api.transcribe.mock.calls[1][2]).not.toBe(oldId);expect(api.transcribe.mock.calls[1][3]).toBe("new-receipt");
+  expect(api.recover).not.toHaveBeenCalled();
 });
+
 it("component unmount while permission is pending closes the late stream",async()=>{
   let resolve!:(value:MediaStream)=>void;getMedia.mockImplementation(()=>new Promise(r=>resolve=r));
   await mount();await act(async()=>button("Start Recording").click());expect(host.textContent).toContain("Opening microphone");
@@ -71,11 +73,13 @@ it("component unmount during recording stops hardware",async()=>{
 it("session replacement cancels recording and starts with fresh local state",async()=>{
   await mount();await act(async()=>button("Start Recording").click());
   await act(async()=>router.navigate("/student/practice/chapter/other/exercise",{state:{skill:"speaking",practiceActionId:`s2-next-${++sequence}`}}));
+  expect(stops[0]).not.toHaveBeenCalled();await act(async()=>button("Leave Practice").click());
   expect(stops[0]).toHaveBeenCalledTimes(1);expect(button("Start Recording")).toBeDefined();expect(host.querySelector("audio")).toBeNull();
 });
 it("navigation aborts an in-flight STT and ignores its late response",async()=>{
   let resolve!:(value:unknown)=>void;api.transcribe.mockImplementation(()=>new Promise(r=>resolve=r));
   await mount();await record();await act(async()=>button("Transcribe Recording").click());const signal=api.transcribe.mock.calls[0][5] as AbortSignal;
   await act(async()=>router.navigate("/student/practice/chapter/other/exercise",{state:{skill:"speaking",practiceActionId:`s2-nav-${++sequence}`}}));
+  expect(signal.aborted).toBe(false);await act(async()=>button("Leave Practice").click());
   expect(signal.aborted).toBe(true);await act(async()=>resolve({transcript:"STALE RESPONSE",receipt:"stale"}));expect(host.textContent).not.toContain("STALE RESPONSE");
 });

@@ -1,3 +1,4 @@
+from tts_reuse_test_support import ColdAudioCache
 """Invented sources, real local codecs and SDK MockTransport; no paid calls."""
 import hashlib
 import json
@@ -182,7 +183,7 @@ class PacingTests(unittest.TestCase):
         finally: diag.current.reset(token)
 
 
-class SpeechContractTests(unittest.IsolatedAsyncioTestCase):
+class SpeechContractTests(ColdAudioCache,unittest.IsolatedAsyncioTestCase):
     async def test_real_installed_sdk_wire_body_offline(self):
         import httpx
         from openai import AsyncOpenAI
@@ -193,7 +194,13 @@ class SpeechContractTests(unittest.IsolatedAsyncioTestCase):
             return httpx.Response(200,headers={'content-type':'audio/mpeg'},content=body)
         async with httpx.AsyncClient(transport=httpx.MockTransport(transport)) as http:
             client=AsyncOpenAI(api_key='synthetic-offline-only',http_client=http,max_retries=0)
-            with patch('app.services.listening_audio.provider._get_client',return_value=client):
+            # This assertion tests the documented defaults, independently of
+            # local narrator preferences. Restore every setting on context exit.
+            defaults={name:type(settings).model_fields[name].default for name in (
+                'OPENAI_TTS_VOICE','LISTENING_NARRATOR_VOICE','LISTENING_TTS_SPEED',
+                'LISTENING_TTS_MODEL','LISTENING_TTS_EXPRESSIVE',
+                'LISTENING_DIALOGUE_VOICES','LISTENING_TTS_DELIVERY_INSTRUCTIONS')}
+            with patch.multiple(settings,**defaults), patch('app.services.listening_audio.provider._get_client',return_value=client):
                 result=await audio.generate_listening_audio(PARAGRAPHS,'B1',AsyncMock())
         chunks=narration_chunks(PARAGRAPHS)
         self.assertEqual([w['input'] for w in wire],[c.text for c in chunks])

@@ -1,0 +1,12 @@
+{
+  "target_word": true,
+  "context_for": true,
+  "factual_veto": true,
+  "prepare": true,
+  "payload": true,
+  "INSTRUCTIONS": true,
+  "response_format": true,
+  "finalize": true,
+  "reference_file_unchanged": true,
+  "mechanical_file_unchanged": true
+}

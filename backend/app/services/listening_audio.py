@@ -1,9 +1,14 @@
 """Bounded, private Listening dialogue synthesis. No generation or persistence."""
 import asyncio
-from dataclasses import dataclass
+from collections import OrderedDict
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from io import BytesIO
 import re
+import time
+import hashlib
+import json
+from threading import Lock
 from app.core import listening_tts_diagnostics as observe
 from app.services.listening_mp3 import inspect_mp3
 from app.services.listening_delivery import configuration, speech_arguments
@@ -19,6 +24,81 @@ VOICES = ('nova', 'onyx', 'alloy', 'echo', 'shimmer', 'fable')
 LABEL = re.compile(r"(?m)^[ \t]*([A-Z][A-Za-z'\-]{0,24}(?:[ \t]+[A-Z][A-Za-z'\-]{0,24}){0,2}|Speaker [0-9]{1,2}):(?=[ \t\r\n]|$)[ \t]*")
 SUSPECT = re.compile(r"(?m)^[ \t]*[A-Za-z][A-Za-z0-9 _'\-]{0,40}:(?=[ \t\r\n]|$)")
 INLINE = re.compile(r"[ \t]+[A-Z][A-Za-z '\-]{0,24}:[ \t]+")
+
+
+class SegmentCache:
+    """Private, successful decoded PCM only; absolute TTL and byte-bounded LRU."""
+    def __init__(self, *, max_entries=128, max_bytes=32*1024*1024, ttl=900, clock=time.monotonic):
+        self.max_entries, self.max_bytes, self.ttl = max_entries, max_bytes, ttl
+        self.clock = clock
+        self._entries = OrderedDict()
+        self._bytes = 0
+        self._lock = Lock()
+
+    def _expire(self, now):
+        for key, (expires, value) in list(self._entries.items()):
+            if expires <= now:
+                self._entries.pop(key)
+                self._bytes -= len(value)
+
+    def get(self, key):
+        with self._lock:
+            self._expire(self.clock())
+            entry = self._entries.get(key)
+            if entry is None: return None
+            self._entries.move_to_end(key)
+            return entry[1]
+
+    def put(self, key, pcm):
+        # This boundary also rejects unusable data if a future caller misuses it.
+        if not isinstance(pcm, bytes) or not pcm or len(pcm) % 2 or len(pcm) > RATE*2*MAX_SECONDS:
+            return
+        with self._lock:
+            now = self.clock()
+            self._expire(now)
+            if self.max_entries <= 0 or self.ttl <= 0 or len(pcm) > self.max_bytes: return
+            old = self._entries.pop(key, None)
+            if old is not None: self._bytes -= len(old[1])
+            while self._entries and (len(self._entries) >= self.max_entries or self._bytes+len(pcm) > self.max_bytes):
+                _, (_, value) = self._entries.popitem(last=False)
+                self._bytes -= len(value)
+            self._entries[key] = (now+self.ttl, pcm)
+            self._bytes += len(pcm)
+
+
+SEGMENT_CACHE = SegmentCache()
+
+
+def segment_key(text, voice, arguments):
+    # Hash the entire provider argument contract; no text or digest is logged.
+    contract = {'version':'listening-validated-pcm-v1', 'rate':RATE, 'layout':'mono-s16',
+                'input':text, 'voice':voice, 'arguments':arguments}
+    return hashlib.sha256(json.dumps(contract, sort_keys=True, ensure_ascii=False,
+                                    separators=(',', ':'), allow_nan=False).encode('utf-8')).digest()
+
+
+async def validated_segment(response):
+    """Validate response media and complete decoded samples before cache admission."""
+    observe.stage('LISTENING_TTS_MEDIA')
+    try:
+        headers = getattr(response, 'headers', None)
+        if headers is None:
+            headers = getattr(getattr(response, 'response', None), 'headers', {})
+        content_type = headers.get('content-type', '').split(';')[0].lower()
+        if content_type and content_type not in {'audio/mpeg', 'audio/mp3', 'application/octet-stream'}:
+            raise AudioFailure('MEDIA')
+        body = response.read()
+        identity = headers.get('content-encoding', 'identity').strip().lower() in {'', 'identity'}
+        if identity and headers.get('content-length') is not None and int(headers['content-length']) != len(body):
+            raise AudioFailure('MEDIA')
+    except AudioFailure:
+        raise
+    except Exception:
+        raise AudioFailure('MEDIA') from None
+    segment = await asyncio.to_thread(decode_mp3, body)
+    if not isinstance(segment, bytes) or not segment or len(segment) % 2 or len(segment) > RATE*2*MAX_SECONDS:
+        raise AudioFailure('SAMPLE_COUNT')
+    return segment
 
 
 class AudioFailure(RuntimeError):
@@ -141,6 +221,121 @@ def encode_mp3(pcm: bytes) -> bytes:
         raise AudioFailure('ENCODE') from None
 
 
+async def close_client(client):
+    """Listening-local best effort; bound cleanup even during cancellation."""
+    try:
+        await asyncio.wait_for(client.close(), timeout=1.0)
+    except asyncio.CancelledError:
+        # Preserve caller cancellation, but not a cleanup task's own failure.
+        if asyncio.current_task().cancelling():
+            raise
+    except Exception:
+        pass
+
+
+async def dialogue_responses(plan, arguments, cache_counts):
+    """Two workers, validated indexed PCM, one retry and immediate successful reuse."""
+    client = None
+    responses = [None] * len(plan)
+    next_index = 0
+    transient_retry_remaining = 1
+    active = 0
+    ready = asyncio.Event(); ready.set()
+    drained = asyncio.Event(); drained.set()
+    terminal = None
+    cancelled_indices = []
+    parent_trace = observe.current.get()
+
+    async def fetch(index):
+        nonlocal active, client, transient_retry_remaining
+        text, voice, _ = plan[index]
+        retrying = False
+        while True:
+            await ready.wait()
+            if terminal is not None:
+                raise asyncio.CancelledError()
+            if client is None:
+                try: client = provider._get_client(max_retries=0, timeout=60.0)
+                except Exception: raise AudioFailure('CONFIG') from None
+            # No await between the gate, lease acquisition and retry claim.
+            active += 1; drained.clear()
+            provider_started = time.monotonic()
+            observe.stage('LISTENING_TTS_PROVIDER', turn_index=index)
+            try:
+                response = await client.audio.speech.create(voice=voice, input=text, **arguments)
+            except Exception as error:
+                try: observe.provider_failure(error, time.monotonic() - provider_started)
+                except Exception: pass
+                if not transient_retry_remaining or observe.classify_provider_failure(error)[0] != 'READ_TIMEOUT':
+                    raise
+                transient_retry_remaining = 0
+                ready.clear()
+                retrying = True
+                observe.retry(False)
+            else:
+                if retrying: observe.retry(True)
+                return response
+            finally:
+                active -= 1
+                if not active: drained.set()
+            # A sibling may still be using this client. Stop new leases and
+            # drain it before replacement; never close under an active request.
+            await drained.wait()
+            failed_client, client = client, None
+            await close_client(failed_client)
+            try: client = provider._get_client(max_retries=0, timeout=60.0)
+            except Exception: raise AudioFailure('CONFIG') from None
+            ready.set()
+
+    async def worker():
+        nonlocal next_index, terminal
+        # ContextVar copies otherwise share the same mutable Trace object.
+        token = observe.current.set(replace(parent_trace) if parent_trace else None)
+        try:
+            while next_index < len(plan) and terminal is None:
+                index = next_index; next_index += 1
+                try:
+                    text, voice, _ = plan[index]
+                    observe.stage('LISTENING_TTS_PROVIDER', turn_index=index)
+                    key = segment_key(text, voice, arguments)
+                    segment = SEGMENT_CACHE.get(key)
+                    cache_counts['hits' if segment is not None else 'misses'] += 1
+                    if segment is None:
+                        response = await fetch(index)
+                        segment = await validated_segment(response)
+                        SEGMENT_CACHE.put(key, segment)
+                    responses[index] = segment
+                except asyncio.CancelledError:
+                    cancelled_indices.append(index)
+                    raise
+                except Exception as error:
+                    if terminal is None:
+                        trace = observe.current.get()
+                        terminal = (error, index, trace.stage if trace else 'LISTENING_TTS_PROVIDER')
+                    raise
+        finally:
+            observe.current.reset(token)
+
+    tasks = [asyncio.create_task(worker()) for _ in range(2)]
+    try:
+        await asyncio.gather(*tasks)
+        return responses
+    except Exception:
+        # The first terminal failure observed by the event loop wins. Cleanup
+        # cancellations/secondary failures cannot replace it.
+        raise terminal[0] if terminal is not None else AudioFailure('PROVIDER')
+    finally:
+        for task in tasks:
+            if not task.done(): task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        if terminal is not None:
+            observe.stage(terminal[2], turn_index=terminal[1])
+        elif cancelled_indices:
+            observe.stage('LISTENING_TTS_PROVIDER', turn_index=min(cancelled_indices))
+        if client is not None:
+            await close_client(client)
+
+
 async def synthesize(script: str, level: str, narrator) -> bytes:
     observe.stage('LISTENING_TTS_PARSE')
     turns = parse_turns(script)
@@ -162,30 +357,53 @@ async def synthesize(script: str, level: str, narrator) -> bytes:
         plan=[(c.text,config.narrator_voice,c.pause_ms) for c in chunks]
     observe.delivery(mode,len(chunks),sum(c.pause_ms==SENTENCE_PAUSE_MS for c in chunks),sum(c.pause_ms==PARAGRAPH_PAUSE_MS for c in chunks))
     arguments=speech_arguments(config,level,mode)
-    try: client = provider._get_client(max_retries=0, timeout=60.0)
-    except Exception: raise AudioFailure('CONFIG') from None
+    client = None
+    cache_counts = {'hits':0, 'misses':0}
     pcm = bytearray()
+    transient_retry_remaining = 1
     try:
-        # Serial calls preserve source ordering and stop immediately on failure.
+        responses = await dialogue_responses(plan, arguments, cache_counts) if turns else None
+        # Acquisition/validation may finish out of order; final assembly never does.
         for index, (text, voice, pause_ms) in enumerate(plan):
             observe.stage('LISTENING_TTS_PROVIDER', turn_index=index)
-            response = await client.audio.speech.create(
-                voice=voice, input=text, **arguments,
-            )
-            observe.stage('LISTENING_TTS_MEDIA')
-            headers = getattr(response, 'headers', None)
-            if headers is None:
-                headers = getattr(getattr(response, 'response', None), 'headers', {})
-            content_type = headers.get('content-type', '').split(';')[0].lower()
-            if content_type and content_type not in {'audio/mpeg', 'audio/mp3', 'application/octet-stream'}:
-                raise AudioFailure('MEDIA')
-            body = response.read()
-            # HTTPX has already decoded Content-Encoding. Content-Length is a
-            # wire-byte count and is comparable only for an identity body.
-            identity = headers.get('content-encoding', 'identity').strip().lower() in {'', 'identity'}
-            if identity and headers.get('content-length') is not None and int(headers['content-length']) != len(body):
-                raise AudioFailure('MEDIA')
-            segment = await asyncio.to_thread(decode_mp3, body)
+            if turns:
+                segment = responses[index]
+            else:
+                key = segment_key(text, voice, arguments)
+                segment = SEGMENT_CACHE.get(key)
+                cache_counts['hits' if segment is not None else 'misses'] += 1
+                if segment is None:
+                    if client is None:
+                        try: client = provider._get_client(max_retries=0, timeout=60.0)
+                        except Exception: raise AudioFailure('CONFIG') from None
+                    observe.stage('LISTENING_TTS_PROVIDER', turn_index=index)
+                    retrying = False
+                    while True:
+                        provider_started = time.monotonic()
+                        try:
+                            response = await client.audio.speech.create(
+                                voice=voice, input=text, **arguments,
+                            )
+                        except Exception as error:
+                            try:
+                                observe.provider_failure(error, time.monotonic() - provider_started)
+                            except Exception:
+                                pass  # Observability must not replace the original failure.
+                            if not transient_retry_remaining or observe.classify_provider_failure(error)[0] != 'READ_TIMEOUT':
+                                raise
+                            transient_retry_remaining = 0
+                            retrying = True
+                            observe.retry(False)
+                            failed_client, client = client, None
+                            await close_client(failed_client)
+                            try: client = provider._get_client(max_retries=0, timeout=60.0)
+                            except Exception: raise AudioFailure('CONFIG') from None
+                            continue
+                        if retrying:
+                            observe.retry(True)
+                        break
+                    segment = await validated_segment(response)
+                    SEGMENT_CACHE.put(key, segment)
             observe.stage('LISTENING_TTS_COMBINE')
             if index:
                 pcm.extend(b'\0' * (RATE * pause_ms // 1000 * 2))
@@ -200,6 +418,14 @@ async def synthesize(script: str, level: str, narrator) -> bytes:
         trace = observe.current.get()
         category = 'MEDIA' if trace and trace.stage == 'LISTENING_TTS_MEDIA' else 'PROVIDER'
         raise AudioFailure(category) from None
+    finally:
+        try:
+            observe.logger.info('listening_tts_cache cache_hit_count=%d cache_miss_count=%d',
+                                min(MAX_TURNS, cache_counts['hits']), min(MAX_TURNS, cache_counts['misses']))
+        except Exception:
+            pass
+        if client is not None:
+            await close_client(client)
 
 
 async def generate_listening_audio(script: str, level: str, narrator) -> bytes:

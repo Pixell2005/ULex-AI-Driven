@@ -23,7 +23,7 @@ SPEAKING_CATEGORIES = frozenset('GENERATION_ENVELOPE_INVALID GENERATION_JSON_INV
 SPEAKING_CATEGORIES = SPEAKING_CATEGORIES | {'EVIDENCE_ID_INVALID'}
 TASK_CATEGORIES = frozenset('TASK_MODE_INVALID CONTEXT_REQUIREMENT_INVALID MODE_CONTEXT_MISMATCH CONTEXT_ID_SET_INVALID CONTEXT_PRIMARY_EVIDENCE_MISSING CONTEXT_IDS_OUT_OF_ORDER CONTEXT_TOO_LONG CONTEXT_SOURCE_ARTIFACT CONTEXT_CONSTRUCTION_FAILED SELF_CONTAINED_DEPENDENCY_INVALID SNAPSHOT_V2_INVALID OTHER_TASK_VALIDATION_FAILURE'.split())
 SPEAKING_CATEGORIES = SPEAKING_CATEGORIES | TASK_CATEGORIES
-TASK_VALIDATION_STAGES = frozenset('CONTRACT_ENUMS MODE_CONTEXT SELF_DEPENDENCY CONTEXT_IDS CONTEXT_BUILD SNAPSHOT_V2 TASK_VALID'.split())
+TASK_VALIDATION_STAGES = frozenset('CONTRACT_ENUMS MODE_CONTEXT SELF_DEPENDENCY CONTEXT_IDS CONTEXT_BUILD CONTEXT_COMPACTION SNAPSHOT_V2 TASK_VALID'.split())
 TASK_MODES = frozenset('PERSONAL_DESCRIPTION PERSONAL_REFLECTION CONTEXT_EXPLANATION CONTEXT_PERSONAL_COMPARISON OPINION SCENARIO_ROLEPLAY PROBLEM_SOLVING ORAL_SUMMARY DIALOGUE_RESPONSE'.split())
 SPEAKING_FIELDS = frozenset(('question','instruction','source_quote','evidence_id','expected_response_context','task_mode','context_requirement','context_evidence_ids'))
 SPEAKING_CHECKS = ('task_grounded','evidence_supports_task','english_suitable','cefr_suitable','speaking_suitable','answerable_from_material','not_trivia_only','not_yes_no_only','no_unsupported_source_claim','visible_context_sufficient')
@@ -55,7 +55,7 @@ def _speaking_event(event, facts):
         'envelope','json','prepare_start','prepare_valid','rejection_detail','rejected','semantic_start','semantic_result',
         'accepted','alternative','exhausted','fallback','quote','catalog','evidence',
         'verifier_verdict','verifier_invalid','verifier_transport','verifier_fallback',
-        'task_start','task_facts','task_valid','task_failure'}
+        'task_start','task_facts','task_valid','task_failure','source_choice','alternative_hint'}
     if event not in allowed:return
     record=trace.data.setdefault('speaking',{'version':1,'calls':[],'local_rejection_count':0,
         'semantic_rejection_count':0,'generation_call_count':0,'verifier_call_count':0,'candidate_attempt_count':0})
@@ -81,6 +81,10 @@ def _speaking_event(event, facts):
         record.setdefault('source',{}).update(usable_source=False,source_failure_category=category)
         record['final_category']=category
     elif event=='catalog':record['catalog_item_count']=bounded('count',24)
+    elif event=='source_choice':
+        value=facts.get('kind')
+        if type(value) is str and value in {'SPEAKING_PRACTICE','DIALOGUE','NARRATIVE','GRAMMAR_COMMUNICATIVE','VOCABULARY_COMMUNICATIVE','OTHER_USABLE'}:
+            record['source_selection']={'kind':value,'candidate_count':bounded('count',64),'history_count':bounded('history_count',40)}
     elif event=='attempt' and type(number) is int and 1<=number<=2:
         record['candidate_attempt_count']=min(2,record['candidate_attempt_count']+1)
         trace.attempt['speaking']={'number':number,'provider_call_kind':'GENERATION','provider_started':False,
@@ -88,6 +92,8 @@ def _speaking_event(event, facts):
             'local_prepare_reached':False,'local_prepare_valid':False,'rejection_category':None,'field':None,
             'task_prepare_reached':False,'task_prepare_valid':False,'task_validation_stage':None,
             'context_auto_promoted':False,
+            'context_compaction_attempted':False,'context_compaction_succeeded':False,
+            'canonical_context_length_bucket':'NONE',
             'snapshot_v2_reached':False,'snapshot_v2_valid':False,
             'quote_occurrence':'UNKNOWN','semantic_reached':False,'semantic_returned':False,
             'semantic_result':'NOT_REACHED','semantic_reason_code':None,'failed_checks':[], 'accepted_candidate':False,
@@ -140,20 +146,32 @@ def _speaking_event(event, facts):
         if type(value) is str and value in TASK_VALIDATION_STAGES:attempt['task_validation_stage']=value
         for key,values in [('task_mode',TASK_MODES),('context_requirement',{'SELF_CONTAINED','CONTEXT_GROUNDED'}),
                            ('context_length_bucket',{'EMPTY','WITHIN_LIMIT','OVER_LIMIT'}),
+                           ('full_context_length_bucket',{'WITHIN_LIMIT','OVER_LIMIT'}),
+                           ('canonical_context_length_bucket',{'WITHIN_LIMIT','OVER_LIMIT','NONE'}),
                            ('context_id_set_reason',{'WRONG_TYPE','COUNT_INVALID','MEMBER_TYPE_INVALID','UNKNOWN_ID','DUPLICATE','SELF_NOT_EMPTY'})]:
             value=facts.get(key)
             if type(value) is str and value in values:attempt[key]=value
         for key in ('context_ids_known','context_ids_unique','primary_evidence_included','context_ids_ordered',
                     'context_ids_adjacent','context_anchor_gap_present','context_auto_promoted',
+                    'context_compaction_attempted','context_compaction_succeeded',
+                    'required_anchor_coverage_valid',
                     'antecedent_expansion_used','artifact_detected','snapshot_v2_reached','snapshot_v2_valid'):
             if type(facts.get(key)) is bool:attempt[key]=facts[key]
-        if type(facts.get('context_id_count')) is int:attempt['context_id_count']=bounded('context_id_count',4)
+        if type(facts.get('context_id_count')) is int:
+            # 5 is the bounded overflow bucket (5+), not an exact raw count.
+            attempt['context_id_count']=bounded('context_id_count',5)
+            attempt['context_id_count_overflow']=facts['context_id_count']>4
+        for key,maximum in [('provider_anchor_count',4),('canonical_anchor_count',4),('anchors_dropped_count',3)]:
+            value=facts.get(key)
+            if type(value) is int:attempt[key]=max(1 if key!='anchors_dropped_count' else 0,min(maximum,value))
     elif event=='evidence':
         if type(facts.get('valid')) is bool:attempt['evidence_id_valid']=facts['valid']
         for key,maximum in [('length',800),('index',24)]:
             if type(facts.get(key)) is int:attempt['selected_evidence_'+key]=bounded(key,maximum)
     elif event=='rejection_detail':
         attempt.update(rejection_category=category,field=field)
+    elif event=='alternative_hint':
+        if facts.get('hint')=='NARROW_SOURCE_REQUIREMENT':attempt['alternative_hint']='NARROW_SOURCE_REQUIREMENT'
     elif event=='rejected':
         if not attempt['rejection_category']:attempt['rejection_category']='OTHER_VALIDATION_FAILURE'
         record['local_rejection_count']=min(2,record['local_rejection_count']+1)

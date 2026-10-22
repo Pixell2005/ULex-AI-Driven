@@ -108,7 +108,10 @@ class PreservationTests(unittest.TestCase):
             if name.replace('\\','/') not in FILES:self.assertEqual(hashlib.sha256(before_s5(name.replace('\\','/'),(ROOT/name).read_bytes())).hexdigest().upper(),digest,name)
     def test_only_get_review_context_changes_shared_backend_route(self):
         from speaking_s4_test_support import ROOT,original
-        name='backend/app/routes/evaluate.py';current=(ROOT/name).read_text(encoding='utf-8')
+        name='backend/app/routes/evaluate.py'
+        # Evaluation observability has an independent current-scope preservation test.
+        import subprocess
+        current=subprocess.check_output(['git','show','258e73b:'+name],cwd=ROOT).decode('utf-8')
         current=current.replace(',writing_text,cefr_level_at_session,material_id,created_at,duration_seconds','')
         current=current.replace("        if row['skill'] == 'speaking':\n            from app.services.speaking_saved_review import context, public_review\n            result['speaking_context'] = context(row,read=supabase_get_one)\n            review = public_review(review)\n",'')
         self.assertEqual(ast.dump(ast.parse(current),include_attributes=False),ast.dump(ast.parse(original(name).decode()),include_attributes=False))

@@ -132,7 +132,14 @@ function evaluationShape(v: any): boolean {
 }
 async function evaluationResponse(res: Response): Promise<EvaluateResponse> {
   const data = await _handleJson<EvaluateResponse>(res, evaluationShape);
-  if (!validReview(data.review)) data.review = null;
+  const assessment = data.review?.version === 5 ? data.review.ai_assessment : data.review?.assessment;
+  if (!validReview(data.review) || ([4, 5].includes(data.review?.version ?? 0) && (data.score !== assessment?.score || (Object.keys(data.score_breakdown ?? {}).length !== 4 || ["content", "grammar", "vocabulary", "organization"].some(k => data.score_breakdown?.[k] !== assessment?.score_breakdown[k]))))) {
+    if (data.skill === "writing" && ([3, 4, 5].includes((data.review as any)?.version) || data.review?.ai_assessment)) {
+      data.feedback = "Detailed Writing assessment could not be confirmed. Please reload the saved result.";
+      data.strengths = []; data.improvements = [];
+    }
+    data.review = null;
+  }
   return data;
 }
 // ── Public API ────────────────────────────────────────────────────────────────
@@ -182,7 +189,16 @@ export interface EvaluateResponse {
 }
 
 export interface LearningReview {
-  version: 1;
+  version: 1 | 2 | 3 | 4 | 5;
+  ai_assessment?: import("./writing-ai-first").AIAssessment;
+  rubric_id?: string;
+  score_explanations?: import("./writing-v4").ScoreExplanation[];
+  task?: import("./writing-v3").WritingTask;
+  answer_text?: string;
+  assessment?: import("./writing-v3").WritingAssessment;
+  skill?: "writing";
+  task_reference?: string;
+  answer_word_count?: number;
   correct_count?: number;
   total_questions?: number;
   transcript?: string | null;
@@ -198,6 +214,10 @@ export interface LearningReview {
     criterion: string; score: number; what_was_good: string; issue: string | null;
     evidence_from_student_answer: string | null; correction: string | null;
     explanation: string; improved_example: string | null; practice_tip: string;
+    feedback_mode?: "NO_ISSUE" | "LOCAL_CORRECTION" | "DEVELOPMENTAL_FEEDBACK";
+    development_kind?: string | null;
+    guidance?: string | null;
+    hypothetical_example?: string | null;
   }[];
   improved_version?: string | null;
   basis?: string;

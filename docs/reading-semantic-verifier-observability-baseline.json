@@ -1,0 +1,20 @@
+{
+  "policy_function_hashes": {
+    "target_word": "b7da429634b6841515c5afa548964f9bf7f6acbad085cbb41e1d976724d12d5b",
+    "context_for": "27fdc369e8216554162fa38abae57f58ec899fd81344bd8d3c1016fa4b71b966",
+    "factual_veto": "ab30c1f229f96f114ca5328a38af8715f978ddafe89826a42afd5290bc7aed6e",
+    "prepare": "e7c564daec037886aaff6234bd14ef4967247fb727078e710f5844726c02d3fb",
+    "payload": "cca4b5417b6c2efa761e62fcea9e1077106701bd7dcf71e4bfcf9e16b27a629b",
+    "response_format": "66c31782e848c11ba78409cdb05db42b42d936c0833201bf87626c3ff197bf50",
+    "finalize": "f5c5c90a05fafa555835263072ea1d7480a6b755f55a67162dd455a1424d0108",
+    "INSTRUCTIONS": "c7aab3c256bbe93cb66f8857e68fc116f28e2d56396f81987399defad9985cc3"
+  },
+  "file_hashes": {
+    "backend/app/services/reading_semantics.py": "d2d8ed4a96214ca941acd5e04b32c2622f68cf92fe258fdfad91d946b4775e0f",
+    "backend/app/services/openai_service.py": "df1ac04892a2516295bd67ad375365e75f532c13c64844100f715ebd940a5969",
+    "backend/app/services/reading_passage.py": "e786aedda637b251b236dfbda4acc3e50db4c25cd30fffd5402928519fe9f5c0",
+    "backend/app/services/exercise_design.py": "256008f74d6b60510741393ab61408ac01fac43567585602df24e543ff85e653",
+    "backend/app/core/generation_diagnostics.py": "03ccda8d4dc02102982538c89e0ed75a178d0eee3b7c89f65679776df34bcf00",
+    "backend/app/core/deep_generation_diagnostics.py": "a3f048dca3f86141273468c93d9580a14112db5021df8cf3794dff830636ad1f"
+  }
+}

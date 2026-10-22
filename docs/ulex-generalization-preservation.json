@@ -1,0 +1,30 @@
+{
+  "branch": "backup/reading-phase16f-stable",
+  "head": "258e73bb57575b088ecc2f1deb1b3bf7347a6b9a",
+  "staged_count": 247,
+  "staged_sha": "8a3820051c12b46ec10535ecf24f593222f7403ccca10472d992d2cadc545c48",
+  "initial_file_count": 2449,
+  "changed_preexisting_files": [],
+  "deleted_preexisting_files": [],
+  "unchanged_diagnostic_files": 1308,
+  "production_unchanged": true,
+  "all_new_files_unstaged": true,
+  "new_files": [
+    "backend/tests/generalization_coverage.py",
+    "backend/tests/generalization_fixtures.py",
+    "backend/tests/generalization_offline_runner.py",
+    "backend/tests/test_generalization_four_skills.py",
+    "backend/tests/test_generalization_sources.py",
+    "backend/tests/test_generalization_speaking.py",
+    "backend/tests/test_generalization_writing_v2.py",
+    "docs/ulex-generalization-checks.json",
+    "docs/ulex-generalization-coverage.md",
+    "docs/ulex-generalization-frontend.json",
+    "docs/ulex-generalization-matrix.json",
+    "docs/ulex-generalization-regression.json",
+    "frontend/tests/generalization-history.test.tsx",
+    "frontend/tests/generalization-lifecycle.test.tsx",
+    "frontend/tests/generalization-offline-runner.cjs",
+    "docs/ulex-generalization-preservation.json"
+  ]
+}

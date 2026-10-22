@@ -1,15 +1,17 @@
 import ReadingWorkspace from "../../components/ReadingWorkspace";
 import { userError } from "../../lib/errors";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
 import { useNavigate, useLocation, useParams } from "react-router";
 import { ArrowLeft, ArrowRight, Play, Pause, Mic, Square, RotateCcw, Clock, Volume2, Loader2, AlertCircle } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
 import { evaluateExercise, transcribeAudio, type ExerciseResponse, type EvaluateResponse } from "../../lib/backend";
 import { audioForSession } from "../../lib/listening-audio";
-import { getSpeakingTranscript } from "../../lib/backend";
 import { generateForAction } from "../../lib/practice-generation";
+import { abandonSpeaking, freshSpeakingAction } from "../../lib/speaking-pending";
+import PracticeLeaveGuard from "../../components/PracticeLeaveGuard";
 import { useSpeakingRecorder, recordingFilename } from "../../lib/speaking-recorder";
+import { writingPolicy, writingWordCount } from "../../lib/writing-policy";
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -19,7 +21,7 @@ export default function Exercise() {
   // materialId comes from the URL: /student/practice/:chapterId/:materialId/exercise
   const { materialId } = useParams<{ chapterId: string; materialId: string }>();
   const { user } = useApp();
-  const { skill = "reading", materialTitle = "Practice Material", chapterTitle = "Chapter" } =
+  const { skill = new URLSearchParams(location.search).get("skill") === "speaking" ? "speaking" : "reading", materialTitle = "Practice Material", chapterTitle = "Chapter" } =
     (location.state as any) ?? {};
 
   // ── AI exercise state ──────────────────────────────────────────────────────
@@ -33,7 +35,7 @@ export default function Exercise() {
   const practiceActionId = (location.state as any)?.practiceActionId ?? fallbackActionId;
   const actionKey = JSON.stringify([user?.id, practiceActionId, materialId, skill, level]);
   useEffect(() => {
-    if (!(location.state as any)?.practiceActionId) {
+    if (skill !== "speaking" && !(location.state as any)?.practiceActionId) {
       navigate(location.pathname + location.search, { replace: true, state: { ...(location.state as any ?? {}), practiceActionId } });
     }
   }, [practiceActionId, location.pathname, location.search, location.state, navigate]);
@@ -72,6 +74,7 @@ export default function Exercise() {
   const [transcribeError, setTranscribeError] = useState("");
   // Speaking failures stay on the exercise for receipt-based evaluation retry.
   const [speakingEvalPending, setSpeakingEvalPending] = useState(false);
+  const [speakingPhase, setSpeakingPhase] = useState<"NEW" | "GENERATED" | "TRANSCRIBED" | "EVALUATION_FAILED" | "COMPLETED">("NEW");
 
   // ── Session tracking ───────────────────────────────────────────────────────
   const sessionStartRef = useRef<number>(Date.now());
@@ -87,6 +90,17 @@ export default function Exercise() {
   const totalQuestions = objectiveQuestions.length || 1;
   const allAnswered = objectiveQuestions.length > 0 && objectiveQuestions.every(q => answers[q.question_index] !== undefined);
   const submittingRef = useRef(false);
+  const [completed, setCompleted] = useState(false);
+  const freshStart = useMemo(() => skill === "speaking" ? freshSpeakingAction() : null, [skill, materialId, user?.id, level, practiceActionId]);
+  const completedRef = useRef(false);
+  const completeLeave = () => { completedRef.current = true; setCompleted(true); };
+  function renderExercise(content: ReactNode) {
+    return <>{content}<PracticeLeaveGuard enabled={Boolean(aiExercise) && !completed} completed={completedRef}
+      beforeLeave={skill === "speaking" ? async () => {
+        if (submittingRef.current) throw new Error("Practice is busy");
+        if (aiExercise?.session_id) await abandonSpeaking(aiExercise.session_id);
+      } : undefined} /></>;
+  }
 
   // ── Speaking: transcribe recorded blob then update state ───────────────────
   async function handleTranscribe() {
@@ -116,6 +130,7 @@ export default function Exercise() {
       setTranscript(result.transcript.trim());
       receiptRef.current = result.receipt;
       setTranscriptionReceipt(result.receipt);
+      setSpeakingPhase("TRANSCRIBED");
     } catch (err: unknown) {
       if (epoch !== transcriptionEpochRef.current || speakingSessionRef.current !== sessionId || recordingRequestRef.current !== requestId) return;
       const msg = userError(err);
@@ -138,14 +153,26 @@ export default function Exercise() {
       return;
     }
 
-    if (!level) { setAiError(missingLevelMessage); setAiLoading(false); return; }
+    if (!level && skill !== "speaking") { setAiError(missingLevelMessage); setAiLoading(false); return; }
     let active = true;
     setAiLoading(true);
     setAiError("");
 
-    generateForAction(actionKey, { action_id: practiceActionId, material_id: materialId, level, skill })
+    setSpeakingPhase("NEW");
+    async function openExercise() {
+      if (!level) { setAiError(missingLevelMessage); return null; }
+      if (skill === "speaking") {
+        const action = await freshStart!(materialId!);
+        if (!active) return null;
+        return generateForAction(JSON.stringify([user?.id, action, materialId, skill, level]),
+          { action_id: action, material_id: materialId!, level, skill });
+      }
+      if (!active) return null;
+      return generateForAction(actionKey, { action_id: practiceActionId, material_id: materialId!, level, skill });
+    }
+    openExercise()
       .then(async (data) => {
-        if (!active) return;
+        if (!active || !data) return;
         setAiExercise(data);
         setAnswers({});
         setCurrentQ(0);
@@ -153,10 +180,7 @@ export default function Exercise() {
         if (data.skill === "speaking") {
           speakingSessionRef.current = data.session_id;
           setTranscript(null); setTranscriptionReceipt(null); receiptRef.current = null;
-          const recovered = await getSpeakingTranscript(data.session_id);
-          if (!active) return;
-          receiptRef.current = recovered.receipt;
-          setTranscriptionReceipt(recovered.receipt); setTranscript(recovered.transcript);
+          setSpeakingEvalPending(false); setSpeakingPhase("GENERATED");
         }
 
         // ── Auto-generate TTS for listening exercises ────────────────────────
@@ -204,7 +228,8 @@ export default function Exercise() {
   }, [audioUrl]);
 
   function fmt(s: number) {
-    return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    const seconds = Number.isFinite(s) ? Math.max(0, Math.floor(s)) : 0;
+    return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
   }
 
   // ── Start recording using MediaRecorder ───────────────────────────────────
@@ -277,7 +302,7 @@ export default function Exercise() {
           console.log("ULex Exercise: request event");
           evaluation = await evaluateExercise({
             session_id: sessionId,
-            transcription_receipt: transcriptionReceipt,
+            transcription_receipt: transcriptionReceipt ?? undefined,
           });
           console.log("ULex Exercise: request event");
         } catch (evalErr: unknown) {
@@ -285,6 +310,7 @@ export default function Exercise() {
           console.error("ULex Exercise: request event");
           // Show error with retry option — the session is already saved.
           setSpeakingEvalPending(true);
+          setSpeakingPhase("EVALUATION_FAILED");
           return; // Stay on the Exercise page.
         }
       } else {
@@ -316,13 +342,17 @@ export default function Exercise() {
           const msg = userError(evalErr);
           console.error("ULex Exercise: request event");
           setSubmitError(
-            `Exercise saved but evaluation failed: ${msg}. ` +
+            skill === "writing"
+              ? (msg.startsWith("Your Writing evaluation could not be completed reliably.") ? msg : "Writing evaluation failed. Your answer has not been saved as a completed practice. You can retry while remaining on this page. Leaving may lose your unsaved text.")
+              : `Exercise saved but evaluation failed: ${msg}. ` +
             `You can retry or go back. Your session (${sessionId}) is already saved.`
           );
           return; // Do NOT navigate — evaluation failed.
         }
       }
 
+      completeLeave(); setCompleted(true);
+      if (skill === "speaking") setSpeakingPhase("COMPLETED");
       // ── Step 5: Navigate to Result with real evaluation data ─────────────────
       navigate(`/student/result?session=${encodeURIComponent(sessionId)}`, {
         state: {
@@ -393,9 +423,8 @@ export default function Exercise() {
     ) : null;
 
   // ── AI loading / error states ──────────────────────────────────────────────
-
   if (aiLoading) {
-    return (
+    return renderExercise((
       <div className="max-w-2xl mx-auto pb-16">
         <Header />
         <div className="px-6">
@@ -408,11 +437,11 @@ export default function Exercise() {
           </div>
         </div>
       </div>
-    );
+    ));
   }
 
   if (aiError || !aiExercise) {
-    return (
+    return renderExercise((
       <div className="max-w-2xl mx-auto pb-16">
         <Header />
         <div className="px-6">
@@ -433,7 +462,7 @@ export default function Exercise() {
           </div>
         </div>
       </div>
-    );
+    ));
   }
 
   // ── Derived display values from AI exercise ────────────────────────────────
@@ -475,7 +504,7 @@ export default function Exercise() {
       : audioUrl ? 0 : (audioTime / 120) * 100;
     const durationLabel = audioDuration > 0 ? fmt(audioDuration) : "--:--";
 
-    return (
+    return renderExercise((
       <div className="max-w-2xl mx-auto pb-16">
         {/* Hidden <audio> element — drives play/pause/progress */}
         {audioUrl && (
@@ -574,12 +603,12 @@ export default function Exercise() {
           <ObjectiveNavigation audioUnavailable={ttsLoading || !!ttsError || !audioUrl} />
         </div>
       </div>
-    );
+    ));
   }
 
   // ── SPEAKING ────────────────────────────────────────────────────────────────
   if (skill === "speaking") {
-    return (
+    return renderExercise((
       <div className="max-w-2xl mx-auto pb-16">
         <Header />
         <SubmitErrorBanner />
@@ -600,7 +629,7 @@ export default function Exercise() {
           </div>
 
           {/* Recording card */}
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
+          <div data-speaking-state={speakingPhase} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
             {recording.error && <p role="alert" className="text-xs text-red-500 mb-3">{recording.error}</p>}
             {recording.notice && <p role="status" className="text-xs text-gray-500 mb-3">{recording.notice}</p>}
             {!hasRecording ? (
@@ -685,10 +714,10 @@ export default function Exercise() {
 
                 {speakingEvalPending && (
                   <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4 text-left">
-                    <p className="text-xs font-700 text-red-600 uppercase tracking-wide mb-1.5">Evaluation failed</p>
+                    <p className="text-xs font-700 text-red-600 uppercase tracking-wide mb-1.5">{speakingPhase === "TRANSCRIBED" ? "Evaluation pending" : "Evaluation failed"}</p>
                     <p className="text-sm text-gray-700 leading-relaxed">
-                      Your speaking response was transcribed but evaluation encountered an error.
-                      Your session has been saved — you can retry or try another practice.
+                      {speakingPhase === "TRANSCRIBED" ? "Your speaking transcript is ready for evaluation." : "Your speaking response was transcribed but evaluation encountered an error."}
+                      You can retry evaluation here, or leave and discard this unfinished practice.
                     </p>
                     <div className="flex gap-3 mt-3">
                       <button
@@ -709,7 +738,7 @@ export default function Exercise() {
                 )}
 
                 <div className="flex gap-3">
-                  <button
+                  {<button
                     onClick={() => {
                       recording.reset();
                       setTranscript(null);
@@ -721,7 +750,7 @@ export default function Exercise() {
                     className="flex-1 flex items-center justify-center gap-2 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-600 text-sm hover:bg-gray-200 disabled:opacity-40 transition-colors"
                   >
                     <RotateCcw size={15} /> Record Again
-                  </button>
+                  </button>}
                   {transcript && !speakingEvalPending && (
                     <button
                       onClick={handleSubmit}
@@ -737,12 +766,12 @@ export default function Exercise() {
           </div>
         </div>
       </div>
-    );
+    ));
   }
 
   // ── READING ─────────────────────────────────────────────────────────────────
   if (skill === "reading") {
-    return (
+    return renderExercise((
       <div className="max-w-7xl mx-auto pb-8">
         <Header />
         <SubmitErrorBanner />
@@ -752,19 +781,20 @@ export default function Exercise() {
             onSelect={i => setAnswers(a => ({ ...a, [currentQ]: i }))} navigation={<ObjectiveNavigation />} />
         </div>
       </div>
-    );
+    ));
   }
 
   // ── WRITING ─────────────────────────────────────────────────────────────────
-  const wordCount = writingText.trim().split(/\s+/).filter(Boolean).length;
-  return (
+  const wordCount = writingWordCount(writingText);
+  const writingLimits = writingPolicy(aiExercise.level);
+  return renderExercise((
     <div className="max-w-2xl mx-auto pb-16">
       <Header />
       <SubmitErrorBanner />
       <div className="px-6 space-y-5">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
           <p className="text-xs font-600 text-write uppercase tracking-wide mb-3">Writing prompt</p>
-          <p className="text-gray-900 font-600 leading-relaxed text-base">{aiQuestion}</p>
+          <p className="text-gray-900 font-600 leading-relaxed text-base whitespace-pre-line">{aiQuestion}</p>
           <div className="mt-4 flex items-center gap-4 text-xs text-gray-400 bg-gray-50 rounded-xl px-4 py-3">
             <span className="flex items-center gap-1">
               <Clock size={11} />No time limit
@@ -786,28 +816,27 @@ export default function Exercise() {
               Words:{" "}
               <span
                 className={`font-700 ${
-                  wordCount >= 80 && wordCount <= 120
+                  writingLimits.recommended && wordCount >= writingLimits.recommended[0] && wordCount <= writingLimits.recommended[1]
                     ? "text-success"
-                    : wordCount > 120
-                    ? "text-warning"
                     : "text-gray-600"
                 }`}
               >
                 {wordCount}
               </span>
-              <span className="text-gray-300"> / 80–120</span>
+              {writingLimits.recommended && <span className="text-gray-400"> · Recommended: {writingLimits.recommended[0]}–{writingLimits.recommended[1]} words</span>}
+              <span className="text-gray-400"> · Minimum to submit: {writingLimits.minimum} words</span>
             </span>
           </div>
         </div>
 
         <button
           onClick={handleSubmit}
-          disabled={wordCount < 20 || submitting}
+          disabled={wordCount < writingLimits.minimum || submitting}
           className="w-full bg-write text-white py-3 rounded-xl font-700 text-sm hover:bg-write-dark disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
           {submitting ? "Saving…" : "Submit Answer"}
         </button>
       </div>
     </div>
-  );
+  ));
 }

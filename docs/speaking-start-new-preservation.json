@@ -1,0 +1,11 @@
+{
+  "baseline_files": 172,
+  "changed": [
+    "backend/app/routes/speaking_pending.py",
+    "backend/app/services/speaking_lifecycle.py",
+    "frontend/src/lib/speaking-pending.ts"
+  ],
+  "added_production": [
+    "backend/app/core/speaking_lifecycle_diagnostics.py"
+  ]
+}

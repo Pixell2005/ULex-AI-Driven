@@ -1,0 +1,5 @@
+{
+  "backend/app/services/learning_review.py": "85699efa1279e5a41619897d91be680f852c3834ebe8062c77aabab37a869162",
+  "backend/app/services/speaking_feedback.py": "1d9cc43040943fa4533631cc555a7a89072862351f5e1a4d8ef015cde36c6583",
+  "backend/app/core/evaluation_diagnostics.py": "737955279b553e80730d5cae8984e435437d6b84d67bbe4f305885a2e766ee2b"
+}

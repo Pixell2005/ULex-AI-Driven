@@ -6,7 +6,6 @@ from app.core import generation_diagnostics as diag
 from app.core import listening_diagnostics as observe
 from app.services import listening_semantics as semantic
 from app.services.listening_source import bind_script, listening_generation_messages
-from app.services.evidence_units import evidence_units
 from app.services.exercise_design import LEVELS, difficulty_band, normalize, similarity
 
 
@@ -19,7 +18,13 @@ async def generate(client, selection, level, recent, scores, model):
     for attempt in range(1, 3):
         diag.begin_attempt(attempt)
         missing = [kind for kind in LEVELS[level][1] if not any(p.question.question_type == kind for p in pending)]
-        requested = missing if pending and missing else None
+        # One semantic batch is reserved until after generation. We cannot know
+        # semantic gaps yet; prioritize mechanically missing types, then the
+        # least represented types when the existing history top-up is used.
+        coverage = {kind: sum(p.question.question_type == kind for p in pending)
+                    for kind in LEVELS[level][1]}
+        requested = (missing or [kind for kind, count in coverage.items()
+                                if count == min(coverage.values())]) if pending else None
         messages = listening_generation_messages(selection.text, level, recent, scores, attempt, requested)
         messages[0]['content'] += (
             ' Supported paraphrases, synonyms and contextual definitions are allowed; lexical overlap is not proof of support. '
@@ -31,9 +36,9 @@ async def generate(client, selection, level, recent, scores, model):
         if pending:
             messages.append({'role': 'user', 'content': json.dumps({
                 'top_up_only': bool(requested), 'missing_types': missing,
+                'candidate_coverage_by_type': coverage,
                 'already_pending_questions': [p.question.question for p in pending],
-                'displayed_evidence_units': evidence_units(selection.text, 'P'),
-                'request': 'Use the same server script. Pending candidates have not been semantically verified. Supply only missing types for a top-up; otherwise seek grounded variety. Never replace script or repair keys.'})})
+                'request': 'Use the same server script. Pending candidates have not been semantically verified. Supply independent alternatives only for requested types. Prioritize missing coverage, then least represented types. For Main Idea, cover the entire conversation or narrative, not a plan/detail; make every distractor clearly incompatible with that global topic. Never replace script or repair keys.'})})
         diag.stage('PROVIDER_CALL'); diag.provider(started=True)
         try:
             response = await client.chat.completions.create(model=model, messages=messages,

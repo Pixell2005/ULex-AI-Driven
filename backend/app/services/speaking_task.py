@@ -13,7 +13,9 @@ MAX_CONTEXT=1200
 def _reject(category,message,field=None,reason=None):
     if reason:diagnostics.speaking_observe('task_facts',context_id_set_reason=reason)
     diagnostics.speaking_observe('rejection_detail',category=category,field=field)
-    raise ValueError(message)
+    error=ValueError(message)
+    error.task_failure_category=category
+    raise error
 
 
 def _observe_ids(catalog,ids,primary):
@@ -48,6 +50,77 @@ def variety_cost(task,mode,recent):
     return sum(4 for old in recent[:5] if classify(old)==mode)+sum(2 for old in recent[:5] if pattern(old)==pattern(task))
 
 
+class _ContextFailure(ValueError):
+    """Fixed internal result; speculative subset checks never emit rejection."""
+    def __init__(self,category,facts):
+        super().__init__('Invalid Speaking context.')
+        self.category=category
+        self.facts=facts
+
+
+def _build_context(material,catalog,ids):
+    """Pure exact span builder shared by the full range and every subset."""
+    start=catalog[ids[0]]['start'];end=catalog[ids[-1]]['end']
+    expanded=False
+    if re.match(r'(?:she|he|they|her|his|their)\b|[A-Z][A-Za-z -]{0,30}:',material[start:end],re.I):
+        prior=list(re.finditer(r'\S.*?[.!?](?:[\"\u201d\u2019])?(?=\s|$)',material[:start],re.S))
+        if prior:
+            start=prior[max(0,len(prior)-2)].start()
+            expanded=True
+    stimulus=material[start:end]
+    artifact=any(source._ARTIFACT.search(line.strip()) or
+        re.match(r'^(?:model answer|expected answer|teacher.only|teacher note)',line.strip(),re.I) for line in stimulus.splitlines())
+    facts={'antecedent_expansion_used':expanded,'artifact_detected':bool(artifact),
+        'context_length_bucket':'EMPTY' if not stimulus else 'OVER_LIMIT' if len(stimulus)>MAX_CONTEXT else 'WITHIN_LIMIT'}
+    # A long span must not mask a second safety failure and authorize compaction
+    # around artifacts or invalid boundaries. Only a solely oversized span recovers.
+    if artifact:raise _ContextFailure('CONTEXT_SOURCE_ARTIFACT',facts)
+    if not re.search(r'[.!?][\"\u201d\u2019]?$',stimulus):raise _ContextFailure('CONTEXT_CONSTRUCTION_FAILED',facts)
+    if len(stimulus)>MAX_CONTEXT:raise _ContextFailure('CONTEXT_TOO_LONG',facts)
+    return stimulus,start,end,facts
+
+
+def feasible_windows(material,catalog):
+    """Bounded preflight using exactly the final span/antecedent builder.
+
+    Every possible first/last pair inside an offered region must fit: choosing
+    a pronoun-starting subset can expand farther left than the outer window.
+    Feasibility is structural only; task semantics still require verification.
+    """
+    keys=list(catalog)
+    if len(keys)>source.CATALOG_ITEMS:raise ValueError('Speaking catalog exceeds its bound.')
+    pairs={}
+    for i,left in enumerate(keys):
+        for j in range(i,len(keys)):
+            ids=[left] if i==j else [left,keys[j]]
+            try:
+                context,start,end,_=_build_context(material,catalog,ids)
+                if all(type(catalog[k]['start']) is int and type(catalog[k]['end']) is int and
+                       start<=catalog[k]['start']<catalog[k]['end']<=end and
+                       material[catalog[k]['start']:catalog[k]['end']]==catalog[k]['quote'] for k in keys[i:j+1]):
+                    pairs[i,j]=(context,start,end)
+            except _ContextFailure:
+                continue
+    result=[]
+    for (i,j),(context,start,end) in pairs.items():
+        if all((a,b) in pairs and pairs[a,b][1]>=start and pairs[a,b][2]<=end
+               for a in range(i,j+1) for b in range(a,j+1)):
+            result.append({'ids':keys[i:j+1],'context':context,'start':start,'end':end})
+    return sorted(result,key=lambda w:(-len(w['ids']),len(w['context']),w['start'],w['end']))
+
+
+def planned_window(material,catalog,*,previous=None,narrower=False,allowed_primary=None):
+    windows=feasible_windows(material,catalog)
+    if allowed_primary:
+        windows=[w for w in windows if set(w['ids'])&set(allowed_primary)]
+    if previous:
+        alternatives=[w for w in windows if (w['start'],w['end'])!=(previous['start'],previous['end'])
+                      and (not narrower or len(w['context'])<len(previous['context']))]
+        if alternatives:windows=alternatives
+        elif narrower:return None
+    return windows[0] if windows else None
+
+
 def visible_context(material,catalog,ids,primary):
     diagnostics.speaking_observe('task_facts',stage='CONTEXT_IDS')
     _observe_ids(catalog,ids,primary)
@@ -66,24 +139,20 @@ def visible_context(material,catalog,ids,primary):
     positions=[list(catalog).index(i) for i in ids]
     if positions!=sorted(positions):
         _reject('CONTEXT_IDS_OUT_OF_ORDER','Invalid Speaking context references.','context_evidence_ids')
-    diagnostics.speaking_observe('task_facts',stage='CONTEXT_BUILD',antecedent_expansion_used=False)
-    start=catalog[ids[0]]['start'];end=catalog[ids[-1]]['end']
-    # Complete exact sentences before a pronoun/dialogue reference can introduce
-    # its speaker/person. No normalized/fuzzy membership or provider prose.
-    if re.match(r'(?:she|he|they|her|his|their)\b|[A-Z][A-Za-z -]{0,30}:',material[start:end],re.I):
-        prior=list(re.finditer(r'\S.*?[.!?](?:[\"\u201d\u2019])?(?=\s|$)',material[:start],re.S))
-        if prior:
-            start=prior[max(0,len(prior)-2)].start()
-            diagnostics.speaking_observe('task_facts',antecedent_expansion_used=True)
-    stimulus=material[start:end]
-    diagnostics.speaking_observe('task_facts',context_length_bucket='EMPTY' if not stimulus else 'OVER_LIMIT' if len(stimulus)>MAX_CONTEXT else 'WITHIN_LIMIT')
-    if len(stimulus)>MAX_CONTEXT:_reject('CONTEXT_TOO_LONG','Invalid Speaking context.')
-    artifact=any(source._ARTIFACT.search(line.strip()) or
-        re.match(r'^(?:model answer|expected answer|teacher.only|teacher note)',line.strip(),re.I) for line in stimulus.splitlines())
-    diagnostics.speaking_observe('task_facts',artifact_detected=bool(artifact))
-    if artifact:_reject('CONTEXT_SOURCE_ARTIFACT','Invalid Speaking context.')
-    if not re.search(r'[.!?][\"\u201d\u2019]?$',stimulus):_reject('CONTEXT_CONSTRUCTION_FAILED','Invalid Speaking context.')
-    return stimulus
+    diagnostics.speaking_observe('task_facts',stage='CONTEXT_BUILD',provider_anchor_count=len(ids))
+    try:
+        context,start,end,facts=_build_context(material,catalog,ids)
+    except _ContextFailure as failure:
+        diagnostics.speaking_observe('task_facts',full_context_length_bucket=failure.facts['context_length_bucket'],**failure.facts)
+        _reject(failure.category,'Invalid Speaking context.')
+    coverage=all(type(catalog[i]['start']) is int and type(catalog[i]['end']) is int and
+        start<=catalog[i]['start']<catalog[i]['end']<=end and
+        material[catalog[i]['start']:catalog[i]['end']]==catalog[i]['quote'] for i in ids)
+    diagnostics.speaking_observe('task_facts',required_anchor_coverage_valid=coverage)
+    if not coverage:_reject('CONTEXT_CONSTRUCTION_FAILED','Invalid Speaking context.')
+    diagnostics.speaking_observe('task_facts',full_context_length_bucket='WITHIN_LIMIT',canonical_context_length_bucket='WITHIN_LIMIT',
+        canonical_anchor_count=len(ids),anchors_dropped_count=0,**facts)
+    return context
 
 
 def prepare(data,material,level,catalog):

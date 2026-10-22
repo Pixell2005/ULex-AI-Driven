@@ -68,7 +68,8 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
     async def test_semantic_context_insufficiency_still_rejects_both_recoveries(self):
         negative=decision(failed='visible_context_sufficient',reason='UNANSWERABLE')
         for data in [PROMOTED,GAPPED]:
-            outcome,trace,call=await fixtures.DiagnosticTests().run_case([data,negative]*2,material=TEXT)
+            alternative=data|{'evidence_id':'E2','context_evidence_ids':['E2'] if data['context_requirement']=='CONTEXT_GROUNDED' else []}
+            outcome,trace,call=await fixtures.DiagnosticTests().run_case([data,negative,alternative,negative],material=TEXT)
             self.assertEqual(outcome[0],'ValueError');self.assertEqual(call.await_count,4)
             self.assertEqual(trace.data['speaking']['semantic_rejection_count'],2)
             for a in trace.data['attempts']:
@@ -89,10 +90,11 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
             ([], 'E3','CONTEXT_ID_SET_INVALID'),(['E1','E2','E3','E4','E5'],'E3','CONTEXT_ID_SET_INVALID'),
             (['E5','E3','E1'],'E3','CONTEXT_IDS_OUT_OF_ORDER'),(['E1','E5','E3'],'E3','CONTEXT_IDS_OUT_OF_ORDER')]:
             await self.rejected(GAPPED|{'context_evidence_ids':ids,'evidence_id':primary},category)
-    async def test_gapped_span_over_limit_not_truncated(self):
+    async def test_gapped_required_span_over_limit_rejects_without_dropping_primary_or_other_anchors(self):
         long='The friends '+('study the plants and discuss the garden project '*14).strip()+'.'
         text=' '.join([long,UNITS[1],long])
-        await self.rejected(GAPPED|{'evidence_id':'E1','context_evidence_ids':['E1','E3']},'CONTEXT_TOO_LONG',text)
+        trace=await self.rejected(GAPPED|{'evidence_id':'E1','context_evidence_ids':['E1','E3']},'CONTEXT_TOO_LONG',text)
+        self.assertFalse(trace.data['attempts'][0]['speaking']['context_compaction_attempted'])
     async def test_gapped_artifact_or_teacher_only_span_not_dropped(self):
         for middle in ['References: The teacher lists books about garden plants.',
             'Teacher note about the project and its expected answer.',
@@ -124,12 +126,15 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(trace.data['attempts'][0]['speaking']['context_auto_promoted'])
     async def test_promoted_antecedent_artifact_fails_specific_gate(self):
         text=UNITS[0]+'\nReferences: The teacher lists books about garden plants.\nShe explains the garden project and shares the results with friends.'
-        await self.rejected(PROMOTED|{'evidence_id':'E2'},'CONTEXT_SOURCE_ARTIFACT',text)
+        # Isolate the context guard; production source selection now excludes
+        # artifact-separated regions before generation.
+        with patch.object(generation,'select_speaking_source',return_value=(text,'NARRATIVE')):
+            await self.rejected(PROMOTED|{'evidence_id':'E2'},'CONTEXT_SOURCE_ARTIFACT',text)
     async def test_unsafe_boundary_for_both_promoted_and_anchored_context(self):
         text=UNITS[0]+' She explains the garden project and shares the results with friends'
         start=text.index('She explains');cat=source.evidence_catalog(text)
         cat['E2']={'start':start,'end':len(text),'quote':text[start:]}
-        with patch.object(generation,'evidence_catalog',return_value=cat):
+        with patch.object(generation,'evidence_catalog',return_value=cat),patch.object(generation,'select_speaking_source',return_value=(text,'NARRATIVE')):
             for data in [PROMOTED|{'evidence_id':'E2'},GAPPED|{'evidence_id':'E2','context_evidence_ids':['E2']}]:
                 await self.rejected(data,'CONTEXT_CONSTRUCTION_FAILED',text)
     async def test_required_context_modes_still_cannot_self_promote(self):

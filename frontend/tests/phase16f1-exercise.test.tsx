@@ -1,3 +1,4 @@
+vi.mock("../src/lib/speaking-pending",()=>({getPendingSpeaking:vi.fn(async()=>null),evaluateResumedSpeaking:vi.fn(),startNewSpeaking:vi.fn(async(_m,_s,action)=>action),freshSpeakingAction:()=>{const action=crypto.randomUUID();return async()=>action;},abandonSpeaking:vi.fn(async()=>{})}));
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
@@ -49,7 +50,9 @@ it('Listening cannot submit without available audio',async()=>{
 });
 it('Listening releases the current Blob URL when leaving the exercise',async()=>{
  await mount('listening');expect(URL.revokeObjectURL).not.toHaveBeenCalled();
- await act(async()=>router.navigate('/student/result',{state:{score:80}}));
+ await act(async()=>{void router.navigate('/student/result',{state:{score:80}});});
+ expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+ await act(async()=>button('Leave Practice').click());
  expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:fixture-audio');
 });
 it('Listening single player preserves duration, progress, pause and replay without another TTS request',async()=>{

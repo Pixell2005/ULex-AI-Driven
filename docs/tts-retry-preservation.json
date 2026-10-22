@@ -1,0 +1,12 @@
+{
+  "productionFilesChecked": 176,
+  "changed": [
+    "backend/app/core/listening_tts_diagnostics.py",
+    "backend/app/services/listening_audio.py"
+  ],
+  "unexpectedChanges": 0,
+  "frontendUnchanged": true,
+  "readingUnchanged": true,
+  "speakingUnchanged": true,
+  "supabaseUnchanged": true
+}

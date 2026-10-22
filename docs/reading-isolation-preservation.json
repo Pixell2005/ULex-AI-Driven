@@ -1,0 +1,19 @@
+{
+  "baseline_files": 160,
+  "changed_baseline_files": [
+    "backend/app/core/deep_generation_diagnostics.py",
+    "backend/app/core/verifier_diagnostics.py",
+    "backend/app/services/reading_semantics.py",
+    "backend/tests/test_reading_reason_contract.py",
+    "backend/tests/test_reading_semantic_verifier.py",
+    "backend/tests/test_reading_verifier_observability.py",
+    "backend/tests/test_semantic_review_metadata.py",
+    "backend/tests/test_semantic_review_observability.py"
+  ],
+  "frontend_and_migrations_unchanged": true,
+  "passage_suitability_unchanged": true,
+  "semantic_review_quality_contract_unchanged": true,
+  "persistence_unchanged": true,
+  "reliability_pass": 91,
+  "reliability_fail": 0
+}

@@ -210,11 +210,23 @@ class ProviderAudit(unittest.TestCase):
 
 class RouteAudit(unittest.TestCase):
     def test_exact_history_is_http_422_in_all_skills(self):
+        pending=patch('app.services.speaking_lifecycle.active_rows',return_value=[])
+        pending.start();self.addCleanup(pending.stop)
+        latest=patch('app.services.speaking_lifecycle.newest',return_value=None)
+        latest.start();self.addCleanup(latest.stop)
         for skill in ('reading', 'listening', 'writing', 'speaking'):
             candidate = output(skill) if skill in ('reading', 'listening') else {'instruction': 'Respond to the task.', 'question': 'Describe why Maya enjoys a visit to the garden.', 'source_quote': SOURCE}
             if skill=='speaking':candidate['expected_response_context']='Maya visits the garden and enjoys its quiet mornings.';candidate.pop('source_quote');candidate['evidence_id']='E1';candidate.update(task_mode='CONTEXT_EXPLANATION',context_requirement='CONTEXT_GROUNDED',context_evidence_ids=['E1'])
             recent = [q['question'] for q in candidate['questions']] if 'questions' in candidate else [candidate['question']]
+            if skill == 'writing':
+                from writing_source_id_test_support import create_fixture as create, OFFERED_ID
+                candidate={'objective':candidate['question'],'requirements':['Respond to this Writing task.'],'source_id':OFFERED_ID}
+                recent=[create(candidate,SOURCE,'B1',{'owner_id':USER,'material_id':MATERIAL,'action_id':SESSION})['question']]
             create = AsyncMock(return_value=completion(candidate))
+            if skill == 'writing':
+                from writing_source_id_test_support import offered_candidate
+                async def writing_reply(**kwargs):return completion(offered_candidate(kwargs,candidate))
+                create = AsyncMock(side_effect=writing_reply)
             create=semantic_transport(create)
             if skill == 'listening':
                 from generation_test_support import listening_transport

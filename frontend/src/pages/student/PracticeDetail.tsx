@@ -74,6 +74,7 @@ export default function PracticeDetail() {
   const [review, setReview] = useState<Review | null>(null);
   const [reviewError, setReviewError] = useState("");
   const [speakingResult, setSpeakingResult] = useState<EvaluateResponse | null>(null);
+  const [writingResult, setWritingResult] = useState<{ identity: string; data: EvaluateResponse } | null>(null);
   const [loadedFor, setLoadedFor] = useState("");
   const identity = `${user?.id ?? ""}:${id ?? ""}`;
 
@@ -85,6 +86,7 @@ export default function PracticeDetail() {
       setLoading(true);
       setError("");
       setSession(null); setMaterialTitle(null); setSpeakingResult(null); setLoadedFor(identity);
+      setWritingResult(null);
       setReview(null); setReviewError("");
 
       // Fetch the practice session. RLS enforces ownership.
@@ -122,15 +124,21 @@ export default function PracticeDetail() {
       if (data.score != null) {
         try {
           const result = await getPracticeReview(id!);
+          if (active && data.skill === "writing" && (result.session_id !== id || result.skill !== "writing")) {
+            throw new Error("Writing review context mismatch");
+          }
           if (active && result.session_id === id) {
             setReview(result.review ?? null);
+            if (data.skill === "writing") setWritingResult({ identity, data: result });
             if (data.skill === "speaking" && result.skill === "speaking") setSpeakingResult(result);
           }
         } catch (error) {
           if (active && data.skill === "speaking" && error instanceof UserSafeError && (error.code === "ACCESS_DENIED" || [401,403,404,409].includes(error.status ?? 0))) {
             setError(error.status === 409 ? "This practice has not been completed." : error.status === 404 ? "Practice session not found." : "You do not have permission to view this saved result.");
           }
-          if (active) setReviewError("Detailed review could not be loaded. Your saved score and feedback are shown below.");
+          if (active) setReviewError(data.skill === "writing"
+            ? "Your writing feedback is temporarily unavailable. Please try again later."
+            : "Detailed review could not be loaded. Your saved score and feedback are shown below.");
         }
       }
 
@@ -204,6 +212,11 @@ export default function PracticeDetail() {
 
   const skillLabel = capitalize(session.skill);
   const completed = session.score != null;
+  // Writing text feedback comes only from the authenticated review endpoint.
+  // Session metadata remains separate; absent review fields never use raw text.
+  const feedback = session.skill === "writing"
+    ? (writingResult?.identity === identity ? writingResult.data : null)
+    : session;
   const breakdownEntries = completed && session.score_breakdown
     ? Object.entries(session.score_breakdown).map(([name, score]) => ({
         name: name.charAt(0).toUpperCase() + name.slice(1),
@@ -295,13 +308,13 @@ export default function PracticeDetail() {
       )}
 
       {/* Strengths */}
-      {completed && session.strengths && session.strengths.length > 0 && (
+      {completed && review?.version !== 5 && feedback?.strengths && feedback.strengths.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <p className="text-xs font-700 text-success uppercase tracking-wide mb-3">
             What went well
           </p>
           <div className="space-y-2">
-            {session.strengths.map((s) => (
+            {feedback.strengths.map((s) => (
               <div key={s} className="flex items-center gap-2.5 text-sm text-gray-700">
                 <div className="w-1.5 h-1.5 rounded-full bg-success flex-shrink-0" />
                 {s}
@@ -312,13 +325,13 @@ export default function PracticeDetail() {
       )}
 
       {/* Improvements */}
-      {completed && session.improvements && session.improvements.length > 0 && (
+      {completed && review?.version !== 5 && feedback?.improvements && feedback.improvements.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <p className="text-xs font-700 text-warning uppercase tracking-wide mb-3">
             Areas to improve
           </p>
           <div className="space-y-2">
-            {session.improvements.map((s) => (
+            {feedback.improvements.map((s) => (
               <div key={s} className="flex items-center gap-2.5 text-sm text-gray-700">
                 <div className="w-1.5 h-1.5 rounded-full bg-warning flex-shrink-0" />
                 {s}
@@ -329,7 +342,7 @@ export default function PracticeDetail() {
       )}
 
       {/* AI Feedback */}
-      {completed && session.feedback && (
+      {completed && review?.version !== 5 && feedback?.feedback && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-5 h-5 rounded-md bg-brand-50 flex items-center justify-center">
@@ -337,7 +350,7 @@ export default function PracticeDetail() {
             </div>
             <p className="text-sm font-700 text-gray-900">Feedback</p>
           </div>
-          <p className="text-sm text-gray-600 leading-relaxed">{session.feedback}</p>
+          <p className="text-sm text-gray-600 leading-relaxed">{feedback.feedback}</p>
         </div>
       )}
 

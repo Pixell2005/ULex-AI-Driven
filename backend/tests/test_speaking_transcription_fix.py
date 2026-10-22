@@ -243,7 +243,8 @@ class PreservationTests(unittest.TestCase):
     def test_four_file_production_scope_and_s1_function_ast(self):
         from speaking_visible_test_support import TASK_DIAGNOSTIC_FILES
         allowed={*FILES,'backend/app/core/transcription_diagnostics.py',*TASK_DIAGNOSTIC_FILES}
-        paths=subprocess.check_output(['git','ls-files','backend/app','frontend/src','supabase'],cwd=ROOT,text=True).splitlines()
+        from writing_targeted_test_support import historical_tracked_paths
+        paths=historical_tracked_paths(ROOT)
         for name in paths:
             if name in allowed:continue
             old=subprocess.check_output(['git','show','9e4d020:'+name],cwd=ROOT)
@@ -256,7 +257,8 @@ class PreservationTests(unittest.TestCase):
             else:self.assertEqual(old.replace(b'\r\n',b'\n'),actual.replace(b'\r\n',b'\n'),name)
         name='backend/app/routes/transcribe.py'
         def funcs(raw):return {n.name:ast.dump(without_observations(n),include_attributes=False) for n in ast.parse(raw).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
-        self.assertEqual(funcs(subprocess.check_output(['git','show','9e4d020:'+name],cwd=ROOT)),funcs((ROOT/name).read_bytes()))
+        from speaking_lifecycle_test_support import without_lifecycle
+        self.assertEqual(funcs(subprocess.check_output(['git','show','9e4d020:'+name],cwd=ROOT)),funcs(without_lifecycle(name,(ROOT/name).read_text())))
 
 
 if __name__=='__main__':unittest.main()

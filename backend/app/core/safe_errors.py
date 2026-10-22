@@ -6,6 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
 ALLOWED = frozenset({
+    'Writing assessment could not be completed reliably. Please retry.',
     'Recording is empty. Please record again.',
     'This recording format is not supported.',
     'Recording media is invalid or incomplete. Please record again.',

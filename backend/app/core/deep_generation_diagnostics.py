@@ -1,4 +1,4 @@
-"""Explicit local opt-in only. No logging, HTTP output or automatic upload.
+"""Synthetic offline-test opt-in only. No logging, HTTP output or upload.
 
 Candidate excerpts are sensitive. Never accept request/profile/provider objects
 into the output schema. All public hooks fail closed without changing behavior.
@@ -79,7 +79,7 @@ class Capture:
 def start(request_id):
     from app.core.config import settings
     if not (settings.GENERATION_DIAGNOSTICS and settings.GENERATION_DEEP_DIAGNOSTICS
-            and settings.APP_ENV.strip().lower() in ('development','test')):return None
+            and settings.APP_ENV.strip().lower() == 'test'):return None
     capture=Capture(request_id)
     OUTPUT.mkdir(parents=True,exist_ok=True)
     # Non-blocking cross-process lock: concurrent requests simply skip capture.

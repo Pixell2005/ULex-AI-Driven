@@ -61,14 +61,14 @@ class DeepDiagnosticTests(unittest.TestCase):
         self.assertFalse(self.directory.exists())
 
     def test_production_never_writes_even_with_both_flags(self):
-        for environment in ['production','PRODUCTION','staging']:
+        for environment in ['production','PRODUCTION','staging','development','DEVELOPMENT','']:
             with patch.object(settings,'APP_ENV',environment):self.assertIsNone(deep.start(str(uuid.uuid4())))
         self.assertFalse(self.directory.exists())
 
-    def test_development_and_test_explicit_opt_in(self):
-        for environment in ['development','test']:
+    def test_only_test_environment_can_explicitly_capture_synthetic_fixtures(self):
+        for environment in ['test']:
             with patch.object(settings,'APP_ENV',environment):self.capture_pool()
-        self.assertEqual(len(list(self.directory.glob('*.json'))),2)
+        self.assertEqual(len(list(self.directory.glob('*.json'))),1)
         self.assertFalse((self.directory/'.capture.lock').exists())
 
     def test_private_candidate_schema_and_normal_metadata_separation(self):

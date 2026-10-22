@@ -17,7 +17,7 @@ COMMAND = re.compile(r'^(?:[•\-*]|\d+[.)])?\s*(?:write|include|speak|listen|re
 TASK_OBJECT = re.compile(r'\b(?:words?|paragraph|essay|assignment|questions?|answers?|'
                          r'exercise|submission|grammar|present\s+simple|past\s+tense|'
                          r'writing|speaking|listening|activities|self[ -]?check)\b', re.I)
-SPEAKER = re.compile(r'^[A-Z][\w -]{0,24}:\s+\S')
+SPEAKER = re.compile(r'^[A-Z][\w -]{0,24}:\s+\S', re.I)
 CHECK = re.compile(r'^(?:\[[ xX]?\]|[☐☑□]|did\s+I\b|have\s+I\b)', re.I)
 CAUSAL = re.compile(r'\b(?:because|therefore|due\s+to|as\s+a\s+result|so\s+that|causes?|helps?|leads?\s+to)\b',re.I)
 
@@ -84,7 +84,7 @@ def score_window(source, units, start_index, end_index, statistics=None):
                   prose_density, instruction_density, kind, blueprint)
 
 
-def candidate_windows(source, units, maximum):
+def candidate_windows(source, units, maximum, *, dialogue_context=None):
     """Score exact contiguous runs separated by excluded source units."""
     excluded = Counter(); runs = []; beginning = None; in_task = False
     statistics={key:[0] for key in ('content','instruction','sentence','dialogue','causal')}
@@ -115,8 +115,28 @@ def candidate_windows(source, units, maximum):
         starts = [starts[i] for i in sorted(indices)]
     windows = []; rejected = Counter()
     ends=[u['end'] for u in units]
+    # Treat a contiguous multi-speaker run as one context, not a collection of
+    # interchangeable suffixes. Sentence units can split a single speaker turn.
+    dialogue_runs = {}
+    for first, last in runs:
+        labelled = [i for i in range(first, last + 1) if SPEAKER.match(units[i]['text'])]
+        if len({units[i]['text'].split(':', 1)[0].casefold() for i in labelled}) >= 2:
+            if dialogue_context is not None:
+                dialogue_context.append((units[labelled[0]]['start'], units[last]['end']))
+            for i in range(first, last + 1):
+                dialogue_runs[i] = (labelled[0], last)
     for start, run_end in starts:
         end=min(run_end,max(start,bisect_right(ends,units[start]['start']+maximum)-1))
+        if start in dialogue_runs:
+            opening, closing = dialogue_runs[start]
+            first_turn = units[opening]['text'].split(':', 1)[1].strip()
+            # These opening response markers require preceding context that is
+            # absent from this run. Never fabricate it or salvage a later reply.
+            orphan = re.match(r'^(?:yes|no|because|me too|so do I|that is why|that\x27s why)\b', first_turn, re.I)
+            if start > opening or end < closing or orphan:
+                rejected['DIALOGUE_BOUNDARY'] += 1
+                continue
+            start = opening
         # Keep a contiguous exact slice. Never fabricate a missing speaker label
         # or stitch content across an excluded metadata/number unit.
         speakers=[i for i in range(start,end+1) if SPEAKER.match(units[i]['text'])]

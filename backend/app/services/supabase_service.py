@@ -12,6 +12,7 @@ import httpx
 from urllib.parse import urlsplit, unquote, quote
 
 from app.core.config import settings
+from app.core import outbound_transport_diagnostics as outbound
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -81,12 +82,14 @@ def supabase_get_one(table: str, filters: dict[str, str], columns: str = "*") ->
     for col, val in filters.items():
         params[col] = f"eq.{val}"
 
-    with httpx.Client(timeout=_TIMEOUT) as client:
-        response = client.get(
-            _rest_url(table),
-            headers=_headers(),
-            params=params,
-        )
+    with outbound.span('SUPABASE_METADATA') as transport_event:
+        with httpx.Client(timeout=_TIMEOUT) as client:
+            response = client.get(
+                _rest_url(table),
+                headers=_headers(),
+                params=params,
+            )
+            transport_event.response(response.status_code)
 
     if response.status_code == 200:
         rows = response.json()
@@ -310,8 +313,10 @@ def supabase_download_object(bucket: str, object_path: str) -> bytes:
         "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
     }
 
-    with httpx.Client(timeout=httpx.Timeout(30.0)) as client:
-        response = client.get(url, headers=headers)
+    with outbound.span('SUPABASE_STORAGE_DOWNLOAD') as transport_event:
+        with httpx.Client(timeout=httpx.Timeout(30.0)) as client:
+            response = client.get(url, headers=headers)
+            transport_event.response(response.status_code)
 
     if response.status_code == 200:
         return response.content

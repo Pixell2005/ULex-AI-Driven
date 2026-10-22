@@ -69,12 +69,13 @@ async def transcribe_audio_endpoint(
             item = {'receipt': str(uuid.uuid4()), 'request_id': request_id, 'provider': stt_model(),
                     'version': prior['version'] + 1 if prior else 1,
                     'audio_sha256': audio_hash, 'text_sha256': speaking.digest(text)}
-            payload = {'writing_text': text, 'answers': {speaking.KEY: item}}
+            payload = {'writing_text': text, 'answers': {**(row.get('answers') or {}), speaking.KEY: item}}
             diagnostics.observe(stage='PERSISTENCE',persistence_reached=True)
             try:
+                from app.services.speaking_lifecycle import FILTER as lifecycle_filter
                 saved = supabase_update_one(table='practice_sessions',
                     filters={'id': session_id, 'student_id': user.user_id, 'skill': 'speaking', 'score': None,
-                             speaking.FILTER: expected}, data=payload)
+                             speaking.FILTER: expected,lifecycle_filter:None}, data=payload)
             except Exception: saved = None
             if saved and str(saved.get('id')) == session_id:
                 diagnostics.observe(persistence_succeeded=True)

@@ -26,6 +26,7 @@ IDENTITY = AuthenticatedUser(USER, "test@example.invalid")
 
 class SecurityTests(unittest.TestCase):
     def setUp(self):
+        legacy=patch('app.services.writing_task.load',return_value=None);legacy.start();self.addCleanup(legacy.stop)
         app.dependency_overrides.clear()
         self.client = TestClient(app)
         self.question_read = patch("app.routes.evaluate.supabase_select", return_value=[{"question_index": 0, "question_text": "Test question", "correct_index": 1, "options": ["A", "B", "C", "D"]}])
@@ -111,6 +112,8 @@ def evaluate_skill(skill):
     def check(self):
         self.sign_in()
         answer = "1" if skill in ("reading", "listening") else "An English response."
+        if skill == 'writing':
+            answer = 'This synthetic response describes a study routine and explains how practice and careful review help a learner understand the lesson.'
         result = EvaluationResult(score=75, feedback="Test feedback", strengths=["Content"], improvements=["Grammar"], score_breakdown={"content": 75})
         from speaking_test_support import established, RECEIPT
         from app.services.speaking_state import FILTER
@@ -121,7 +124,8 @@ def evaluate_skill(skill):
             self.assertEqual(response.status_code, 200)
             self.assertNotIn("correct_index", response.json())
             self.assertEqual(response.json()["score"], 100 if skill in ("reading", "listening") else 75)
-            self.assertEqual(update.call_args.kwargs["filters"], {"id": SESSION, "student_id": USER, "score": None, **({FILTER:RECEIPT,'skill':'speaking'} if skill=='speaking' else {})})
+            from app.services.speaking_lifecycle import FILTER as lifecycle_filter
+            self.assertEqual(update.call_args.kwargs["filters"], {"id": SESSION, "student_id": USER, "score": None, **({FILTER:RECEIPT,'skill':'speaking',lifecycle_filter:None} if skill=='speaking' else {})})
             if skill=='speaking': self.assertNotIn('duration_seconds',update.call_args.kwargs['data'])
             else: self.assertEqual(update.call_args.kwargs["data"]["duration_seconds"], 10)
             if skill == "speaking":

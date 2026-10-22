@@ -1,3 +1,4 @@
+from outbound_test_support import without_outbound
 """Invented fixtures; provider and persistence boundaries are always mocked."""
 import asyncio
 import copy
@@ -60,7 +61,8 @@ class TaskDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         a=trace.data['attempts'][0]['speaking'];self.assertTrue(a['antecedent_expansion_used']);self.assertEqual(a['context_length_bucket'],'OVER_LIMIT')
     async def test_source_artifact_after_expansion(self):
         text='Maria plans useful daily activities and prepares for class.\nReferences: The teacher lists books about useful daily habits.\nShe prepares useful daily activities and explains the schedule before class.'
-        trace=await self.assert_gate(GROUND,'CONTEXT_SOURCE_ARTIFACT',text)
+        with patch.object(generation,'select_speaking_source',return_value=(text,'NARRATIVE')):
+            trace=await self.assert_gate(GROUND,'CONTEXT_SOURCE_ARTIFACT',text)
         self.assertTrue(trace.data['attempts'][0]['speaking']['artifact_detected'])
     async def test_context_construction_defensive_terminal_guard(self):
         text='Maria wakes early and plans useful daily activities before class. The student prepares useful habits before attending class'
@@ -68,7 +70,7 @@ class TaskDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
         cat['E2']={'start':start,'end':len(text),'quote':text[start:]}
         # Genuine catalog endpoints have punctuation; exercise the defensive guard
         # with a mechanically exact injected internal catalog, not a model repair.
-        with patch.object(generation,'evidence_catalog',return_value=cat):
+        with patch.object(generation,'evidence_catalog',return_value=cat),patch.object(generation,'select_speaking_source',return_value=(text,'NARRATIVE')):
             await self.assert_gate(GROUND,'CONTEXT_CONSTRUCTION_FAILED',text)
     async def test_dependency_detection_promotes_without_rewriting_task(self):
         for question in ['Why does Maria wake up at 6:30? Explain her routine.',
@@ -140,12 +142,13 @@ class TaskDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
                 context_length_bucket=sentinel,context_id_count=10000,artifact_detected=sentinel,context=sentinel,
                 source=sentinel,offsets=[sentinel],exception=sentinel)
         finally:diag._current.reset(token)
-        self.assertNotIn(sentinel,json.dumps(trace.data));self.assertEqual(trace.data['attempts'][-1]['speaking']['context_id_count'],4)
+        self.assertNotIn(sentinel,json.dumps(trace.data));self.assertEqual(trace.data['attempts'][-1]['speaking']['context_id_count'],5)
+        self.assertTrue(trace.data['attempts'][-1]['speaking']['context_id_count_overflow'])
 
 
 class PreservationTests(unittest.TestCase):
     def test_acceptance_and_snapshot_equal_checkpoint_matrix(self):
-        raw=subprocess.check_output(['git','show','0126a3c:backend/app/services/speaking_task.py'],cwd=ROOT)
+        raw=subprocess.check_output(['git','show','258e73b:backend/app/services/speaking_task.py'],cwd=ROOT)
         original={};exec(compile(raw,'<checkpoint>','exec'),original)
         for mode in task.MODES:
             for form in task.FORMS:
@@ -158,11 +161,12 @@ class PreservationTests(unittest.TestCase):
         self.assertEqual(preservation_baseline('backend/app/unexpected_new.py'),'a63c538')
         self.assertNotEqual(subprocess.run(['git','cat-file','-e','a63c538:'+introduced],cwd=ROOT,capture_output=True).returncode,0)
         self.assertTrue(subprocess.check_output(['git','show',preservation_baseline(introduced)+':'+introduced],cwd=ROOT))
-        paths=subprocess.check_output(['git','ls-files','backend/app','frontend/src','supabase'],cwd=ROOT,text=True).splitlines()
+        from writing_targeted_test_support import historical_tracked_paths
+        paths=historical_tracked_paths(ROOT)
         for name in paths:
             if name in TASK_DIAGNOSTIC_FILES:continue
-            raw=subprocess.check_output(['git','show','0126a3c:'+name],cwd=ROOT)
-            current=(ROOT/name).read_bytes()
+            raw=subprocess.check_output(['git','show','258e73b:'+name],cwd=ROOT)
+            current=without_outbound(name,(ROOT/name).read_bytes())
             if raw.startswith(b'version https://git-lfs.github.com/spec/v1'):
                 import hashlib
                 self.assertIn(hashlib.sha256(current).hexdigest().encode(),raw)

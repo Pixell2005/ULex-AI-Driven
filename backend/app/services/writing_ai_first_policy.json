@@ -1,0 +1,29 @@
+{
+  "revision": 2,
+  "kinds": {
+    "DEMONSTRATED_ACHIEVEMENT": {"label": "Demonstrated achievement", "bands": ["STRONG", "SECURE"]},
+    "LIMITED_DEMONSTRATION": {"label": "Limited demonstrated performance", "bands": ["DEVELOPING", "LIMITED", "MINIMAL"]},
+    "OBSERVED_ISSUE": {"label": "Observed issue", "bands": ["STRONG", "SECURE", "DEVELOPING", "LIMITED", "MINIMAL"]}
+  },
+  "codes": {
+    "CONTENT_ACHIEVEMENT": {"criterion": "content", "kind": "DEMONSTRATED_ACHIEVEMENT"},
+    "CONTENT_LIMITED_DEVELOPMENT": {"criterion": "content", "kind": "LIMITED_DEMONSTRATION"},
+    "CONTENT_OBSERVED_GAP": {"criterion": "content", "kind": "OBSERVED_ISSUE"},
+    "GRAMMAR_ACHIEVEMENT": {"criterion": "grammar", "kind": "DEMONSTRATED_ACHIEVEMENT"},
+    "GRAMMAR_LIMITED_DEMONSTRATION": {"criterion": "grammar", "kind": "LIMITED_DEMONSTRATION"},
+    "GRAMMAR_OBSERVED_ISSUE": {"criterion": "grammar", "kind": "OBSERVED_ISSUE"},
+    "VOCABULARY_ACHIEVEMENT": {"criterion": "vocabulary", "kind": "DEMONSTRATED_ACHIEVEMENT"},
+    "VOCABULARY_LIMITED_DEMONSTRATION": {"criterion": "vocabulary", "kind": "LIMITED_DEMONSTRATION"},
+    "VOCABULARY_OBSERVED_ISSUE": {"criterion": "vocabulary", "kind": "OBSERVED_ISSUE"},
+    "ORGANIZATION_ACHIEVEMENT": {"criterion": "organization", "kind": "DEMONSTRATED_ACHIEVEMENT"},
+    "ORGANIZATION_LIMITED_DEMONSTRATION": {"criterion": "organization", "kind": "LIMITED_DEMONSTRATION"},
+    "ORGANIZATION_OBSERVED_ISSUE": {"criterion": "organization", "kind": "OBSERVED_ISSUE"}
+  },
+  "generic_reasons": [
+    "good", "bad", "fine", "limited", "adequate", "good job", "well done", "needs improvement", "try harder",
+    "the response is limited", "the answer is limited", "the writing is limited", "the response is good",
+    "this is appropriate for the level", "this meets the task", "improve your writing", "practice more",
+    "the response communicates its ideas clearly for this task", "the response provides limited relevant detail for this task",
+    "the response needs improvement", "the answer needs improvement", "bagus", "kurang", "perlu ditingkatkan"
+  ]
+}

@@ -118,7 +118,8 @@ class EvidenceReferenceInvestigationTests(unittest.TestCase):
             self.assertIn('omit passage_id',initial[0]['content'])
             self.assertNotIn('source_quote must be verbatim',initial[0]['content'])
             top=generation_messages(SOURCE,'B1',skill,[],[],2,['inference'])
-            self.assertEqual(json.loads(top[1]['content'])['evidence_contract']['candidate_evidence_required'],['source_id','passage_id'])
+            self.assertEqual(json.loads(top[1]['content'])['evidence_contract']['candidate_evidence_required'],['source_id'])
+            self.assertNotIn('"passage_id":',top[0]['content'])
             self.assertNotIn('choose 1 to 8',top[0]['content'])
             self.assertNotIn('Build the passage',top[0]['content'])
 

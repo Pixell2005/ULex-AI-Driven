@@ -1,0 +1,11 @@
+{
+  "beforeCount": 177,
+  "afterCount": 177,
+  "changed": [
+    "backend/app/services/openai_service.py"
+  ],
+  "unexpectedChanges": 0,
+  "parserAndGroundingUnchanged": true,
+  "writingDiagnosticsUnchanged": true,
+  "speakingAndOtherProductionFilesUnchanged": true
+}

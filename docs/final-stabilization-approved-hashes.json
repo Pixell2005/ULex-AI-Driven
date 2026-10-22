@@ -1,0 +1,8 @@
+{
+  "backend/app/main.py": "453a8031569edf9d3185069f4eea7993d314372bc5f56a9743cb3193f2da6cee",
+  "backend/app/core/deep_generation_diagnostics.py": "c5f8465e58b3dd715b5211372fd164e659aafdde1dfb718ef9f1c3f256bb3259",
+  "backend/app/core/speaking_runtime_identity.py": null,
+  "backend/app/routes/speaking_runtime_identity.py": null,
+  "frontend/src/components/LearningReview.tsx": "95fa81259b29c4a9fa8488183fc8647ad1cf605243794a102ccd675af890b92d",
+  "frontend/src/pages/student/Exercise.tsx": "c133f7d363ebf0ef44e970158961dec7a087fbbfb78e249a8dff63b2ceb9b3d4"
+}

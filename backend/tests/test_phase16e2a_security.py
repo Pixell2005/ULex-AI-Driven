@@ -41,6 +41,8 @@ def fixture_pdf(text=b'Private fixture describes a quiet garden. Neighbors share
 class PrivateGenerationTests(unittest.TestCase):
     def setUp(self):
         app.dependency_overrides.clear()
+        lifecycle=patch('app.services.speaking_lifecycle.before_generation')
+        lifecycle.start();self.addCleanup(lifecycle.stop)
         app.dependency_overrides[get_current_user] = lambda: IDENTITY
         self.client = TestClient(app)
         from generation_test_support import safe_rpc
@@ -66,6 +68,11 @@ class PrivateGenerationTests(unittest.TestCase):
                     locator = f'https://fixture.invalid/storage/v1/object/public/materials/{path}' if legacy else path
                     exercise = ExerciseData(question='Question', instruction='Instruction', options=['A','B','C','D'] if skill in ('reading','listening') else None, correct_index=1 if skill in ('reading','listening') else None, passage='Passage' if skill=='reading' else None, script='Script' if skill=='listening' else None, questions=[ExerciseQuestion(f'Question {i}', ['A','B','C','D'], 1, 'detail', 'standard', {}) for i in range(5)] if skill in ('reading','listening') else [])
                     if skill == 'listening': exercise.script = SOURCE
+                    if skill == 'writing':
+                        from writing_source_id_test_support import create_fixture as create, OFFERED_ID
+                        exercise.writing_envelope=create({'objective':'Respond to the lesson.','requirements':['Describe one relevant idea.'],
+                            'source_id':OFFERED_ID},'Private fixture','B1',{'owner_id':USER,'material_id':MATERIAL,'action_id':SESSION})
+                        exercise.question=exercise.writing_envelope['question'];exercise.instruction=exercise.writing_envelope['instruction']
                     if skill == 'speaking':
                         from app.services.speaking_source import prepare
                         exercise.speaking_provenance=prepare({'question':exercise.question,'instruction':exercise.instruction,

@@ -1,0 +1,25 @@
+"""TEMPORARY loopback-only code identity; no user/session/provider/DB access."""
+from ipaddress import ip_address
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse
+from app.core.config import settings
+from app.core.speaking_runtime_identity import runtime_identity
+
+router = APIRouter()
+
+
+@router.get('/api/dev/speaking-runtime-identity', include_in_schema=False)
+def speaking_runtime_identity(request: Request):
+    if settings.APP_ENV.strip().lower() not in {'development', 'test'}:
+        raise HTTPException(404, 'Not found.')
+    try:
+        local = request.client is not None and ip_address(request.client.host).is_loopback
+    except ValueError:
+        local = False
+    if not local:
+        raise HTTPException(404, 'Not found.')
+    try:
+        identity = runtime_identity()
+    except Exception:
+        raise HTTPException(503, 'Runtime identity unavailable.') from None
+    return JSONResponse(identity, headers={'Cache-Control': 'no-store'})

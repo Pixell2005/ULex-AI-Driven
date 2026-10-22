@@ -1,0 +1,12 @@
+[
+  "frontend/src/pages/student/Exercise.tsx",
+  "frontend/src/pages/student/GeneratePractice.tsx",
+  "frontend/src/lib/speaking-pending.ts",
+  "frontend/src/components/PracticeLeaveGuard.tsx",
+  "backend/app/routes/speaking_pending.py",
+  "backend/app/services/speaking_lifecycle.py",
+  "backend/app/services/speaking_source.py",
+  "backend/app/services/speaking_generation.py",
+  "backend/app/services/speaking_viability.py",
+  "frontend/src/components/layout/AppShell.tsx"
+]

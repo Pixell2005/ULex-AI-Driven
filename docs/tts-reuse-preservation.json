@@ -1,0 +1,10 @@
+{
+  "branch": "backup/reading-phase16f-stable",
+  "head": "258e73b",
+  "production_files": 177,
+  "unchanged": 176,
+  "changed": [
+    "backend/app/services/listening_audio.py"
+  ],
+  "all_other_production_preserved": true
+}

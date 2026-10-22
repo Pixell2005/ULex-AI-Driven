@@ -1,0 +1,23 @@
+{
+  "typescript": {
+    "exit": 0,
+    "output": ""
+  },
+  "build": {
+    "exit": 0,
+    "bundle_size_warning": true,
+    "temporary_output": true
+  },
+  "python_compile": {
+    "files": 217,
+    "errors": []
+  },
+  "diff_check": {
+    "exit": 0
+  },
+  "pytest": {
+    "status": "BLOCKED",
+    "reason": "pytest is not installed in the existing backend virtual environment; no dependencies installed",
+    "command": "./.venv/Scripts/python.exe -m pytest tests"
+  }
+}

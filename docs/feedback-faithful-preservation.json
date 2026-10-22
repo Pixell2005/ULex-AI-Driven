@@ -1,0 +1,12 @@
+{
+  "files_checked": 177,
+  "changed_production_files": [
+    "backend/app/services/speaking_feedback.py",
+    "backend/app/services/speaking_semantics.py"
+  ],
+  "other_production_files_byte_identical": 175,
+  "score_calibration_contract_unchanged": true,
+  "evaluator_functions_parser_diagnostics_generation_other_skills_unchanged": true,
+  "semantic_module_ast_identical_after_removing_role_constant_and_feedback_only_hook": true,
+  "task_verifier_request_identical": "PASS"
+}
