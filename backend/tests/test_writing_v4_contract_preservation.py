@@ -60,9 +60,12 @@ class ExactDeltaTests(unittest.TestCase):
 
     def test_current_raw_inventory_pins_the_repair_without_mutating_old_manifests(self):
         from writing_v3_test_support import EVIDENCE
+        from writing_gpt55_preservation_support import PINS
+        from writing_answerability_preservation_support import PINS as VISIBLE_PINS
         for name, item in support.DELTA.items():
             actual = EVIDENCE['added'].get(name) or EVIDENCE['changes'].get(name, {}).get('new')
-            self.assertEqual(actual, support.INTERNAL.get(name, support.TYPED.get(name, support.SIMPLIFICATION.get(name, support.DIAGNOSTICS.get(name, item))))['new'])
+            historical=support.INTERNAL.get(name, support.TYPED.get(name, support.SIMPLIFICATION.get(name, support.DIAGNOSTICS.get(name, item))))['new']
+            self.assertEqual(actual,VISIBLE_PINS[name][1] if name in VISIBLE_PINS else PINS[name][1] if name in PINS else historical)
 
 
 class DerivedDeltaTests(unittest.TestCase):
@@ -113,9 +116,10 @@ class TypedDeltaTests(unittest.TestCase):
 
 class InternalTransportDeltaTests(unittest.TestCase):
     def test_exact_current_delta_and_unknown_edits_fail_closed(self):
+        from writing_gpt55_preservation_support import before_gpt55
         support.verify_current_contract_repair(ROOT)
         for name, item in support.INTERNAL.items():
-            current=(ROOT/name).read_bytes()
+            current=before_gpt55(name,(ROOT/name).read_bytes())
             self.assertEqual(hashlib.sha256(current).hexdigest(),item['new'])
             self.assertEqual(hashlib.sha256(support._before_internal(name,current)).hexdigest(),item['old'])
             changed=current+b'\n# unknown\n'

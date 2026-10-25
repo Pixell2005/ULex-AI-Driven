@@ -113,7 +113,7 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         for word in ['grammar','PRESENT_AGREEMENT','OFFSET',operations.CONTRACT]:self.assertIn(word,repair)
         self.assertNotIn(answer,repair)
         self.assertEqual(calls[0]['messages'][:2],calls[1]['messages'][:2])
-        for call in calls:self.assertEqual(call['max_tokens'],2500)
+        for call in calls:self.assertEqual(call['max_completion_tokens'],8000)
         self.assertNotIn(answer,json.dumps(trace));self.assertEqual(trace['attempts'][0]['operation_reason'],'OFFSET')
 
     async def test_two_failures_and_no_provider_for_parser(self):

@@ -46,11 +46,11 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         async def respond(request):
             sent = json.loads(request.content);calls.append(sent)
             context = json.loads(sent['messages'][1]['content'])
-            self.assertEqual(sent['model'], 'gpt-4o-mini')
+            self.assertEqual(sent['model'], 'gpt-5.5')
             self.assertEqual(sent['messages'][0]['content'], ai.contract(level))
             self.assertEqual(context['student_answer'], answer)
             self.assertEqual(context['task'], ai.legacy.task.public(env))
-            self.assertEqual(context['source_evidence'], env['source']['quote'])
+            self.assertEqual(context['source_evidence'], None)
             cat = evidence.Catalog(answer, tuple(evidence.Span(**s) for s in context['answer_evidence']))
             _, _, data = candidate(answer=answer, catalog=cat, envelope=env)
             kind = plan[min(len(calls)-1, len(plan)-1)]
@@ -69,7 +69,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
             elif kind == 'duplicate':content = '{"transport_version":2,' + json.dumps(data)[1:]
             content = json.dumps(data) if content is None else content
             return httpx.Response(200, json=dict(id='synthetic', object='chat.completion', created=0,
-                model='gpt-4o-mini', choices=[dict(index=0, finish_reason=finish,
+                model='gpt-5.5', choices=[dict(index=0, finish_reason=finish,
                     message=dict(role='assistant', content=content, refusal=refusal))]))
 
         client = openai.AsyncOpenAI(api_key='offline-placeholder', max_retries=0,

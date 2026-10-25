@@ -9,6 +9,8 @@ DELTA = json.loads(Path(__file__).with_name('writing_substantive_preservation.js
 
 
 def before_substantive(name, data):
+    from writing_native_pdf_preservation_support import before_native
+    data=before_native(name,data)
     from writing_grounding_diagnostics_preservation_support import before_grounding_diagnostics
     data = before_grounding_diagnostics(name, data)
     entry = DELTA.get(name.replace('\\', '/'))
@@ -20,6 +22,8 @@ def before_substantive(name, data):
 
 
 def inventory_before_substantive(name, digest):
+    from writing_native_pdf_preservation_support import digest_before_native
+    digest=digest_before_native(name,digest)
     from writing_grounding_diagnostics_preservation_support import inventory_before_grounding_diagnostics
     digest = inventory_before_grounding_diagnostics(name, digest)
     entry = DELTA.get(name.replace('\\', '/'))

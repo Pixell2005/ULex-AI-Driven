@@ -102,7 +102,7 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         system=calls[0]['messages'][0]['content']
         for contract in [service.WRITING_CRITERIA_CONTRACT,service.WRITING_TEXT_CONTRACT,service.WRITING_GROUNDING_CONTRACT]:self.assertIn(contract,system)
         for unwanted in ['Whisper','SERVER TRANSCRIPT','Speaking','pronunciation','student_visible_context']:self.assertNotIn(unwanted,system)
-        self.assertEqual(calls[0]['response_format'],{'type':'json_object'});self.assertEqual(calls[0]['max_tokens'],2500);self.assertEqual(calls[0]['temperature'],.3)
+        self.assertEqual(calls[0]['response_format'],{'type':'json_object'});self.assertEqual(calls[0]['max_completion_tokens'],8000);self.assertEqual(calls[0]['extra_body'],{'reasoning_effort':'low'});self.assertNotIn('temperature',calls[0])
         self.assertEqual(json.loads(calls[0]['messages'][1]['content']),{'question':'Describe your morning.','student_answer':ANSWER})
         self.assertEqual(trace['stage'],'WRITING_SUCCESS')
 

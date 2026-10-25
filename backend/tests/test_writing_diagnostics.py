@@ -147,7 +147,11 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
                 new,_,new_calls=await self.run_evaluation(outputs)
                 self.assertEqual(len(old_calls),len(new_calls))
                 for old_call,new_call in zip(old_calls,new_calls):
-                    self.assertEqual({k:v for k,v in old_call.items() if k!='messages'}, {k:v for k,v in new_call.items() if k!='messages'})
+                    self.assertEqual({k:v for k,v in old_call.items() if k!='messages'},
+                        dict(model=service.settings.OPENAI_MODEL,response_format={'type':'json_object'},max_tokens=2500,temperature=.3))
+                    self.assertEqual({k:v for k,v in new_call.items() if k!='messages'},
+                        dict(model='gpt-5.5',response_format={'type':'json_object'},max_completion_tokens=8000,
+                             extra_body={'reasoning_effort':'low'},store=False))
                     self.assertEqual(old_call['messages'][1],new_call['messages'][1])
                     if len(new_call['messages'])>2:
                         from app.services.writing_corrections import CONTRACT

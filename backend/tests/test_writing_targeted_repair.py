@@ -123,8 +123,8 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(trace['attempts'][0]['operation_reason'], 'RECONSTRUCTION')
         self.assertTrue(trace['attempts'][1]['feedback_parsed'])
         for call in calls:
-            self.assertEqual(call['max_tokens'], 2500)
-            self.assertEqual(call['temperature'], .3)
+            self.assertEqual(call['max_completion_tokens'], 8000)
+            self.assertEqual(call['extra_body'],{'reasoning_effort':'low'});self.assertNotIn('temperature',call)
         repair = calls[-1]['messages'][-1]['content']
         from app.services.writing_corrections import CONTRACT
         self.assertIn(CONTRACT, repair)

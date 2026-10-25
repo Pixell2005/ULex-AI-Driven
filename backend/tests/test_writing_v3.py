@@ -200,7 +200,7 @@ class EvaluatorTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn('correction_operation',system);self.assertNotIn('criteria_reviews',system)
             from app.services.writing_coverage_evidence import provider_schema
             self.assertIn(json.dumps(provider_schema(v3.SCHEMA)),system)
-            for request in call.await_args_list:self.assertEqual(request.kwargs['max_tokens'],2500)
+            for request in call.await_args_list:self.assertEqual(request.kwargs['max_completion_tokens'],8000)
 
 
 class RouteTests(unittest.TestCase):
@@ -242,10 +242,11 @@ class RouteTests(unittest.TestCase):
 
     def test_generation_route_atomic_envelope_authority_public_response(self):
         import test_generation_diagnostics as harness
+        from writing_native_legacy_test_support import legacy_generation_route
         source=DOMAINS['environment']['source']
         candidate={'objective':'Describe a garden plan.','requirements':['Explain one reason for your plan.'],'source_id':OFFERED_ID}
         candidate['source_id']='w_'+'a'*32
-        with patch('app.services.writing_source.secrets.token_hex',return_value='a'*32):
+        with patch('app.services.writing_source.secrets.token_hex',return_value='a'*32),legacy_generation_route():
             response,_,call,rpc=harness.DiagnosticTests().route(text=source,
             body={'action_id':SESSION,'material_id':MATERIAL,'skill':'writing','level':'C2','student_id':MATERIAL},
             response=NS(choices=[NS(message=NS(content=json.dumps(candidate)))]))
@@ -276,7 +277,8 @@ class PreservationTests(unittest.TestCase):
                  'backend/app/routes/evaluate.py':{'_evaluate_session','_completed_response','get_session_review'}}
         for name,changed in allowed.items():
             from speaking_phase3_test_support import before_phase3
-            raw=before_phase3(name,(ROOT/name).read_bytes())
+            from writing_gpt55_preservation_support import before_gpt55
+            raw=before_phase3(name,before_gpt55(name,(ROOT/name).read_bytes()))
             declarations=lambda data:{n.name:ast.dump(n) for n in ast.parse(data).body
                         if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)) and n.name not in changed}
             self.assertEqual(declarations(raw),declarations(before_v3(name,raw)))

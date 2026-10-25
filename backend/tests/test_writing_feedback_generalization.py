@@ -31,7 +31,7 @@ class MatrixTests(unittest.TestCase):
                 sent=json.loads(request.content);control=current['case'];payload=json.loads(sent['messages'][1]['content'])
                 self.assertEqual(payload['student_answer'],control['answer'])
                 self.assertEqual(payload['task'],writing_task.public(control['envelope']))
-                self.assertEqual(payload['source_evidence'],control['envelope']['source']['quote'])
+                self.assertEqual(payload['source_evidence'],None)
                 self.assertIn('CEFR '+control['level'],sent['messages'][0]['content'])
                 self.assertTrue(sent['response_format']['json_schema']['strict'])
                 cat=evidence.Catalog(control['answer'],tuple(evidence.Span(**s) for s in payload['answer_evidence']))

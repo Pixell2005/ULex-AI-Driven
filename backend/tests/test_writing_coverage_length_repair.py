@@ -127,9 +127,9 @@ class LengthRepairTests(unittest.TestCase):
   _,_,sent,_=sdk([bad,candidate(answer)])
   from app.core.config import settings
   for body in sent:
-   self.assertEqual(set(body),{'model','messages','response_format','max_tokens','temperature'})
-   self.assertEqual(body['model'],settings.OPENAI_MODEL);self.assertEqual(body['response_format'],{'type':'json_object'})
-   self.assertEqual(body['max_tokens'],2500);self.assertEqual(body['temperature'],.3)
+   self.assertEqual(set(body),{'model','messages','response_format','max_completion_tokens','reasoning_effort','store'})
+   self.assertEqual(body['model'],settings.WRITING_EVALUATION_MODEL);self.assertEqual(body['response_format'],{'type':'json_object'})
+   self.assertEqual(body['max_completion_tokens'],8000);self.assertEqual(body['reasoning_effort'],'low');self.assertNotIn('temperature',body)
    self.assertTrue(json.dumps(evidence.provider_schema(v3.SCHEMA)) in body['messages'][0]['content'])
   # SDK harness also asserts max_retries=0 and timeout=60.0 on every setup.
 

@@ -1,5 +1,6 @@
 import type { LearningReview } from "../lib/backend";
 import { useId } from "react";
+import WritingTaskContext from "./WritingTaskContext";
 import { criteria } from "../lib/writing-ai-first";
 import policy from "../../../backend/app/services/writing_v4_policy.json";
 import performance from "../../../backend/app/services/writing_ai_first_policy.json";
@@ -91,6 +92,8 @@ export default function WritingReviewAIFirst({ review }: { review: LearningRevie
     </section>
     <details className={card}><summary className="cursor-pointer font-700">Task requirements and how your score works</summary>
       <div className="space-y-3 text-sm">
+        <WritingTaskContext task={review.task}/>
+        <p className="whitespace-pre-line"><strong>Writing prompt: </strong>{review.task!.objective}</p>
         <p>AI assessment for this {review.task!.level} task. Each criterion contributes 25%; the server calculates the total.</p>
         <p>Provisional ULex rubric — awaiting Teacher validation. Excerpts verify the origin of your words; they do not independently prove the AI judgment. Corrections are AI suggestions.</p>
         <p>Relevance: {a.relevance.status.replace(/_/g, " ")}</p><h3 className="font-700">Task requirements</h3>

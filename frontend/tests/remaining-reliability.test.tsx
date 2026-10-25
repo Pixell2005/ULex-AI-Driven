@@ -52,7 +52,10 @@ it.each(["generation", "evaluation", "review", "account"])("rejects HTTP200 {} f
 });
 it("valid aggregate response omits corrupt review details", async () => {
   vi.stubGlobal("fetch",vi.fn(async()=>json({success:true,session_id:"s",skill:"writing",score:0,feedback:"Saved feedback",strengths:["Saved strength"],improvements:[],score_breakdown:null,review:{version:1,criteria_reviews:"bad"}})));
-  const result=await getPracticeReview("s");expect(result.score).toBe(0);expect(result.feedback).toBe("Saved feedback");expect(result.review).toBeNull();
+  const result=await getPracticeReview("s");expect(result.score).toBe(0);
+  expect(result.feedback).toBe("Detailed Writing assessment could not be confirmed. Please reload the saved result.");
+  expect(result.review).toBeNull();expect(result.score_breakdown).toBeNull();
+  expect(result.strengths).toEqual([]);expect(result.improvements).toEqual([]);
 });
 it.each([null, "", "   ", 42, {}, "(No speech detected)"])("rejects invalid successful transcription %j", async transcript => {
   vi.stubGlobal("fetch",vi.fn(async()=>json({success:true,transcript,filename:"r.webm",size_bytes:20})));

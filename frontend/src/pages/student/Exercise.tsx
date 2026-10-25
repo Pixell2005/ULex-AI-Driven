@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Play, Pause, Mic, Square, RotateCcw, Clock, Volu
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
 import { evaluateExercise, transcribeAudio, type ExerciseResponse, type EvaluateResponse } from "../../lib/backend";
+import WritingTaskContext from "../../components/WritingTaskContext";
 import { audioForSession } from "../../lib/listening-audio";
 import { generateForAction } from "../../lib/practice-generation";
 import { abandonSpeaking, freshSpeakingAction } from "../../lib/speaking-pending";
@@ -792,6 +793,7 @@ export default function Exercise() {
       <Header />
       <SubmitErrorBanner />
       <div className="px-6 space-y-5">
+        <WritingTaskContext task={aiExercise.writing_task}/>
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
           <p className="text-xs font-600 text-write uppercase tracking-wide mb-3">Writing prompt</p>
           <p className="text-gray-900 font-600 leading-relaxed text-base whitespace-pre-line">{aiQuestion}</p>

@@ -387,11 +387,16 @@ async def generate_exercise(material_text: str, level: str, skill: str,
             from app.services.reading_contract import response_format
             format_spec = (response_format(settings.OPENAI_MODEL,reading_selection,missing if top_up else LEVELS[level][1],band)
                            if reading_selection is not None else {'type':'json_object'})
-            response = await client.chat.completions.create(
-                model=settings.OPENAI_MODEL,
-                messages=messages,
-                response_format=format_spec, max_tokens=6000, temperature=.8,
-            )
+            if skill == 'writing':
+                from app.services.writing_models import complete
+                response = await complete(client,component='generation',messages=messages,
+                    response_format=format_spec,output_tokens=6000)
+            else:
+                response = await client.chat.completions.create(
+                    model=settings.OPENAI_MODEL,
+                    messages=messages,
+                    response_format=format_spec, max_tokens=6000, temperature=.8,
+                )
             diagnostics.provider(returned=True, status='success')
         except AuthenticationError as exc:
             diagnostics.provider(status='authentication_error')
@@ -639,8 +644,13 @@ async def _evaluate_productive(question: str, answer: str, level: str, speaking:
     for attempt in range(2):
         if not speaking:writing_diag.observe(attempt=attempt+1,stage='WRITING_EVALUATION_PROVIDER',provider_started=True)
         try:
-            response = await client.chat.completions.create(model=settings.OPENAI_MODEL, messages=messages,
-                response_format={"type": "json_object"}, max_tokens=2500, temperature=0.3)
+            if not speaking:
+                from app.services.writing_models import complete
+                response = await complete(client,component='evaluation',messages=messages,
+                    response_format={"type": "json_object"},output_tokens=8000)
+            else:
+                response = await client.chat.completions.create(model=settings.OPENAI_MODEL, messages=messages,
+                    response_format={"type": "json_object"}, max_tokens=2500, temperature=0.3)
         except AuthenticationError as exc:
             if not speaking:writing_diag.observe(category='WRITING_PROVIDER_AUTHENTICATION')
             _provider_failure("provider_request", exc)

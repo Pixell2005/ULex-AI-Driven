@@ -24,14 +24,20 @@ def previous_bytes():
 
 
 def before_c123(name,data):
+    from writing_answerability_preservation_support import before_answerability
+    data=before_answerability(name,data)
     return previous_bytes() if name.replace('\\','/')==NAME and hashlib.sha256(data).hexdigest()==NEW else data
 
 
 def inventory_before_c123(values):
+    from writing_answerability_preservation_support import inventory_before_answerability
+    values=inventory_before_answerability(values)
     return {n:(OLD.upper() if h.isupper() else OLD) if n.replace('\\','/')==NAME and h.lower()==NEW else h for n,h in values.items()}
 
 
 def verify(root):
-    data=(root/NAME).read_bytes();assert hashlib.sha256(data).hexdigest()==NEW
+    from writing_answerability_preservation_support import before_answerability, verify as verify_answerability
+    verify_answerability(root)
+    data=before_answerability(NAME,(root/NAME).read_bytes());assert hashlib.sha256(data).hexdigest()==NEW
     diff=''.join(difflib.unified_diff(previous_bytes().decode().splitlines(keepends=True),data.decode().splitlines(keepends=True),fromfile='pre-c123/'+NAME,tofile='post-c123/'+NAME))
     assert hashlib.sha256(diff.encode()).hexdigest()==DIFF

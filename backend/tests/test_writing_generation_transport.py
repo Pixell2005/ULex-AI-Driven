@@ -14,6 +14,7 @@ from generation_test_support import safe_rpc
 from test_phase16_security import IDENTITY,MATERIAL,SESSION
 from writing_source_id_test_support import OFFERED_ID, offered_candidate
 from writing_grounding_test_support import is_verifier, verifier_wire
+from writing_native_legacy_test_support import legacy_generation_route
 
 SOURCE='Maya grows tomatoes in a shared garden. She waters the plants every morning. The neighbors share tools and discuss their plans. They keep a notebook about plant growth. Each week they compare their observations and choose one improvement.'
 CANDIDATE=dict(objective='Describe a garden activity.',requirements=['Explain a reason for your activity.'],source_id=OFFERED_ID)
@@ -51,7 +52,7 @@ class TransportTests(unittest.TestCase):
     patch.object(settings,'APP_ENV','test'),patch.object(settings,'GENERATION_DIAGNOSTICS',True),patch.object(diag,'_emit',side_effect=lambda v:traces.append(copy.deepcopy(v))),\
     patch('app.routes.ai.supabase_get_one',side_effect=read),patch('app.routes.ai.require_material_access'),patch('app.routes.ai.load_recent_context',return_value=([],[])),\
     patch('app.routes.ai.generation_rpc',side_effect=safe_rpc) as rpc,patch('app.routes.ai.extract_from_private_storage',return_value=PDFExtractionResult(1,'Page 1' if case=='unusable' else SOURCE)),\
-    patch.object(provider,'AsyncOpenAI',side_effect=construct),TestClient(app) as browser:
+    patch.object(provider,'AsyncOpenAI',side_effect=construct),legacy_generation_route(),TestClient(app) as browser:
     response=browser.post('/api/ai/exercise',json={'action_id':SESSION,'material_id':MATERIAL,'skill':'writing','level':'B1'})
    for c in clients:
     self.assertEqual(c.max_retries,0);self.assertEqual(c.timeout,45.0);asyncio.run(c.close())

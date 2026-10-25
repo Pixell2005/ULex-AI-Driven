@@ -25,9 +25,9 @@ class JSONModeContractTests(unittest.TestCase):
                 body = json.loads(request.content)
                 self.assertEqual(request.method, 'POST')
                 self.assertEqual(request.url.path, '/v1/chat/completions')
-                self.assertEqual(set(body), {'model', 'messages', 'response_format', 'max_tokens', 'temperature'})
-                self.assertEqual(body['max_tokens'], 1200 if is_verifier(body) else 6000)
-                self.assertEqual(body['temperature'], 0 if is_verifier(body) else .8)
+                self.assertEqual(set(body), {'model', 'messages', 'response_format', 'max_completion_tokens', 'reasoning_effort', 'store'})
+                self.assertEqual(body['max_completion_tokens'], 3000 if is_verifier(body) else 6000)
+                self.assertEqual(body['reasoning_effort'],'low');self.assertNotIn('temperature',body)
                 self.assertEqual(body['response_format'], {'type': 'json_object'})
                 self.assertTrue(all(isinstance(m['content'], str) for m in body['messages']))
                 if remove_instruction:

@@ -18,6 +18,7 @@ from app.services.pdf_service import PDFExtractionResult
 from generation_test_support import safe_rpc
 from test_phase16_security import IDENTITY, MATERIAL, SESSION
 from writing_grounding_test_support import supported, is_verifier
+from writing_native_legacy_test_support import legacy_generation_route
 
 IDENT = {'owner_id': IDENTITY.user_id, 'material_id': MATERIAL, 'action_id': SESSION}
 BODY = ('A prototype is an early model of a planned product. Teams test it with users before building the final product. '
@@ -56,7 +57,7 @@ def route(*, material=BODY, candidate=CANDIDATE, verdict=None, generation_invali
             patch.object(diag,'_emit',side_effect=lambda v:traces.append(copy.deepcopy(v))),patch.object(provider,'AsyncOpenAI',side_effect=construct),\
             patch('app.routes.ai.supabase_get_one',side_effect=read),patch('app.routes.ai.require_material_access'),\
             patch('app.routes.ai.load_recent_context',return_value=(recent or [],[])),patch('app.routes.ai.generation_rpc',side_effect=safe_rpc) as rpc,\
-            patch('app.routes.ai.extract_from_private_storage',return_value=PDFExtractionResult(1,material)),TestClient(app) as browser:
+            patch('app.routes.ai.extract_from_private_storage',return_value=PDFExtractionResult(1,material)),legacy_generation_route(),TestClient(app) as browser:
             result=browser.post('/api/ai/exercise',json={'action_id':SESSION,'material_id':MATERIAL,'skill':'writing','level':'C2'})
         for client in clients:
             assert client.max_retries==0 and client.timeout==45.0

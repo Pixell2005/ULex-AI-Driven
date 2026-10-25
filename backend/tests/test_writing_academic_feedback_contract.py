@@ -19,7 +19,7 @@ class PromptTests(unittest.TestCase):
    for phrase in ('Distinguish logical progression and coherence from visible formatting','only when they are actually present in the answer',
     'a single paragraph can organize ideas well','name a concrete feature or decision in the FULL answer','reasonably illustrates it',
     'one representative excerpt need not contain every supporting detail','do not merely say that grammar, vocabulary or organization is important',
-    'a stated fact that contradicts the selected source','required information that is missing','when both affect one requirement',
+    'a stated fact that contradicts the visible context','required information that is missing','when both affect one requirement',
     'hypothetical example or personal opinion','Review Grammar and Vocabulary across the COMPLETE answer',
     'countability, quantity expressions and natural word choice','not a closed checklist or a requirement to find errors'):
     self.assertIn(phrase,prompt)
@@ -34,7 +34,8 @@ class PromptTests(unittest.TestCase):
     'focus=null, corrections=[]','correction_unavailable_reason=null','equal 25% half-up'):
     self.assertIn(phrase,prompt)
  def test_only_contract_ast_changed_and_new_text_is_not_end_appendix(self):
-  before=ast.parse(preservation.previous_bytes());after=ast.parse(Path(ai.__file__).read_bytes())
+  from writing_native_pdf_preservation_support import before_native
+  before=ast.parse(preservation.previous_bytes());after=ast.parse(before_native(preservation.TARGET,Path(ai.__file__).read_bytes()))
   old=next(n for n in before.body if isinstance(n,ast.FunctionDef) and n.name=='contract')
   new=next(n for n in after.body if isinstance(n,ast.FunctionDef) and n.name=='contract')
   self.assertNotEqual(ast.dump(old),ast.dump(new));after.body[after.body.index(new)]=old
@@ -65,7 +66,7 @@ class SDKTests(unittest.IsolatedAsyncioTestCase):
     # Opaque request-local enum IDs necessarily differ; resolve to the same spans.
     for packet in (current[2][0],old[2][0]):
      self.assertTrue(packet['response_format']['json_schema']['strict'])
-     self.assertEqual(packet['model'],'gpt-4o-mini')
-     self.assertEqual(packet['max_tokens'],4000);self.assertEqual(packet['temperature'],.3)
+     self.assertEqual(packet['model'],'gpt-5.5')
+     self.assertEqual(packet['max_completion_tokens'],8000);self.assertEqual(packet['reasoning_effort'],'low');self.assertNotIn('temperature',packet)
     self.assertEqual(len(current[2]),1);self.assertEqual(len(old[2]),1)
 if __name__=='__main__':unittest.main()

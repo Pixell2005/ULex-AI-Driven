@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     # ── OpenAI (future AI phase — not used yet) ────────────────────────────────
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-4o-mini"
+    # Independent Writing roles; OPENAI_MODEL remains the other skills' setting.
+    WRITING_GENERATION_MODEL: str = "gpt-5.5"
+    WRITING_VERIFIER_MODEL: str = "gpt-5.5"
+    WRITING_EVALUATION_MODEL: str = "gpt-5.5"
     # TTS settings — configurable via .env without hardcoding
     # Supported models: tts-1, tts-1-hd
     # Supported voices: alloy, echo, fable, onyx, nova, shimmer

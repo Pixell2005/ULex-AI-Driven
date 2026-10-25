@@ -149,7 +149,7 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(calls),2)
         self.assertIn(dev.CONTRACT,calls[0]['messages'][0]['content'])
         self.assertIn(dev.CONTRACT,calls[1]['messages'][-1]['content'])
-        for call in calls:self.assertEqual(call['max_tokens'],2500)
+        for call in calls:self.assertEqual(call['max_completion_tokens'],8000)
 
     async def test_two_invalid_attempts_fail_closed(self):
         bad=developmental();bad['criteria_reviews'][0]['correction']='I invented a fact.'

@@ -208,10 +208,11 @@ class DiagnosticTests(unittest.TestCase):
 
     def test_exact_delta_preserves_predicates_prompts_and_other_production_declarations(self):
         from writing_grounding_diagnostics_preservation_support import DELTA, before_grounding_diagnostics
+        from writing_gpt55_preservation_support import before_gpt55
         root = Path(__file__).resolve().parents[2]
         self.assertEqual(set(DELTA), {'backend/app/services/writing_generation_support.py', 'backend/app/core/writing_generation_diagnostics.py'})
         for name, item in DELTA.items():
-            current = (root / name).read_bytes(); before = before_grounding_diagnostics(name, current)
+            current = before_gpt55(name,(root / name).read_bytes()); before = before_grounding_diagnostics(name, current)
             self.assertEqual(hashlib.sha256(current).hexdigest(), item['new'])
             self.assertEqual(hashlib.sha256(before).hexdigest(), item['old'])
             old = {n.name: n for n in ast.parse(before).body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}

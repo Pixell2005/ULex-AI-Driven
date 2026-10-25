@@ -10,6 +10,11 @@ import { resultFixture } from "./dynamic-result-fixtures";
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 // Source-only historical comparison; current v3 components are tested directly.
 function beforeWritingV3(name:string,raw:Buffer) {
+  const visible=JSON.parse(read("../../backend/tests/writing_answerability_preservation.json")).changes[name];
+  if(visible && createHash("sha256").update(raw).digest("hex")===visible.new) {
+    raw=inflateSync(Buffer.from(visible.before_zlib,"base64"));
+    expect(createHash("sha256").update(raw).digest("hex")).toBe(visible.old);
+  }
   const ai=JSON.parse(read("../../backend/tests/writing_ai_first_preservation.json")).changes[name];
   if(ai) {
     expect(createHash("sha256").update(raw).digest("hex")).toBe(ai.new);
@@ -36,6 +41,11 @@ it("rejects unknown changes outside the exact AI-first presentation delta", () =
   const path="../src/components/LearningReview.tsx";
   const raw=readFileSync(new URL(path,import.meta.url));
   expect(() => beforeWritingV3("frontend/src/components/LearningReview.tsx", Buffer.concat([raw,Buffer.from("\n// unapproved\n")]))).toThrow();
+});
+it("rejects unknown Exercise edits outside the exact visible-context delta", () => {
+  const path="../src/pages/student/Exercise.tsx";
+  const raw=readFileSync(new URL(path,import.meta.url));
+  expect(() => beforeWritingV3("frontend/src/pages/student/Exercise.tsx",Buffer.concat([raw,Buffer.from("\n// UNKNOWN\n")]))).toThrow();
 });
 const exercise = read("../src/pages/student/Exercise.tsx");
 const match = /  function fmt\(s: number\) \{([\s\S]*?)\n  \}/;

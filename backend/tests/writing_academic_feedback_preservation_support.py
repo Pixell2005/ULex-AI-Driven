@@ -15,14 +15,20 @@ def previous_bytes():
  assert hashlib.sha256(data).hexdigest()==OLD
  return data
 def before_academic(name,data):
+ from writing_native_pdf_preservation_support import before_native
+ data=before_native(name,data)
  if name.replace('\\','/')!=TARGET or hashlib.sha256(data).hexdigest()!=NEW:return data
  return previous_bytes()
 def inventory_before_academic(values):
+ from writing_native_pdf_preservation_support import inventory_before_native
+ values=inventory_before_native(values)
  result=dict(values)
  for name,digest in values.items():
   if name.replace('\\','/')==TARGET and digest.lower()==NEW:result[name]=OLD.upper() if digest.isupper() else OLD
  return result
 def verify(root):
- data=(root/TARGET).read_bytes();assert hashlib.sha256(data).hexdigest()==NEW
+ from writing_native_pdf_preservation_support import before_native, verify as verify_native
+ verify_native(root)
+ data=before_native(TARGET,(root/TARGET).read_bytes());assert hashlib.sha256(data).hexdigest()==NEW
  diff=''.join(difflib.unified_diff(previous_bytes().decode().splitlines(keepends=True),data.decode().splitlines(keepends=True),fromfile='approved-pre-academic-feedback',tofile='approved-post-academic-feedback'))
  assert hashlib.sha256(diff.encode()).hexdigest()==DIFF

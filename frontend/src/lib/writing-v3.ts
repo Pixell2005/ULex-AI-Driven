@@ -1,8 +1,9 @@
 import { writingPolicy, writingWordCount } from "./writing-policy";
-import { canonicalWritingUuid, uniqueWritingRequirements } from "./writing-task-validation";
+import { canonicalWritingUuid, uniqueWritingRequirements, writingTaskContextValid } from "./writing-task-validation";
 import presentation from "../../../backend/app/services/writing_v3_presentation.json";
 export interface WritingTask {
-  version: 1; action_id: string; material_id: string; level: string; task_type: "OPEN_RESPONSE"; objective: string;
+  version: 1 | 2; category?: "SELF_CONTAINED" | "SOURCE_DEPENDENT"; context?: string | null;
+  action_id: string; material_id: string; level: string; task_type: "OPEN_RESPONSE"; objective: string;
   requirements: { id: string; text: string; kind: "SEMANTIC" }[];
   word_policy: { minimum_submit: number; recommended: number[] };
 }
@@ -25,7 +26,7 @@ export function validWritingV3(v:Record<string,any>):boolean {
  try {
   const t=v.task,a=v.assessment,answer=v.answer_text;
   if(v.version!==3||v.skill!=="writing"||v.basis!=="Submitted writing: textual facts and attributed AI assessments."||v.improved_version!==null||"question_reviews" in v||!text(answer,10000))return false;
-  if(!keys(t,["version","action_id","material_id","level","task_type","objective","requirements","word_policy"])||t.version!==1||t.task_type!=="OPEN_RESPONSE"||!canonicalWritingUuid(t.action_id)||!canonicalWritingUuid(t.material_id)||!text(t.objective,400))return false;
+  if(!writingTaskContextValid(t)||t.task_type!=="OPEN_RESPONSE"||!canonicalWritingUuid(t.action_id)||!canonicalWritingUuid(t.material_id)||!text(t.objective,400))return false;
   const policy=writingPolicy(t.level);
   if(!policy.recommended||!keys(t.word_policy,["minimum_submit","recommended"])||t.word_policy.minimum_submit!==policy.minimum||JSON.stringify(t.word_policy.recommended)!==JSON.stringify(policy.recommended))return false;
   if(!Array.isArray(t.requirements)||t.requirements.length<1||t.requirements.length>4||!t.requirements.every((r:any,i:number)=>keys(r,["id","text","kind"])&&r.id===`R${i+1}`&&r.kind==="SEMANTIC"&&text(r.text,200))||!uniqueWritingRequirements(t.requirements))return false;

@@ -211,10 +211,11 @@ class SubstantiveTests(unittest.TestCase):
     def test_exact_current_delta_is_scoped_and_not_executed_as_snapshot(self):
         from writing_substantive_preservation_support import DELTA, before_substantive
         from writing_grounding_diagnostics_preservation_support import before_grounding_diagnostics
+        from writing_native_pdf_preservation_support import before_native
         root = Path(__file__).resolve().parents[2]
         self.assertEqual(set(DELTA), {'backend/app/services/writing_task.py', 'backend/app/services/writing_generation_support.py'})
         for name, entry in DELTA.items():
-            current = before_grounding_diagnostics(name, (root / name).read_bytes())
+            current = before_grounding_diagnostics(name, before_native(name,(root / name).read_bytes()))
             self.assertEqual(hashlib.sha256(current).hexdigest(), entry['new'])
             previous = before_substantive(name, current)
             self.assertEqual(hashlib.sha256(previous).hexdigest(), entry['old'])

@@ -221,7 +221,7 @@ class ExistingBoundaries(unittest.IsolatedAsyncioTestCase):
             result=await service.evaluate_writing(question,answer,'C1')
         self.assertEqual(create.await_count,2);self.assertEqual(result.score,70)
         self.assertEqual(setup.call_args.kwargs,dict(max_retries=0,timeout=60.0))
-        for request in create.await_args_list:self.assertEqual(request.kwargs['max_tokens'],2500)
+        for request in create.await_args_list:self.assertEqual(request.kwargs['max_completion_tokens'],8000)
 
     def test_objective_minimum_and_no_completed_write_preserved(self):
         import test_generalization_remediation as prior

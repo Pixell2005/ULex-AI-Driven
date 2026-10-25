@@ -2,7 +2,7 @@ import policy from "../../../backend/app/services/writing_v4_policy.json";
 import performanceData from "../../../backend/app/services/writing_ai_first_policy.json";
 import { writingPolicy, writingWordCount } from "./writing-policy";
 import type { WritingTask } from "./writing-v3";
-import { canonicalWritingUuid, uniqueWritingRequirements } from "./writing-task-validation";
+import { canonicalWritingUuid, uniqueWritingRequirements, writingTaskContextValid } from "./writing-task-validation";
 
 export const criteria = ["content", "grammar", "vocabulary", "organization"] as const;
 type Criterion = typeof criteria[number];
@@ -44,8 +44,8 @@ export function validWritingAIFirst(v: any): boolean {
         v.version !== 5 || v.skill !== "writing" || v.rubric_id !== policy.rubric_id ||
         v.basis !== "AI assessment of the full submitted answer; exact evidence verifies provenance only." || !text(v.answer_text, 10000)) return false;
     const t: WritingTask = v.task, a = v.ai_assessment, p = writingPolicy(t.level);
-    if (!keys(t, ["version", "action_id", "material_id", "level", "task_type", "objective", "requirements", "word_policy"]) ||
-        t.version !== 1 || t.task_type !== "OPEN_RESPONSE" || !canonicalWritingUuid(t.action_id) || !canonicalWritingUuid(t.material_id) || !text(t.objective, 400) ||
+    if (!writingTaskContextValid(t) ||
+        t.task_type !== "OPEN_RESPONSE" || !canonicalWritingUuid(t.action_id) || !canonicalWritingUuid(t.material_id) || !text(t.objective, 400) ||
         !p.recommended || !keys(t.word_policy, ["minimum_submit", "recommended"]) || t.word_policy.minimum_submit !== p.minimum ||
         JSON.stringify(t.word_policy.recommended) !== JSON.stringify(p.recommended) ||
         !Array.isArray(t.requirements) || t.requirements.length < 1 || t.requirements.length > 4 ||

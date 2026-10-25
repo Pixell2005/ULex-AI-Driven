@@ -47,12 +47,12 @@ class EnvelopeTests(unittest.TestCase):
                 packet = json.loads(request.content)
                 sent.append(packet)
                 if is_verifier(packet):
-                    self.assertEqual(packet['max_tokens'],1200)
-                    self.assertEqual(packet['temperature'],0)
+                    self.assertEqual(packet['max_completion_tokens'],3000)
+                    self.assertEqual(packet['reasoning_effort'],'low');self.assertNotIn('temperature',packet)
                     return response(json.dumps(verifier_wire(packet)))
                 self.assertEqual(packet['response_format'], {'type': 'json_object'})
-                self.assertEqual(packet['max_tokens'], 6000)
-                self.assertEqual(packet['temperature'], .8)
+                self.assertEqual(packet['max_completion_tokens'], 6000)
+                self.assertEqual(packet['reasoning_effort'],'low');self.assertNotIn('temperature',packet)
                 self.assertIn('JSON', packet['messages'][0]['content'])
                 value = outputs[min(len(sent)-1, len(outputs)-1)]
                 if callable(value):value=value(packet)

@@ -42,7 +42,8 @@ class SavedReviewTests(unittest.IsolatedAsyncioTestCase):
   async def reply(request):
    self.provider_calls+=1;sent=json.loads(request.content);ctx=json.loads(sent['messages'][1]['content'])
    env=self.envs[ctx['task']['action_id']]
-   self.assertEqual(ctx['task'],task.public(env));self.assertEqual(ctx['source_evidence'],env['source']['quote'])
+   from app.services.writing_pdf import evaluation_context
+   self.assertEqual(ctx['task'],task.public(env));self.assertEqual(ctx['source_evidence'],evaluation_context(env))
    cat=evidence.Catalog(ctx['student_answer'],tuple(evidence.Span(**s) for s in ctx['answer_evidence']))
    _,_,data=fixtures.candidate(answer=ctx['student_answer'],envelope=env,catalog=cat)
    await asyncio.sleep(.005)

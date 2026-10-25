@@ -15,7 +15,7 @@ from app.services import writing_coverage_evidence as evidence
 from app.services import writing_evaluation_contract as wire
 
 VERSION = 5
-MODEL = 'gpt-4o-mini'
+MODEL = 'gpt-5.5'
 MAX_CALLS = 2
 PERFORMANCE_POLICY = json.loads(Path(__file__).with_name('writing_ai_first_policy.json').read_text(encoding='utf-8'))
 POLICY_REVISION = PERFORMANCE_POLICY['revision']
@@ -476,7 +476,13 @@ def contract(level):
         'Never change a score or invent an issue to fit a code. OBSERVED_ISSUE codes require ISSUE_IDENTIFIED. '
         'ISSUE_IDENTIFIED needs a criterion-specific focus, supported observation/task_relation and actionable guidance. '
         'Content must identify TASK_COVERAGE or RELEVANCE when requirements are unmet or relevance is partial/off-topic. '
-        'For source-based tasks, distinguish a stated fact that contradicts the selected source from required information that is missing. '
+        'Assess only the FULL student answer against the student-visible task, its context, requirements and CEFR rubric. '
+        'Never use private PDF facts, source summaries or general topic knowledge as hidden grading obligations. '
+        'For legacy tasks without a supplied passage, do not invent the missing conversation or penalize disagreement with unseen facts; '
+        'preserve MATERIAL_UNCERTAINTY if that omission prevents a reliable assessment. '
+        'For compound requirements distinguish each component in Content reasoning: a clear suggestion can be present while its '
+        'support in the supplied context is incomplete. Do not describe that suggestion as absent or automatically grant full fulfillment. '
+        'For source-based tasks, distinguish a stated fact that contradicts the visible context from required information that is missing. '
         'Content guidance should prioritize materially incorrect facts, explain the source-supported information needed, and say what to add for omissions; '
         'when both affect one requirement, help the learner address both briefly. Do not treat a clearly hypothetical example or personal opinion as a source contradiction merely because it is not in the source. '
         'Review Grammar and Vocabulary across the COMPLETE answer before choosing findings. If a genuine issue is identified, assess it and give supported feedback under these rules; '
@@ -609,11 +615,12 @@ def failure(error, attempt):
 async def evaluate(question, answer, level, envelope):
     from app.services import openai_service as provider
     from app.core import writing_evaluation_diagnostics as diag
+    from app.services.writing_pdf import evaluation_context
     legacy.task.validate(envelope)
     require(question == envelope['question'] and level == envelope['level'])
     require(text(answer, 10000) and legacy.word_count(answer) >= envelope['word_policy']['minimum_submit'])
-    if provider.settings.OPENAI_MODEL != MODEL:
-        raise RuntimeError('Writing AI-first requires the approved gpt-4o-mini model.')
+    from app.services.writing_models import model as writing_model, complete
+    writing_model('evaluation')
     public_task = legacy.task.public(envelope)
     catalog = catalog_builder.build(answer)
     try:
@@ -623,14 +630,15 @@ async def evaluate(question, answer, level, envelope):
         raise RuntimeError('Writing evaluation is temporarily unavailable.') from None
     messages = [{'role': 'system', 'content': contract(level)}, {'role': 'user', 'content': json.dumps({
         'task': public_task, 'student_answer': answer, 'word_policy': envelope['word_policy'],
-        'source_evidence': envelope['source']['quote'], 'answer_evidence': catalog.offered()}, ensure_ascii=False)}]
+        'source_evidence': evaluation_context(envelope),
+        'answer_evidence': catalog.offered()}, ensure_ascii=False)}]
     response_format = {'type': 'json_schema', 'json_schema': {'name': 'ulex_writing_ai_first_v2',
                        'strict': True, 'schema': schema(public_task, catalog)}}
     for attempt in range(1, MAX_CALLS + 1):
         diag.observe(attempt=attempt, stage='WRITING_EVALUATION_PROVIDER', provider_started=True)
         try:
-            response = await client.chat.completions.create(model=MODEL, messages=messages,
-                response_format=response_format, max_tokens=4000, temperature=.3)
+            response = await complete(client, component='evaluation', messages=messages,
+                response_format=response_format, output_tokens=8000)
         except Exception as error:
             diag.provider_boundary(error, boundary='SDK_REQUEST')
             raise RuntimeError('Writing evaluation is temporarily unavailable.') from None

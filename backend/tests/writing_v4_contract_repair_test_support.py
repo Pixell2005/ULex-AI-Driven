@@ -33,6 +33,8 @@ assert INTERNAL['backend/app/services/writing_v4.py']['old'] == TYPED['backend/a
 
 
 def _before_internal(name, data):
+    from writing_gpt55_preservation_support import before_gpt55
+    data=before_gpt55(name,data)
     entry = INTERNAL.get(name.replace('\\', '/'))
     if entry is None or hashlib.sha256(data).hexdigest() != entry['new']:
         return data
@@ -82,6 +84,8 @@ def before_contract_repair(name, data):
 
 
 def inventory_before_contract_repair(values):
+    from writing_gpt55_preservation_support import inventory_before_gpt55
+    values=inventory_before_gpt55(values)
     result = {}
     for name, digest in values.items():
         if name in INTERNAL_ADDED:
@@ -111,12 +115,14 @@ def inventory_before_contract_repair(values):
 
 def verify_current_contract_repair(root):
     """Raw-file check: any changed, missing or corrupted approved file fails."""
+    from writing_gpt55_preservation_support import before_gpt55,verify as verify_gpt55
+    verify_gpt55(Path(root))
     for name, entry in DELTA.items():
         expected = INTERNAL.get(name, TYPED.get(name, SIMPLIFICATION.get(name, DIAGNOSTICS.get(name, entry))))['new']
-        assert hashlib.sha256((Path(root) / name).read_bytes()).hexdigest() == expected, name
+        assert hashlib.sha256(before_gpt55(name,(Path(root) / name).read_bytes())).hexdigest() == expected, name
 
     for name, entry in TYPED.items():
-        assert hashlib.sha256((Path(root) / name).read_bytes()).hexdigest() == INTERNAL.get(name, entry)['new'], name
+        assert hashlib.sha256(before_gpt55(name,(Path(root) / name).read_bytes())).hexdigest() == INTERNAL.get(name, entry)['new'], name
     for name, digest in TYPED_ADDED.items():
         assert hashlib.sha256((Path(root) / name).read_bytes()).hexdigest() == digest, name
     for name, digest in INTERNAL_ADDED.items():

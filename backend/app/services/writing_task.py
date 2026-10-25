@@ -5,6 +5,8 @@ from app.services.writing_policy import POLICY, instruction, bind_task
 from app.services.supabase_service import supabase_select
 
 PREFIX = '_ulex_writing_task_v1:'
+PDF_PREFIX = '_ulex_writing_task_v2:'
+VISIBLE_PREFIX = '_ulex_writing_task_v3:'
 FIELDS = {'version','action_id','owner_id','material_id','level','task_type','objective',
           'requirements','question','instruction','word_policy','source'}
 
@@ -74,8 +76,10 @@ def create(candidate, source, level, identity, *, catalog, invocation, observati
 
 
 def validate(value):
-    if not isinstance(value,dict) or set(value)!=FIELDS or type(value['version']) is not int or value['version']!=1:
+    if (not isinstance(value,dict) or set(value)!=(FIELDS | {'category','context'} if value.get('version')==3 else FIELDS)
+            or type(value['version']) is not int or value['version'] not in (1,2,3)):
         raise ValueError('Invalid Writing task version.')
+    if value['version']==3:validate_context(value)
     for key in ('action_id','owner_id','material_id'):identifier(value[key])
     if value['level'] not in POLICY['recommended'] or value['task_type']!='OPEN_RESPONSE':raise ValueError('Invalid Writing task level/type.')
     text(value['objective'],400);text(value['question'],1500);text(value['instruction'],500)
@@ -93,6 +97,10 @@ def validate(value):
         raise ValueError('Invalid Writing word policy.')
     if value['instruction']!=instruction(value['level']):raise ValueError('Invalid Writing instruction.')
     source=value['source']
+    if value['version'] in (2,3):
+        from app.services.writing_pdf import validate_source
+        validate_source(source)
+        return value
     if (not isinstance(source,dict) or set(source)!={'sha256','quote','start','end'} or
             not isinstance(source['sha256'],str) or len(source['sha256'])!=64 or any(c not in '0123456789abcdef' for c in source['sha256']) or
             type(source['start']) is not int or type(source['end']) is not int or not 0<=source['start']<source['end']<=12000):
@@ -103,7 +111,8 @@ def validate(value):
 
 
 def encode(value):
-    result=PREFIX+json.dumps(validate(value),ensure_ascii=False,separators=(',',':'))
+    validate(value)
+    result={1:PREFIX,2:PDF_PREFIX,3:VISIBLE_PREFIX}[value['version']]+json.dumps(value,ensure_ascii=False,separators=(',',':'))
     if len(result)>16000:raise ValueError('Writing task envelope exceeds limit.')
     return result
 
@@ -111,27 +120,39 @@ def encode(value):
 def decode(raw):
     if not isinstance(raw,str):raise ValueError('Writing instruction unavailable.')
     if not raw.startswith('_ulex_writing_task_'):return None
-    if not raw.startswith(PREFIX) or len(raw)>16000:raise ValueError('Unsupported Writing task version.')
+    prefix=next((p for p in (PREFIX,PDF_PREFIX,VISIBLE_PREFIX) if raw.startswith(p)),None)
+    if prefix is None or len(raw)>16000:raise ValueError('Unsupported Writing task version.')
     def unique(items):
         result={}
         for key,value in items:
             if key in result:raise ValueError('Duplicate Writing task field.')
             result[key]=value
         return result
-    try:return validate(json.loads(raw[len(PREFIX):],object_pairs_hook=unique))
+    try:
+        value=validate(json.loads(raw[len(prefix):],object_pairs_hook=unique))
+        if value['version']!={PREFIX:1,PDF_PREFIX:2,VISIBLE_PREFIX:3}[prefix]:raise ValueError('Writing task prefix mismatch.')
+        return value
     except (ValueError,TypeError,KeyError,IndexError,AttributeError):raise ValueError('Invalid saved Writing task contract.') from None
 
 
 def public(value):
     validate(value)
-    return {key:value[key] for key in ('version','action_id','material_id','level','task_type','objective','requirements','word_policy')}
+    return {**{key:value[key] for key in ('action_id','material_id','level','task_type','objective','requirements','word_policy')},
+            **({'version':2,'category':value['category'],'context':value['context']} if value['version']==3 else {'version':1})}
+
+
+def validate_context(value):
+    if value.get('category')=='SOURCE_DEPENDENT':text(value.get('context'),5000)
+    elif value.get('category')!='SELF_CONTAINED' or value.get('context') is not None:
+        raise ValueError('Invalid Writing visible context.')
 
 
 def validate_public(value):
-    if not isinstance(value,dict) or set(value)!={'version','action_id','material_id','level','task_type','objective','requirements','word_policy'}:
+    if not isinstance(value,dict) or set(value)!=({'version','action_id','material_id','level','task_type','objective','requirements','word_policy'} | ({'category','context'} if value.get('version')==2 else set())):
         raise ValueError('Invalid public Writing task.')
-    if type(value['version']) is not int or value['version']!=1 or value['level'] not in POLICY['recommended'] or value['task_type']!='OPEN_RESPONSE':
+    if type(value['version']) is not int or value['version'] not in (1,2) or value['level'] not in POLICY['recommended'] or value['task_type']!='OPEN_RESPONSE':
         raise ValueError('Invalid public Writing task version/level.')
+    if value['version']==2:validate_context(value)
     identifier(value['action_id']);identifier(value['material_id']);text(value['objective'],400)
     rows=value['requirements']
     if not isinstance(rows,list) or not 1<=len(rows)<=4:raise ValueError('Invalid Writing requirements.')
@@ -228,8 +249,9 @@ async def generate(source,level,identity,recent=None,scores=None):
         calls += 1
         diag.stage('PROVIDER_CALL')
         try:
-            response=await client.chat.completions.create(model=provider.settings.OPENAI_MODEL,messages=messages,
-                response_format={'type':'json_object'},max_tokens=6000,temperature=.8)
+            from app.services.writing_models import complete
+            response=await complete(client,component='generation',messages=messages,
+                response_format={'type':'json_object'},output_tokens=6000)
         except Exception as error:
             # Failures inside the SDK invocation are infrastructure failures,
             # not invalid Teacher source or invalid generated task content.
@@ -271,7 +293,8 @@ async def generate(source,level,identity,recent=None,scores=None):
         calls += 1
         diag.begin_attempt(calls);diag.provider(started=True)
         diag.stage('SEMANTIC_VERIFIER')
-        await verify(client, envelope, provider.settings.OPENAI_MODEL)
+        from app.services.writing_models import model as writing_model
+        await verify(client, envelope, writing_model('verifier'))
         result=ExerciseData(envelope['question'],envelope['instruction'],None,None,None,None)
         result.writing_envelope=envelope
         return result

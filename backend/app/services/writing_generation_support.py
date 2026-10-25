@@ -247,8 +247,9 @@ async def verify(client, envelope, model):
         observation = None  # Observation failure cannot block an SDK/validation path.
     observe_support(observation, 'mark', 'SDK_REQUEST')
     try:
-        response = await client.chat.completions.create(model=model, messages=messages(envelope),
-            response_format={'type': 'json_object'}, temperature=0, max_tokens=1200)
+        from app.services.writing_models import complete
+        response = await complete(client, component='verifier', messages=messages(envelope),
+            response_format={'type': 'json_object'}, output_tokens=3000)
     except Exception as error:
         failure(error, boundary='SDK_REQUEST')
         grounding('GROUNDING_PROVIDER_ERROR')

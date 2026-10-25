@@ -531,3 +531,51 @@ for _name,_item in _C123['changes'].items():
     else:
         assert EVIDENCE['baseline'][_name] == _item['old']
         EVIDENCE['changes'][_name] = _item
+
+# Native PDF changes only the private generation envelope/source transport.
+# Keep historical manifests and the public Review task contract unchanged.
+from writing_native_pdf_preservation_support import DELTA as _NATIVE
+for _name,_item in _NATIVE['changes'].items():
+    if _name in EVIDENCE['added']:
+        assert EVIDENCE['added'][_name]==_item['old']
+        EVIDENCE['added'][_name]=_item['new']
+    elif _name in EVIDENCE['changes']:
+        assert EVIDENCE['changes'][_name]['new']==_item['old']
+        EVIDENCE['changes'][_name]={**EVIDENCE['changes'][_name],'new':_item['new']}
+    else:
+        assert EVIDENCE['baseline'][_name]==_item['old']
+        EVIDENCE['changes'][_name]=_item
+EVIDENCE['added'].update(_NATIVE['added'])
+
+# Model/transport-only overlay, independently pinned after native-PDF migration.
+from writing_gpt55_preservation_support import DELTA as _GPT55
+for _name,_item in _GPT55['changes'].items():
+    if _name in EVIDENCE['added']:
+        assert EVIDENCE['added'][_name]==_item['old']
+        EVIDENCE['added'][_name]=_item['new']
+    elif _name in EVIDENCE['changes']:
+        assert EVIDENCE['changes'][_name]['new']==_item['old']
+        EVIDENCE['changes'][_name]={**EVIDENCE['changes'][_name],'new':_item['new']}
+    else:
+        assert EVIDENCE['baseline'][_name]==_item['old']
+        EVIDENCE['changes'][_name]=_item
+EVIDENCE['added'].update(_GPT55['added'])
+
+# Student-visible task/context delta, separately pinned; historical manifests unchanged.
+from writing_answerability_preservation_support import DELTA as _ANSWERABILITY
+for _name,_item in _ANSWERABILITY['changes'].items():
+    if _name in EVIDENCE['added']:
+        assert EVIDENCE['added'][_name]==_item['old']
+        EVIDENCE['added'][_name]=_item['new']
+    elif _name in EVIDENCE['changes']:
+        assert EVIDENCE['changes'][_name]['new']==_item['old']
+        EVIDENCE['changes'][_name]={**EVIDENCE['changes'][_name],'new':_item['new']}
+    else:
+        assert EVIDENCE['baseline'][_name]==_item['old']
+        EVIDENCE['changes'][_name]=_item
+EVIDENCE['added'].update(_ANSWERABILITY['added'])
+
+# Exact diagnostic-only generalization repair; no historical manifest edits.
+from writing_generalization_preservation_support import NAME as _GEN_NAME, OLD as _GEN_OLD, NEW as _GEN_NEW
+assert EVIDENCE['added'][_GEN_NAME]==_GEN_OLD
+EVIDENCE['added'][_GEN_NAME]=_GEN_NEW

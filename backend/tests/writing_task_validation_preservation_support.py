@@ -44,12 +44,13 @@ def inventory_before_m3(values):
 
 
 def verify(root):
+    from writing_answerability_preservation_support import before_answerability
     verify_h1(root)
     diff=''
     for name,pins in PINS.items():
-        data=(root/name).read_bytes();assert hashlib.sha256(data).hexdigest()==pins[1]
+        data=before_answerability(name,(root/name).read_bytes());assert hashlib.sha256(data).hexdigest()==pins[1]
         diff+=''.join(difflib.unified_diff(previous_bytes(name).decode().splitlines(keepends=True),data.decode().splitlines(keepends=True),fromfile='pre-m3/'+name,tofile='post-m3/'+name))
     for name,digest in ADDED.items():
-        data=(root/name).read_bytes();assert hashlib.sha256(data).hexdigest()==digest
+        data=before_answerability(name,(root/name).read_bytes());assert hashlib.sha256(data).hexdigest()==digest
         diff+=''.join(difflib.unified_diff([],data.decode().splitlines(keepends=True),fromfile='pre-m3/'+name,tofile='post-m3/'+name))
     assert hashlib.sha256(diff.encode()).hexdigest()==DIFF

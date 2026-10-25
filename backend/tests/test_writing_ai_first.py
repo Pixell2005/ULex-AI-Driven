@@ -257,7 +257,7 @@ class SDKTests(unittest.TestCase):
                     explanation='Use agreement with a singular subject and the base verb after a modal.')
                     for s in cat.spans if s.text in originals]
             self.assertEqual(payload['student_answer'], answer)
-            self.assertEqual(sent['model'], 'gpt-4o-mini')
+            self.assertEqual(sent['model'], 'gpt-5.5')
             self.assertEqual(sent['response_format']['json_schema']['schema'], ai.schema(base.task.public(env), cat))
             self.assertTrue(matches(sent['response_format']['json_schema']['schema'], d))
             if len(calls) <= invalid: d['criteria']['grammar']['score'] = 101
@@ -271,7 +271,7 @@ class SDKTests(unittest.TestCase):
             if outcome == 'duplicate': message['content'] = '{"transport_version":1,"transport_version":1}'
             if outcome == 'uncertain':
                 d['criteria']['grammar']['confidence'] = 'MATERIAL_UNCERTAINTY'; message['content'] = json.dumps(d)
-            return httpx.Response(200, json={'id':'offline','object':'chat.completion','created':1,'model':'gpt-4o-mini',
+            return httpx.Response(200, json={'id':'offline','object':'chat.completion','created':1,'model':'gpt-5.5',
                 'choices':[dict(index=0, finish_reason=finish, message=message)]})
         def factory(**kwargs):
             options.append(kwargs)
@@ -359,7 +359,7 @@ class SDKTests(unittest.TestCase):
 
     def test_wrong_configured_model_does_not_silently_change_provider(self):
         env = fixture.envelope()
-        with patch.object(provider.settings, 'OPENAI_MODEL', 'unapproved'), patch.object(provider, '_get_client') as client:
+        with patch.object(provider.settings, 'WRITING_EVALUATION_MODEL', 'unapproved'), patch.object(provider, '_get_client') as client:
             with self.assertRaises(RuntimeError): asyncio.run(ai.evaluate(env['question'], GOOD, 'B1', env))
             client.assert_not_called()
 

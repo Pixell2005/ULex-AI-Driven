@@ -129,7 +129,7 @@ class TransportTests(unittest.TestCase):
         sent=[];clients=[];setups=[];trace={};old=dict(app.dependency_overrides)
         def transport(request):
             body=json.loads(request.content);sent.append(body)
-            self.assertEqual(body['model'],provider.settings.OPENAI_MODEL)
+            self.assertEqual(body['model'],provider.settings.WRITING_EVALUATION_MODEL)
             offered=json.loads(body['messages'][1]['content']);self.assertEqual(offered['student_answer'],answer)
             cat=ev.Catalog(answer,tuple(ev.Span(**s) for s in offered['coverage_evidence']))
             from app.services import writing_evaluation_transport as internal

@@ -8,6 +8,7 @@
 
 import { UserSafeError, safeError } from "./errors";
 import { validReview } from "./review";
+import { validPublicWritingTask } from "./writing-task-validation";
 import { speakingSavedData } from "./speaking-review";
 import { supabase } from "./supabase";
 
@@ -44,6 +45,7 @@ export interface ExerciseQuestion {
 }
 
 export interface ExerciseResponse {
+  writing_task?: import("./writing-v3").WritingTask;
   success: boolean;
   /** practice_sessions row created by the backend for this exercise. */
   session_id: string;
@@ -122,7 +124,9 @@ function exerciseShape(v: any): boolean {
   if (!object(v) || "correct_index" in v || v.success !== true || !["session_id", "material_id", "level", "instruction"].every(k => text(v[k])) || !skills.includes(v.skill)) return false;
   if (v.skill === "speaking") return text(v.question) && (v.speaking_context == null ||
     (object(v.speaking_context) && Object.keys(v.speaking_context).length === 1 && text(v.speaking_context.text) && v.speaking_context.text.length <= 1200));
-  if (v.skill === "writing") return text(v.question);
+  if (v.skill === "writing") return text(v.question) && (v.writing_task == null ||
+    (validPublicWritingTask(v.writing_task) && v.writing_task.material_id === v.material_id && v.writing_task.level === v.level &&
+      v.question === v.writing_task.objective + "\n\nRequirements:\n" + v.writing_task.requirements.map((r: any, i: number) => `${i + 1}. ${r.text}`).join("\n")));
   return Array.isArray(v.questions) && v.questions.length === 5 && v.questions.every((q: any, i: number) => object(q) && q.question_index === i && text(q.question) && Array.isArray(q.options) && q.options.length === 4 && q.options.every(text) && new Set(q.options).size === 4 && !("correct_index" in q)) &&
     (v.skill === "reading" ? text(v.passage) : v.script === null);
 }

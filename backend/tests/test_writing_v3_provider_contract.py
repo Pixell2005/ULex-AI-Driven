@@ -62,11 +62,11 @@ class ContractTests(unittest.TestCase):
  def test_serialized_request_explicit_json_instruction(self):
   result,trace,sent,_=self.run_case([h.packet()]);self.assertIsInstance(result,provider.EvaluationResult)
   body=sent[0];self.assertTrue('JSON' in body['messages'][0]['content']);self.assertEqual(body['response_format'],{'type':'json_object'})
-  self.assertEqual(body['max_tokens'],2500);self.assertEqual(body['temperature'],.3);self.assertEqual(body['model'],settings.OPENAI_MODEL)
+  self.assertEqual(body['max_completion_tokens'],8000);self.assertEqual(body['reasoning_effort'],'low');self.assertEqual(body['model'],settings.WRITING_EVALUATION_MODEL)
   self.assertEqual([m['role'] for m in body['messages']],['system','user']);packet=json.loads(body['messages'][1]['content'])
   self.assertEqual(packet['task'],h.task.public(h.envelope()));self.assertEqual(packet['student_answer'],h.ANSWER)
-  self.assertEqual(packet['source_evidence'],h.envelope()['source']['quote']);self.assertEqual(packet['word_policy'],h.envelope()['word_policy'])
-  self.assertEqual(set(body),{'model','messages','response_format','max_tokens','temperature'})
+  self.assertIsNone(packet['source_evidence']);self.assertEqual(packet['word_policy'],h.envelope()['word_policy'])
+  self.assertEqual(set(body),{'model','messages','response_format','max_completion_tokens','reasoning_effort','store'})
 
  def test_mock_json_precondition_accepts_current_request(self):
   result,_,sent,_=self.run_case(['JSON_PRECONDITION']);self.assertIsInstance(result,provider.EvaluationResult);self.assertEqual(len(sent),1)
