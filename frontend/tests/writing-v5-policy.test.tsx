@@ -33,7 +33,7 @@ for (const f of fixtures) it(`${f.level}/${f.criterion}/${f.band}: structured NO
   expect(host.textContent).toContain(r.performance_basis.level_descriptor);
   expect(host.textContent).toContain(r.performance_basis.observation);
   expect(host.textContent).toContain(r.performance_basis.task_relation);
-  expect(host.textContent).not.toContain("Suggested correction:");
+  expect(host.textContent).not.toContain("Suggested corrected excerpt:");
   const model = resultExperience({ ...data, feedback: "UNTRUSTED", strengths: ["UNTRUSTED"], improvements: ["UNTRUSTED"] });
   expect(JSON.stringify([model.well, model.priorities, model.summary])).not.toContain("UNTRUSTED");
 });

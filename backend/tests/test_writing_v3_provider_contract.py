@@ -43,8 +43,10 @@ class ContractTests(unittest.TestCase):
    with patch.object(provider,'AsyncOpenAI',side_effect=factory),patch.object(settings,'GENERATION_DIAGNOSTICS',True),patch.object(settings,'APP_ENV','test'),patch.object(diag,'_emit',side_effect=lambda t:traces.append(copy.deepcopy(t))):
     if route:
      app.dependency_overrides[get_current_user]=lambda:h.IDENTITY
-     row=dict(id=h.SESSION,student_id=h.USER,material_id=h.MATERIAL,skill='writing',score=None,answers={},cefr_level_at_session='B1')
+     row=dict(id=h.SESSION,student_id=h.USER,material_id=h.envelope()['material_id'],skill='writing',score=None,answers={},cefr_level_at_session=h.envelope()['level'])
      with patch('app.services.writing_ai_first.evaluate',side_effect=v3.evaluate),TestClient(app,raise_server_exceptions=False) as browser,patch('app.core.authorization.supabase_get_one',return_value=h.ACTIVE),patch('app.routes.evaluate.supabase_get_one',side_effect=lambda table,*a,**k:row if table=='practice_sessions' else {'question_text':h.envelope()['question']}),patch('app.services.writing_task.load',return_value=h.envelope()),patch('app.routes.evaluate.supabase_update_one') as update:
+      from writing_saved_review_test_support import commit
+      update.side_effect=commit(row)
       result=browser.post('/api/ai/evaluate',json={'session_id':h.SESSION,'answer':h.ANSWER})
      trace=traces[0]
     else:

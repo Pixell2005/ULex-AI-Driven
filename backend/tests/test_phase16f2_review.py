@@ -181,6 +181,10 @@ class RouteTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200)
             saved = update.call_args.kwargs['data']; self.assertEqual(saved['answers'][REVIEW_KEY], review)
             row = self.session(70, skill); row['answers'] = saved['answers']
+            if skill == 'speaking':
+                # Reconstruct the complete durable row, including the server
+                # transcript and four scores now required for trusted details.
+                row.update(writing_text=saved['writing_text'],score_breakdown=saved['score_breakdown'])
             with patch('app.routes.evaluate.supabase_get_one', return_value=row):
                 response = self.client.get(f'/api/ai/review/{SESSION}')
             self.assertEqual(response.json()['review'], review)

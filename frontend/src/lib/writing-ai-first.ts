@@ -2,6 +2,7 @@ import policy from "../../../backend/app/services/writing_v4_policy.json";
 import performanceData from "../../../backend/app/services/writing_ai_first_policy.json";
 import { writingPolicy, writingWordCount } from "./writing-policy";
 import type { WritingTask } from "./writing-v3";
+import { canonicalWritingUuid, uniqueWritingRequirements } from "./writing-task-validation";
 
 export const criteria = ["content", "grammar", "vocabulary", "organization"] as const;
 type Criterion = typeof criteria[number];
@@ -44,11 +45,11 @@ export function validWritingAIFirst(v: any): boolean {
         v.basis !== "AI assessment of the full submitted answer; exact evidence verifies provenance only." || !text(v.answer_text, 10000)) return false;
     const t: WritingTask = v.task, a = v.ai_assessment, p = writingPolicy(t.level);
     if (!keys(t, ["version", "action_id", "material_id", "level", "task_type", "objective", "requirements", "word_policy"]) ||
-        t.version !== 1 || t.task_type !== "OPEN_RESPONSE" || !text(t.action_id) || !text(t.material_id) || !text(t.objective, 400) ||
+        t.version !== 1 || t.task_type !== "OPEN_RESPONSE" || !canonicalWritingUuid(t.action_id) || !canonicalWritingUuid(t.material_id) || !text(t.objective, 400) ||
         !p.recommended || !keys(t.word_policy, ["minimum_submit", "recommended"]) || t.word_policy.minimum_submit !== p.minimum ||
         JSON.stringify(t.word_policy.recommended) !== JSON.stringify(p.recommended) ||
         !Array.isArray(t.requirements) || t.requirements.length < 1 || t.requirements.length > 4 ||
-        !t.requirements.every((r, i) => keys(r, ["id", "text", "kind"]) && r.id === `R${i + 1}` && r.kind === "SEMANTIC" && text(r.text, 200)) ||
+        !t.requirements.every((r, i) => keys(r, ["id", "text", "kind"]) && r.id === `R${i + 1}` && r.kind === "SEMANTIC" && text(r.text, 200)) || !uniqueWritingRequirements(t.requirements) ||
         !Number.isInteger(v.answer_word_count) || v.answer_word_count !== writingWordCount(v.answer_text) || v.answer_word_count < p.minimum) return false;
     const chars = Array.from(v.answer_text as string);
     const span = (e: any) => keys(e, ["start", "end", "text"]) && Number.isInteger(e.start) && Number.isInteger(e.end) &&

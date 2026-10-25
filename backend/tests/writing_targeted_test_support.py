@@ -293,7 +293,10 @@ def historical_tracked_paths(root):
 
     Complete inventory tests independently cover every current production file.
     """
-    return subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', 'HEAD',
+    # This was HEAD when these historical comparisons were approved. A new
+    # checkpoint must not add later modules to a pre-existing snapshot scope.
+    # Current complete source inventories are checked independently.
+    return subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', '258e73bb57575b088ecc2f1deb1b3bf7347a6b9a',
         'backend/app', 'frontend/src', 'supabase'], cwd=root, text=True).splitlines()
 
 

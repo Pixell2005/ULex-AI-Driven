@@ -169,7 +169,8 @@ class SDK101IntegrationTests(unittest.TestCase):
     self.assertEqual(response.status_code,200);self.assertEqual(update.call_count,1);self.assertEqual(len(calls),1)
     saved=update.call_args.kwargs['data'];self.assertEqual(saved['writing_text'],ANSWER);r=saved['answers'][REVIEW_KEY];self.assertTrue(v.valid_saved(r));self.assertEqual(saved['score'],v.total(r['assessment']['score_breakdown']))
     from app.routes.evaluate import get_session_review
-    with patch('app.routes.evaluate._get_profile',return_value=h.h.ACTIVE),patch('app.routes.evaluate.supabase_get_one',return_value={**row,**saved}):trusted=asyncio.run(get_session_review(h.h.SESSION,h.h.IDENTITY))
+    from writing_saved_review_test_support import read
+    with patch('app.routes.evaluate._get_profile',return_value=h.h.ACTIVE),patch('app.routes.evaluate.supabase_get_one',side_effect=read({**row,**saved},env)),patch.object(base.task,'load',return_value=env):trusted=asyncio.run(get_session_review(h.h.SESSION,h.h.IDENTITY))
     self.assertEqual(trusted['review'],r);self.assertEqual(v.fields(trusted['review']),v.fields(r))
   finally:
    diag._current.reset(token);app.dependency_overrides.clear();app.dependency_overrides.update(previous)

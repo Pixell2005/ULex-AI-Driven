@@ -298,10 +298,11 @@ class SDKTests(unittest.TestCase):
                         self.assertTrue(ai.valid_saved(r)); self.assertEqual(r['version'], 5)
                         from app.routes.evaluate import get_session_review, _completed_response
                         from app.routes.evaluate import EvaluateRequest
-                        with patch('app.routes.evaluate._get_profile', return_value=fixture.ACTIVE), patch('app.routes.evaluate.supabase_get_one', return_value={**row, **payload}):
+                        from writing_saved_review_test_support import read
+                        with patch('app.routes.evaluate._get_profile', return_value=fixture.ACTIVE), patch('app.routes.evaluate.supabase_get_one', side_effect=read({**row, **payload},env)), patch.object(base.task,'load',return_value=env):
                             trusted = asyncio.run(get_session_review(fixture.SESSION, fixture.IDENTITY))
+                            recovered = _completed_response({**row, **payload}, EvaluateRequest(session_id=fixture.SESSION, answer=answer), fixture.IDENTITY)
                         self.assertEqual(trusted['review'], r); self.assertEqual(trusted['feedback'], ai.fields(r)['feedback'])
-                        recovered = _completed_response({**row, **payload}, EvaluateRequest(session_id=fixture.SESSION, answer=answer), fixture.IDENTITY)
                         self.assertEqual(recovered.review, r)
                 else:
                     written = 0

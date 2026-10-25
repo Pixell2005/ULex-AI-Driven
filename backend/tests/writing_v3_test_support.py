@@ -222,7 +222,6 @@ for _name, _item in _V4['changes'].items():
         assert EVIDENCE['baseline'][_name] == _item['old']
         EVIDENCE['changes'][_name] = _item
 
-
 EVIDENCE['added'].update(_V4['added'])
 
 
@@ -377,3 +376,158 @@ from writing_feedback_safeguards_preservation_support import DELTA as _FEEDBACK_
 for _name, _item in _FEEDBACK_SAFEGUARDS['changes'].items():
     assert EVIDENCE['added'][_name] == _item['old']
     EVIDENCE['added'][_name] = _item['new']
+
+# Speaking Phase 1: extend only exact source/inventory comparisons. Writing
+# implementation and every historical evidence manifest remain unchanged.
+from speaking_phase1_test_support import DELTA as _SPEAKING_PHASE1, before_phase1 as _before_phase1, inventory_before_phase1 as _inventory_phase1
+for _name, _item in _SPEAKING_PHASE1['changes'].items():
+    if _name in EVIDENCE['added']:
+        assert EVIDENCE['added'][_name] == _item['old']
+        EVIDENCE['added'][_name] = _item['new']
+    elif _name in EVIDENCE['changes']:
+        assert EVIDENCE['changes'][_name]['new'] == _item['old']
+        EVIDENCE['changes'][_name] = {**EVIDENCE['changes'][_name], 'new': _item['new']}
+    else:
+        assert EVIDENCE['baseline'][_name] == _item['old']
+        EVIDENCE['changes'][_name] = _item
+_before_v3_pre_speaking_phase1 = before_v3
+_inventory_v3_pre_speaking_phase1 = before_v3_inventory
+def before_v3(name, data):
+    return _before_v3_pre_speaking_phase1(name, _before_phase1(name, data))
+def before_v3_inventory(values):
+    return _inventory_v3_pre_speaking_phase1(_inventory_phase1(values))
+
+# Separate exact Phase 3 evidence; historical manifests and behavior tests stay intact.
+from speaking_phase3_test_support import DELTA as _SPEAKING_PHASE3, before_phase3 as _before_phase3, inventory_before_phase3 as _inventory_phase3
+for _name, _item in _SPEAKING_PHASE3['changes'].items():
+    if _name in EVIDENCE['added']:
+        assert EVIDENCE['added'][_name] == _item['old']
+        EVIDENCE['added'][_name] = _item['new']
+    elif _name in EVIDENCE['changes']:
+        assert EVIDENCE['changes'][_name]['new'] == _item['old']
+        EVIDENCE['changes'][_name] = {**EVIDENCE['changes'][_name], 'new': _item['new']}
+    else:
+        assert EVIDENCE['baseline'][_name] == _item['old']
+        EVIDENCE['changes'][_name] = _item
+_before_v3_pre_speaking_phase3 = before_v3
+_inventory_v3_pre_speaking_phase3 = before_v3_inventory
+
+def before_v3(name, data):
+    return _before_v3_pre_speaking_phase3(name, _before_phase3(name, data))
+
+def before_v3_inventory(values):
+    return _inventory_v3_pre_speaking_phase3(_inventory_phase3(values))
+
+# New exact Speaking Generation policy delta; historical snapshots remain intact.
+from speaking_normal_flow_test_support import DELTA as _NORMAL_FLOW, before_normal_flow as _before_normal_flow, inventory_before_normal_flow as _inventory_normal_flow
+for _name,_item in _NORMAL_FLOW['changes'].items():
+    if _name in EVIDENCE['added']:
+        assert EVIDENCE['added'][_name]==_item['old']
+        EVIDENCE['added'][_name]=_item['new']
+    elif _name in EVIDENCE['changes']:
+        assert EVIDENCE['changes'][_name]['new']==_item['old']
+        EVIDENCE['changes'][_name]={**EVIDENCE['changes'][_name],'new':_item['new']}
+    else:
+        assert EVIDENCE['baseline'][_name]==_item['old']
+        EVIDENCE['changes'][_name]=_item
+_before_v3_pre_normal_flow=before_v3
+_inventory_v3_pre_normal_flow=before_v3_inventory
+def before_v3(name,data):
+    return _before_v3_pre_normal_flow(name,_before_normal_flow(name,data))
+def before_v3_inventory(values):
+    return _inventory_v3_pre_normal_flow(_inventory_normal_flow(values))
+
+# Latest approved M1/M2 inventory overlay. The old endpoint must match the
+# existing chain exactly; historical manifests and production bytes stay intact.
+from writing_evidence_contract_preservation_support import DELTA as _EVIDENCE_CONTRACT
+for _name,_item in _EVIDENCE_CONTRACT['changes'].items():
+    assert _name == 'backend/app/services/writing_ai_first.py'
+    assert EVIDENCE['added'][_name] == _item['old']
+    EVIDENCE['added'][_name] = _item['new']
+
+# Approved reliability-only endpoint overlay, after the unchanged M1/M2 anchor.
+from writing_reliability_preservation_support import DELTA as _RELIABILITY
+for _name,_item in _RELIABILITY['changes'].items():
+    assert _name == 'backend/app/services/writing_ai_first.py'
+    assert EVIDENCE['added'][_name] == _item['old']
+    EVIDENCE['added'][_name] = _item['new']
+
+# Exact approved NO_ISSUE endpoint; previous historical anchors remain intact.
+from writing_no_issue_preservation_support import DELTA as _NO_ISSUE
+for _name,_item in _NO_ISSUE['changes'].items():
+    assert _name == 'backend/app/services/writing_ai_first.py'
+    assert EVIDENCE['added'][_name] == _item['old']
+    EVIDENCE['added'][_name] = _item['new']
+
+# Exact approved performance-basis endpoint; all earlier anchors retained.
+from writing_performance_basis_preservation_support import DELTA as _PERFORMANCE_BASIS
+for _name,_item in _PERFORMANCE_BASIS['changes'].items():
+    assert _name == 'backend/app/services/writing_ai_first.py'
+    assert EVIDENCE['added'][_name] == _item['old']
+    EVIDENCE['added'][_name] = _item['new']
+
+# Exact approved correction prompt/UI wording; historical anchors stay intact.
+from writing_correction_integrity_preservation_support import DELTA as _CORRECTION_INTEGRITY
+for _name,_item in _CORRECTION_INTEGRITY['changes'].items():
+    assert EVIDENCE['added'][_name] == _item['old']
+    EVIDENCE['added'][_name] = _item['new']
+
+# Exact primary-prompt-only A+B delta; no historical manifest is rewritten.
+from writing_academic_feedback_preservation_support import DELTA as _ACADEMIC_FEEDBACK
+for _name,_item in _ACADEMIC_FEEDBACK['changes'].items():
+    assert EVIDENCE['added'][_name] == _item['old']
+    EVIDENCE['added'][_name] = _item['new']
+
+# Exact Writing saved-review binding delta; historical manifests remain intact.
+from writing_saved_review_preservation_support import DELTA as _SAVED_BINDING, before_binding as _before_binding, inventory_before_binding as _inventory_binding
+for _name,_item in _SAVED_BINDING['changes'].items():
+    if _name in EVIDENCE['added']:
+        assert EVIDENCE['added'][_name] == _item['old']
+        EVIDENCE['added'][_name] = _item['new']
+    elif _name in EVIDENCE['changes']:
+        assert EVIDENCE['changes'][_name]['new'] == _item['old']
+        EVIDENCE['changes'][_name] = {**EVIDENCE['changes'][_name], 'new': _item['new']}
+    else:
+        assert EVIDENCE['baseline'][_name] == _item['old']
+        EVIDENCE['changes'][_name] = _item
+EVIDENCE['added'].update(_SAVED_BINDING['added'])
+_before_v3_pre_binding = before_v3
+_inventory_v3_pre_binding = before_v3_inventory
+def before_v3(name,data):
+    return _before_v3_pre_binding(name,_before_binding(name,data))
+def before_v3_inventory(values):
+    return _inventory_v3_pre_binding(_inventory_binding(values))
+
+# Approved M3 frontend-only endpoint overlay. Keep all earlier manifest anchors.
+from writing_task_validation_preservation_support import DELTA as _M3
+for _name,_item in _M3['changes'].items():
+    assert EVIDENCE['added'][_name] == _item['old']
+    EVIDENCE['added'][_name] = _item['new']
+EVIDENCE['added'].update(_M3['added'])
+
+# H1 changes only the shared History page; verify the exact prior endpoint.
+from history_identity_preservation_support import DELTA as _H1
+for _name,_item in _H1['changes'].items():
+    if _name in EVIDENCE['added']:
+        assert EVIDENCE['added'][_name] == _item['old']
+        EVIDENCE['added'][_name] = _item['new']
+    elif _name in EVIDENCE['changes']:
+        assert EVIDENCE['changes'][_name]['new'] == _item['old']
+        EVIDENCE['changes'][_name] = {**EVIDENCE['changes'][_name], 'new': _item['new']}
+    else:
+        assert EVIDENCE['baseline'][_name] == _item['old']
+        EVIDENCE['changes'][_name] = _item
+
+
+# Exact approved C1-C3 client delta; all historical endpoints remain anchors.
+from writing_api_consistency_preservation_support import DELTA as _C123
+for _name,_item in _C123['changes'].items():
+    if _name in EVIDENCE['added']:
+        assert EVIDENCE['added'][_name] == _item['old']
+        EVIDENCE['added'][_name] = _item['new']
+    elif _name in EVIDENCE['changes']:
+        assert EVIDENCE['changes'][_name]['new'] == _item['old']
+        EVIDENCE['changes'][_name] = {**EVIDENCE['changes'][_name], 'new': _item['new']}
+    else:
+        assert EVIDENCE['baseline'][_name] == _item['old']
+        EVIDENCE['changes'][_name] = _item

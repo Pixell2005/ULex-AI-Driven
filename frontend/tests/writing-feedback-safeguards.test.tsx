@@ -16,7 +16,7 @@ for (const fixture of fixtures) it(`${fixture.control}: separates AI claims from
   // This acceptance is an explicit known academic limit, not an expected quality grade.
   expect(validReview(review)).toBe(true);
   await act(async () => root.render(<LearningReview review={review}/>));
-  expect(host.textContent).toContain("Other comments, examples and suggested corrections are from AI");
+  expect(host.textContent).toContain("Additional examples and other comments are from AI, not quotations from your answer");
   const originals = [...host.querySelectorAll("[data-writing-original]")];
   expect(originals.length).toBeGreaterThanOrEqual(4);
   const allowed = Object.values(review.ai_assessment.criteria).flatMap((r: any) => [r.evidence.text, ...r.corrections.map((c: any) => c.evidence.text)])
@@ -72,7 +72,7 @@ it("does not relabel a strength as proof of an error-free criterion or hide its 
   expect(validReview(review)).toBe(true);
   await act(async () => root.render(<LearningReview review={review}/>));
   const grammar = [...host.querySelectorAll('[aria-label="Writing criterion scores"] > details')].find(d => d.querySelector("summary")?.textContent?.startsWith("Grammar"))!;
-  expect(grammar.textContent).toContain("Suggested correction:");
+  expect(grammar.textContent).toContain("Suggested corrected excerpt:");
   expect(grammar.textContent).toContain("Some sentences have clear word order.");
   expect(grammar.textContent).not.toContain("No local error requiring correction was identified");
 });

@@ -16,6 +16,8 @@ assert set(DELTA['changes']) == EXPECTED and set(DELTA['added']) == ADDED
 
 
 def before_ai_first(name, data):
+    from speaking_phase3_test_support import before_phase3
+    data = before_phase3(name, data)
     data = before_policy(name, data)
     item = DELTA['changes'].get(name.replace('\\', '/'))
     if not item or hashlib.sha256(data).hexdigest() != item['new']:
@@ -26,6 +28,8 @@ def before_ai_first(name, data):
 
 
 def inventory_before_ai_first(values):
+    from speaking_phase3_test_support import inventory_before_phase3
+    values = inventory_before_phase3(values)
     values = inventory_before_policy(values)
     result = {}
     for name, digest in values.items():
@@ -40,8 +44,9 @@ def inventory_before_ai_first(values):
 
 
 def verify(root):
+    from speaking_phase3_test_support import before_phase3
     verify_policy(root)
     for name, item in DELTA['changes'].items():
-        assert hashlib.sha256((root/name).read_bytes()).hexdigest() == item['new'], name
+        assert hashlib.sha256(before_phase3(name, (root/name).read_bytes())).hexdigest() == item['new'], name
     for name, expected in DELTA['added'].items():
         assert hashlib.sha256(before_policy(name, (root/name).read_bytes())).hexdigest() == expected, name

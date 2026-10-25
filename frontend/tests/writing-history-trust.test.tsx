@@ -40,7 +40,7 @@ it("reproduces the raw-field boundary: valid v3 uses backend review and excludes
   expect(host.textContent).toContain("70%"); expect(transport).toHaveBeenCalledTimes(1);
 });
 it("safe backend fallback is the only feedback source", async () => {
-  transport.mockResolvedValue(response({ ...saved(), review: null, feedback: "Safe backend fallback.", strengths: [], improvements: [] }));
+  transport.mockResolvedValue(response({ ...saved(), review: null, score_breakdown: null, feedback: "Safe backend fallback.", strengths: [], improvements: [] }));
   await mount(); absent(); expect(host.textContent).toContain("Safe backend fallback."); expect(host.textContent).not.toContain("Writing Review");
 });
 it("invalid v3 review cannot carry unsafe top-level prose through the real client", async () => {
@@ -64,7 +64,7 @@ for (const field of ["strengths", "improvements", "feedback"] as const) it(`neve
 });
 async function mountWith(data: any) { transport.mockResolvedValue(response(data)); await mount(); }
 it("missing optional review is supported without raw supplementation", async () => {
-  const data: any = { ...saved(), feedback: "Backend historical feedback.", strengths: null, improvements: null }; delete data.review;
+  const data: any = { ...saved(), score_breakdown: null, feedback: "Backend historical feedback.", strengths: null, improvements: null }; delete data.review;
   await mountWith(data); absent(); expect(host.textContent).toContain("Backend historical feedback.");
 });
 it("missing required API fields fails closed rather than using raw fallback", async () => {
@@ -85,12 +85,12 @@ it("Result and History display the same validated v3 task and assessment", async
   expect(host.textContent).toContain(sample.review.task_reference); expect(host.textContent).toContain(sample.review.assessment.relevance.status.replace(/_/g, " "));
 });
 it("a late Session A response cannot replace Session B", async () => {
-  const a = deferred<Response>(); transport.mockReturnValueOnce(a.promise).mockImplementation(async () => response({ ...saved(), session_id: "B", review: null, feedback: "Trusted session B." }));
+  const a = deferred<Response>(); transport.mockReturnValueOnce(a.promise).mockImplementation(async () => response({ ...saved(), session_id: "B", review: null, score_breakdown: null, feedback: "Trusted session B." }));
   await mount(); api.row = row("B"); await act(async () => router.navigate("/detail/B")); absent(); expect(host.textContent).toContain("Trusted session B.");
   await act(async () => a.resolve(response({ ...saved(), feedback: "Late session A." }))); absent(); expect(host.textContent).not.toContain("Late session A."); expect(host.textContent).toContain("Trusted session B.");
 });
 it("old trusted feedback disappears while the next session loads and fails", async () => {
-  transport.mockResolvedValueOnce(response({ ...saved(), review: null, feedback: "Trusted session A." })); await mount(); expect(host.textContent).toContain("Trusted session A.");
+  transport.mockResolvedValueOnce(response({ ...saved(), review: null, score_breakdown: null, feedback: "Trusted session A." })); await mount(); expect(host.textContent).toContain("Trusted session A.");
   const b = deferred<Response>(); transport.mockReturnValue(b.promise); api.row = row("B"); await act(async () => router.navigate("/detail/B"));
   absent(); expect(host.textContent).not.toContain("Trusted session A."); await act(async () => b.resolve(response({ detail: "Unavailable" }, 502)));
   absent(); expect(host.textContent).not.toContain("Trusted session A."); expect(host.textContent).toContain("temporarily unavailable");

@@ -1,0 +1,2031 @@
+[
+  {
+    "name": "valid",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "action_id_0",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000000",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "action_id_1",
+    "task": {
+      "version": 1,
+      "action_id": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "action_id_2",
+    "task": {
+      "version": 1,
+      "action_id": "12345678-1234-1234-1234-123456789abc",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "action_id_3",
+    "task": {
+      "version": 1,
+      "action_id": "12345678-1234-8234-f234-123456789abc",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "action_id_4",
+    "task": {
+      "version": 1,
+      "action_id": "not-a-uuid",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "action_id_5",
+    "task": {
+      "version": 1,
+      "action_id": "12345678-1234-1234-1234-123456789ABC",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "action_id_6",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001\n",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "action_id_7",
+    "task": {
+      "version": 1,
+      "action_id": "00000000000000000000000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "action_id_8",
+    "task": {
+      "version": 1,
+      "action_id": "{00000000-0000-0000-0000-000000000001}",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "action_id_9",
+    "task": {
+      "version": 1,
+      "action_id": "urn:uuid:00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "action_id_10",
+    "task": {
+      "version": 1,
+      "action_id": " 00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "action_id_11",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001x",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "action_id_12",
+    "task": {
+      "version": 1,
+      "action_id": null,
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "action_id_13",
+    "task": {
+      "version": 1,
+      "action_id": 1,
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "action_id_14",
+    "task": {
+      "version": 1,
+      "action_id": true,
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "material_id_0",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000000",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "material_id_1",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "material_id_2",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "12345678-1234-1234-1234-123456789abc",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "material_id_3",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "12345678-1234-8234-f234-123456789abc",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "material_id_4",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "not-a-uuid",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "material_id_5",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "12345678-1234-1234-1234-123456789ABC",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "material_id_6",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000001\n",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "material_id_7",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000000000000000000000000001",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "material_id_8",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "{00000000-0000-0000-0000-000000000001}",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "material_id_9",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "urn:uuid:00000000-0000-0000-0000-000000000001",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "material_id_10",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": " 00000000-0000-0000-0000-000000000001",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "material_id_11",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000001x",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "material_id_12",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": null,
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "material_id_13",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": 1,
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "material_id_14",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": true,
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "pair_0",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "same"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "same"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "pair_1",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "Read"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "READ"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "pair_2",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "Stra\u00dfe"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "STRASSE"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "pair_3",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\u03c2"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "\u03c3"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "pair_4",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\u0131"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "i"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "pair_5",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\u1c89"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "\u1c8a"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "pair_6",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\u00e9"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "e\u0301"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "pair_7",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\u00df"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "ss"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "pair_8",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\ufb03"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "ffi"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "pair_9",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\u0130"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "i\u0307"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "pair_10",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\u0130"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "i"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "pair_11",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\ud801\udc00"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "\ud801\udc28"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "pair_12",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\u13a0"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "\uab70"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "pair_13",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\u6771\u4eac"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "\u4eac\u90fd"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "pair_14",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\ud83d\ude00"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "\ud83d\ude03"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "pair_15",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "read"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": " read"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "pair_16",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\uff21"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "A"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "pair_17",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "\u0430"
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "a"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "count_0",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "count_1",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 1."
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "count_2",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 1."
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 2."
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "count_3",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 1."
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 2."
+        },
+        {
+          "id": "R3",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 3."
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "count_4",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 1."
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 2."
+        },
+        {
+          "id": "R3",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 3."
+        },
+        {
+          "id": "R4",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 4."
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "count_5",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 1."
+        },
+        {
+          "id": "R2",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 2."
+        },
+        {
+          "id": "R3",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 3."
+        },
+        {
+          "id": "R4",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 4."
+        },
+        {
+          "id": "R5",
+          "kind": "SEMANTIC",
+          "text": "Explain observation 5."
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "text_0",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "text_1",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "text_2",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": true
+  },
+  {
+    "name": "text_3",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "text_4",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "text_5",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": " ",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "text_6",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": null,
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "text_7",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": 1,
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "wrong_requirement_id",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R2",
+          "text": "Describe what you can see.",
+          "kind": "SEMANTIC"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  },
+  {
+    "name": "wrong_requirement_kind",
+    "task": {
+      "version": 1,
+      "action_id": "00000000-0000-0000-0000-000000000001",
+      "material_id": "00000000-0000-0000-0000-000000000002",
+      "level": "B1",
+      "task_type": "OPEN_RESPONSE",
+      "objective": "Describe a synthetic observation.",
+      "requirements": [
+        {
+          "id": "R1",
+          "text": "Describe what you can see.",
+          "kind": "OTHER"
+        },
+        {
+          "id": "R2",
+          "text": "Explain one reason.",
+          "kind": "SEMANTIC"
+        }
+      ],
+      "word_policy": {
+        "minimum_submit": 20,
+        "recommended": [
+          80,
+          120
+        ]
+      }
+    },
+    "accepted": false
+  }
+]

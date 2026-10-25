@@ -37,7 +37,10 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(trace.data['speaking']['verifier_call_count'],1)
         payload=json.loads(call.await_args_list[1].kwargs['messages'][1]['content'])
         self.assertEqual(payload['student_view']['context'],saved['public_context']);self.assertEqual(payload['level'],'B1')
-        self.assertEqual(saved['task'],data['question']);self.assertEqual(saved['instruction'],data['instruction'])
+        expected=data['instruction']
+        if data['task_mode'] in generation.PERSONAL_MODES:expected+=' '+generation.PERSONAL_OPTION
+        self.assertEqual(saved['task'],data['question']);self.assertEqual(saved['instruction'],expected)
+        self.assertEqual(payload['student_view']['instruction'],expected)
         self.assertEqual(saved['task_mode'],data['task_mode']);self.assertEqual(saved['context_requirement'],'CONTEXT_GROUNDED')
         self.assertIn(saved['public_context'],text)
         return saved,a,call

@@ -47,6 +47,15 @@ it("forged navigation score and transcript are ignored",async()=>{
   await mount({pathname:"/student/result",search:"?session=owned",state:{sessionId:"other",score:100,transcript:"FORGED TRANSCRIPT",prompt:"FORGED PROMPT"}});
   expect(host.textContent).toContain("0%");expect(host.textContent).not.toMatch(/FORGED|100%/);expect(fixture.review).toHaveBeenCalledWith("owned");
 });
+it.each(["/student/result?session=owned","/student/history/owned"])("no-local-issue uses a neutral assessment label at low scores on %s",async(entry)=>{
+  const data=saved();
+  data.review.criteria_reviews.forEach(c=>{c.explanation="The answer does not explain the requested reasons.";});
+  fixture.review.mockResolvedValue(data);await mount(entry);
+  expect(host.textContent).toContain("0%");expect(host.textContent).toContain("Assessment: ");
+  expect(host.textContent).toContain("does not explain the requested reasons");
+  expect(host.textContent).not.toContain("Handled well:");
+  expect(globalThis.fetch).not.toHaveBeenCalled();
+});
 it("refresh remount loads the saved result without evaluation or STT",async()=>{
   await mount();await act(async()=>root.unmount());router?.dispose();root=createRoot(host);await mount();
   expect(host.textContent).toContain(saved().speaking_context.transcript);expect(fixture.review).toHaveBeenCalledTimes(2);expect(globalThis.fetch).not.toHaveBeenCalled();

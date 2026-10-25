@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from app.services import grounding, learning_review, openai_service as service
 from app.services.learning_review import parse_corrective_feedback
+from app.services.writing_saved_review import UNAVAILABLE
 from test_phase16f2_review import feedback, ANSWER
 import test_writing_diagnostics as harness
 from writing_targeted_test_support import DELTAS, without_writing_targeted
@@ -167,7 +168,17 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(provider.await_count, 1)
         self.assertEqual(update.call_args.kwargs['data']['writing_text'], original)
-        self.assertEqual(len(response.json()['review']['criteria_reviews']), 4)
+        payload=update.call_args.kwargs['data'];saved=payload['answers'][learning_review.REVIEW_KEY]
+        self.assertIs(learning_review.stored_review(saved),saved)
+        self.assertEqual(saved['version'],1);self.assertEqual(len(saved['criteria_reviews']),4)
+        grammar=next(r for r in saved['criteria_reviews'] if r['criterion']=='grammar')
+        self.assertEqual(grammar['evidence_from_student_answer'],quoted)
+        self.assertEqual(grammar['correction'],corrected);self.assertEqual(grammar['improved_example'],corrected)
+        self.assertIn(quoted,original);self.assertEqual(payload['score'],70)
+        self.assertEqual(response.json()['score'],70);self.assertIsNone(response.json()['review'])
+        self.assertIsNone(response.json()['score_breakdown']);self.assertEqual(response.json()['feedback'],UNAVAILABLE)
+        self.assertEqual(response.json()['strengths'],[]);self.assertEqual(response.json()['improvements'],[])
+        update.assert_called_once();self.assertEqual(provider.await_count,1)
 
     def test_invalid_repair_never_persists(self):
         bad = feedback()

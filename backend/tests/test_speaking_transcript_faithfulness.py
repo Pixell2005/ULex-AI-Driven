@@ -186,4 +186,5 @@ class PreservationTests(unittest.IsolatedAsyncioTestCase):
             a,b=assignments(old),assignments(new)
             for name in a:
                 if name!='TRANSCRIPT_FAITHFUL_REPAIR':self.assertEqual(a[name],b[name],name)
-        self.assertEqual(runtime_identity(),json.loads((ROOT/'docs/feedback-invented-identity-expected.json').read_text()))
+        from speaking_phase3_test_support import identity_before_phase3
+        self.assertEqual(identity_before_phase3(runtime_identity()),json.loads((ROOT/'docs/feedback-invented-identity-expected.json').read_text()))

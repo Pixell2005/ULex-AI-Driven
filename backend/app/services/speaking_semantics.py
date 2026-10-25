@@ -205,6 +205,15 @@ async def _verify(client,kind,payload,*,task_rejection=None,feedback_rejection=N
             'any false with ACCEPTED is INVALID. Do not flip a false check to obtain acceptance, invent a failure to match a reason, '
             'or return an inconsistent object. Resolve the evidence judgment first; keep the reason consistent with it.')
     if kind=='task':
+        system+=(' TASK_ANSWERABILITY_CONTRACT: Check every requirement in BOTH student_view.prompt and student_view.instruction. '
+            'Distinguish topic relevance from substantive support: a named term or stage alone does not support requested methods, results, causal explanations or unseen examples. '
+            'For PERSONAL_REFLECTION, the learner may supply a personal choice or a clearly permitted imagined example; reject compulsory unsupported assumptions about their experience. '
+            'Reflection needs a choice, reason or possible improvement, not a factual source quiz disguised as personal reflection. '
+            'For SCENARIO_ROLEPLAY, the public view must identify the learner role, addressee, situation and communicative goal. '
+            'A clearly imagined situation may add ordinary hypothetical details tied to the source topic; those are not claims about the PDF or the learner. '
+            'Reject a requirement for a real partner reply in a single recorded response, unspecified personal information, or source facts absent from visible context. '
+            'Judge source-dependent clauses against the exact visible excerpt, never the private expected response outline. '
+            'Map a real failure to the existing independent checks and fixed negative reason; uncertainty rejects. Do not automatically accept any mode or invent a missing requirement.')
         system+=(' SELF_CONTAINED PERSONAL_DESCRIPTION, PERSONAL_REFLECTION and OPINION use the learner\'s own experience, choices or reasons as the answer. '
             'The Teacher evidence must genuinely establish that topic or communicative function, but need not contain the learner\'s personal answer. '
             'A short meaningful Speaking-practice instruction can establish that target without a factual story. '
@@ -238,7 +247,18 @@ async def _verify(client,kind,payload,*,task_rejection=None,feedback_rejection=N
             'Every check must be JSON true or false. reason_code must be ONE fixed enum string, never an array or explanation. '
             'No markdown or code fences. All required booleans true iff reason_code == ACCEPTED. '
             'If any boolean is false, reason_code must be an allowed negative enum string.')
-    if kind=='task':diagnostics.speaking_observe('semantic_start')
+    if kind=='task':
+        system+=(' PERSONAL_ASSUMPTION_CHECK: Inspect BOTH public prompt and instruction for every personal clause, '
+            'including mixed source-personal comparisons. A task must not depend on the learner having a particular friend, family member, '
+            'habit, job, possession, event or specialized experience. A clear option to use imagined personal details can make that part answerable; '
+            'reject contradictory demands for real/private facts with no alternative. Evaluate all remaining requirements, not just the presence of an option. '
+            'A grammar example establishes a language pattern, not a person\'s actual routine, reason, consequence or causal relationship. '
+            'Personal possible reasons may be invented only as explicitly imagined examples; source-specific facts must still be supported by visible context. '
+            'An imagined-example option cannot excuse missing source facts, a hidden antecedent, unsupported scientific claims or unclear roleplay. '
+            'Do not accept topic overlap or exact copied examples as sufficient proof of task answerability. '
+            'For B1 require focused productive communication, not mandatory copying of an exact phrase or a list of unrelated questions. '
+            'Use the existing independent checks and fixed negative reasons for observed failures; uncertainty still rejects.')
+        diagnostics.speaking_observe('semantic_start')
     try:data=await request(client,[{'role':'system','content':system},{'role':'user','content':json.dumps(payload)}],tokens=600,call_kind='TASK_VERIFIER' if kind=='task' else 'FEEDBACK_VERIFIER')
     except ValueError:
         if kind=='task':diagnostics.speaking_observe('semantic_result',result='INVALID')

@@ -65,7 +65,7 @@ it("renders natural corrections as text, never HTML", async () => {
   g.corrections = [{ evidence: structuredClone(g.evidence), corrected_text: "<img src=x onerror=alert(1)>", explanation: "A synthetic suggestion." }];
   expect(validReview(r)).toBe(true);
   await act(async () => root.render(<LearningReview review={r as Review} />));
-  expect(host.textContent).toContain("Suggested correction:"); expect(host.querySelector("img")).toBeNull();
+  expect(host.textContent).toContain("Suggested corrected excerpt:"); expect(host.querySelector("img")).toBeNull();
 });
 for (const page of ["Result", "History"]) it(`${page} loads the same trusted v5 endpoint feedback`, async () => {
   const data: any = structuredClone(sample);

@@ -155,10 +155,6 @@ def _semantic_repair(rejection):
 
 def parse(data,transcript):
     review=parse_corrective_feedback(data,transcript,True,semantic_speaking=True)
-    claims=[data['feedback'],*data['strengths'],*data['improvements'],review['improved_version'] or '']
-    claims += [v for row in review['criteria_reviews'] for k,v in row.items() if k!='evidence_from_student_answer' and isinstance(v,str)]
-    if re.search(r'\b(?:pacing|pitch|volume|waveform|breathiness|loudness)\b',' '.join(claims),re.I):
-        raise ValueError('Unsupported audio assessment in transcript feedback.')
     if len(data['feedback'])>500:raise SpeakingFeedbackTextInvalid(SPEAKING_TEXT_FIELDS['feedback'])
     if any(len(data[k])>4 for k in ('strengths','improvements')):
         raise ValueError('Speaking feedback is too long.')
@@ -173,7 +169,13 @@ async def evaluate(question,transcript,level,source=None):
     if level not in CEFR:
         diag.observe(category='CEFR_INVALID')
         raise ValueError('Invalid Speaking CEFR level.')
-    client=provider._get_client(max_retries=0,timeout=60.0)
+    try:
+        client=provider._get_client(max_retries=0,timeout=60.0)
+    except Exception:
+        # Client setup is a service failure, never a defect in Student input.
+        # Do not expose configuration values or arbitrary SDK exceptions.
+        diag.observe(category='PROVIDER_UNAVAILABLE')
+        raise RuntimeError('Speaking evaluation service is unavailable.') from None
     schema={'score':'required JSON integer 0-100 inclusive; advisory only, never a decimal','feedback':'required non-empty string <=500 chars',
         'strengths':['0-4 NON-EMPTY supported observation strings <=1500 chars each; if none use [], NEVER [""]'],
         'improvements':['0-4 NON-EMPTY next-focus strings <=1500 chars each; if none use [], NEVER [""]'],

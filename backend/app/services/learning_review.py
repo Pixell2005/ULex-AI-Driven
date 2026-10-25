@@ -239,8 +239,17 @@ def parse_corrective_feedback(data: dict, answer: str, speaking: bool, *, semant
                      r'\b(?:word|syllable|sentence)\s*stress|\bstress\s*(?:pattern|placement)|'
                      r'\bsound(?:s|ed|ing)?\b.{0,25}\bconfiden\w*|\b(?:audible|vocal)\s*confiden\w*|'
                      r'(?:sp(?:eak|oke|oken|eech)|talk)\w*.{0,25}(?:quick|slow|fast|pace)|'
-                     r'\b(?:paus\w*|timing|delivery|speed|pace|prosody|diction|enunciation|articulation|hesitat\w*|stutter\w*)\b')
-        if re.search(forbidden, ' '.join(claims), re.I):
+                     r'\b(?:prosody|diction|enunciation|articulation|stutter\w*)\b')
+        # Topic words alone are not observations of a Student's voice. In
+        # particular, delivery/pace/pitch/volume may describe material content.
+        # This is a conservative claim filter, not a semantic audio assessor;
+        # the independent feedback verifier still checks no_acoustic_claims.
+        acoustic = r'(?:paus\w*|timing|delivery|speed|pace|pacing|pitch|volume|waveform|breathiness|loudness|hesitat\w*)'
+        attributed = (r'\b(?:your|student\x27s|learner\x27s|speaker\x27s)\s+(?:(?:overall|vocal|voice|speaking|speech|natural)\s+){0,2}' + acoustic + r'\b|'
+                      r'\b(?:improve|adjust|reduce|increase|control)\s+(?:your\s+)?' + acoustic + r'\b')
+        if any(re.search(forbidden, claim, re.I) or re.search(attributed, claim, re.I)
+               or re.fullmatch(r'\s*(?:natural\s+)?' + acoustic + r'[.!]?\s*', claim, re.I)
+               for claim in claims):
             raise ValueError('Unsupported audio assessment in transcript feedback.')
     result = {'version': 2 if writing_v2 else 1, 'criteria_reviews': cleaned, 'improved_version': improved,
             'basis': 'Server-generated speech transcript text only; no audio assessment.' if speaking else 'Submitted writing text'}

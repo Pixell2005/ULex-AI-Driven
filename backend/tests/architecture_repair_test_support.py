@@ -46,7 +46,8 @@ def before_architecture_task_prompt(request):
     name='backend/app/services/speaking_semantics.py';raw=(ROOT/name).read_bytes()
     assert hashlib.sha256(raw).hexdigest()==MANIFEST['changes'][name]['new']
     old=ast.parse(before_architecture(name,raw));new=ast.parse(raw)
-    result=copy.deepcopy(request)
+    from speaking_phase1_test_support import task_prompt_before_phase1
+    result=task_prompt_before_phase1(request)
     for prefix in (' Judge answerability strictly',' For visible_context_sufficient'):
         literal=lambda tree:next(n.value for n in ast.walk(tree) if isinstance(n,ast.Constant) and isinstance(n.value,str) and n.value.startswith(prefix))
         previous,current=literal(old),literal(new)

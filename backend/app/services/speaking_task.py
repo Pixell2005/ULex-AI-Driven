@@ -183,11 +183,11 @@ def _prepare_context(data,material,level,catalog,evidence,mode,form):
         if mode in REQUIRED:_reject('MODE_CONTEXT_MISMATCH','Speaking context is required.','task_mode')
         if data['context_evidence_ids']!=[]:_reject('CONTEXT_ID_SET_INVALID','Speaking context is required.','context_evidence_ids','SELF_NOT_EMPTY')
         diagnostics.speaking_observe('task_facts',stage='SELF_DEPENDENCY')
-        task=evidence['task']
+        task=evidence['task']+' '+evidence['instruction']
         # Obvious hidden references fail locally; semantic student-view checking
         # additionally covers implied facts, pronouns and incomplete comparisons.
         names=set(re.findall(r'\b([A-Z][a-z]{2,})\s+(?:wakes|studies|goes|does|lives|works|eats|says|asks|left|leaves|arrives|arrived|went)\b',material))
-        if any(re.search(r'\b'+re.escape(name)+r'\b',task) for name in names) or re.search(r'\b(?:mentioned|this passage|the story|the dialogue|this lesson)\b',task,re.I):
+        if any(re.search(r'\b'+re.escape(name)+r'\b',task) for name in names) or re.search(r'\b(?:mentioned|(?:the|this) (?:passage|story|dialogue|lesson|material|excerpt))\b',task,re.I):
             # Canonicalize only the form; never rewrite the provider's task or
             # infer missing facts. The verifier must judge this exact public view.
             form='CONTEXT_GROUNDED'

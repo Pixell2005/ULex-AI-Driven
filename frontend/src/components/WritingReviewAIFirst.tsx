@@ -31,7 +31,7 @@ export default function WritingReviewAIFirst({ review }: { review: LearningRevie
   return <section aria-label="Writing assessment" className="min-w-0 space-y-5">
     <header><h2 className="text-xl font-700">Your Writing Assessment</h2>
       <p className="mt-2 text-sm text-gray-600">Feedback on this {review.task!.level} task. Open the details when you want to learn more.</p>
-      <p className="mt-2 text-sm text-gray-600">“Your words” and “Original” show verified text from your answer. Other comments, examples and suggested corrections are from AI. These may paraphrase your ideas or add examples; they are not verified quotations.</p></header>
+      <p className="mt-2 text-sm text-gray-600">“Your words” and “Original excerpt” show verified text from your answer. “Suggested corrected excerpt” is an AI suggestion for that excerpt; check that it keeps your meaning. Additional examples and other comments are from AI, not quotations from your answer.</p></header>
     <section aria-label="Writing feedback summary" className="space-y-4">
       <div className={card}><h3 className="font-700">What went well</h3>
         {well.length ? <ul className="space-y-3 text-sm">{well.map(r => <li key={r.name}>
@@ -53,9 +53,9 @@ export default function WritingReviewAIFirst({ review }: { review: LearningRevie
           <p className="font-700">{label(name)}</p>
           {row.guidance && <p data-writing-ai-comment className="whitespace-pre-line leading-relaxed">{row.guidance}</p>}
           {row.corrections.length ? <div className="rounded-xl bg-gray-50 p-3 space-y-2">
-            <p><strong>Practise this change — Original: </strong><StudentWords text={row.corrections[0].evidence.text}/></p>
-            <p data-writing-ai-comment><strong>Suggested correction: </strong>{row.corrections[0].corrected_text}</p>
-            <p>Write a new sentence using this change. Compare it with the example, then read it to check the meaning.</p>
+            <p><strong>Practise this excerpt — Original excerpt: </strong><StudentWords text={row.corrections[0].evidence.text}/></p>
+            <p data-writing-ai-comment><strong>Suggested corrected excerpt: </strong>{row.corrections[0].corrected_text}</p>
+            <p>Use this example to practise one suggested change; it is not a list of all errors. Write a new sentence, then read it to check the meaning.</p>
           </div> : <p><strong>Check this part of your task: </strong>{row.performance_basis?.task_expectation ?? review.task!.objective}</p>}
         </li>) : <li className="space-y-2"><p>Optional: write another response to this task:</p><p>{review.task!.objective}</p>
           <p>Before finishing, check: {review.task!.requirements[0].text}</p></li>}</ol>
@@ -74,8 +74,8 @@ export default function WritingReviewAIFirst({ review }: { review: LearningRevie
             {r.finding === "NO_ISSUE" && <p>{r.performance_basis ? "No local error requiring correction was identified. This does not imply complete rubric achievement." : "No supported issue identified for this criterion."}</p>}
             {r.guidance && (goals.some(g => g.name === name) ? <p><strong>{r.finding === "NO_ISSUE" ? "Development target — not a correction: " : "Learning target: "}</strong><a className="underline" href={`#${goalId}`}>Read your {label(name)} practice step above.</a></p> :
               <p data-writing-ai-comment><strong>{r.finding === "NO_ISSUE" ? "Development target — not a correction: " : "Learning target: "}</strong>{r.guidance}</p>)}
-            {r.corrections.map((c, i) => <div key={i} className="border-t pt-3 space-y-2"><p><strong>Original: </strong><StudentWords text={c.evidence.text}/></p>
-              <p data-writing-ai-comment><strong>Suggested correction: </strong>{c.corrected_text}</p><p data-writing-ai-comment>{c.explanation}</p></div>)}
+            {r.corrections.map((c, i) => <div key={i} className="border-t pt-3 space-y-2"><p><strong>Original excerpt: </strong><StudentWords text={c.evidence.text}/></p>
+              <p data-writing-ai-comment><strong>Suggested corrected excerpt: </strong>{c.corrected_text}</p><p data-writing-ai-comment>{c.explanation}</p></div>)}
             {r.correction_unavailable_reason && <p>A safe local correction was not supplied. Use the explanation and learning target above.</p>}
             <details className="rounded-xl bg-gray-50 p-3 space-y-2"><summary className="cursor-pointer font-600">Why this score? View task, level and original words</summary>
               {r.performance_basis && <div className="space-y-2 mt-3">

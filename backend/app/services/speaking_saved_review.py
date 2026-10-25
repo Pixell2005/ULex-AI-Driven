@@ -8,8 +8,26 @@ def bounded(value,maximum):
     return value if isinstance(value,str) and value.strip() and len(value)<=maximum else None
 
 
-def public_review(review):
-    if not review or 'criteria_reviews' not in review:return None
+def public_review(review,row):
+    """Certify only durable scores and exact quotes bound to server STT state.
+
+    Missing legacy provenance omits details, not the historical basic result.
+    No row is rewritten and no academic decision is recomputed.
+    """
+    from app.services.learning_review import stored_review,CRITERIA
+    review=stored_review(review)
+    if not review or review.get('version')!=1 or 'criteria_reviews' not in review:return None
+    try:
+        if not state(row):return None
+    except HTTPException:return None
+    breakdown=row.get('score_breakdown')
+    if (not isinstance(breakdown,dict) or set(breakdown)!=set(CRITERIA)
+        or any(type(v) is not int or not 0<=v<=100 for v in breakdown.values())
+        or type(row.get('score')) is not int or row['score']!=(sum(breakdown.values())+2)//4):return None
+    for criterion in review['criteria_reviews']:
+        if criterion['score']!=breakdown[criterion['criterion']]:return None
+        quote=criterion.get('evidence_from_student_answer')
+        if quote is not None and (len(quote)>250 or quote not in row['writing_text']):return None
     fields=('criterion','score','what_was_good','issue','evidence_from_student_answer',
         'correction','explanation','improved_example','practice_tip')
     return {'version':1,'basis':review['basis'],'improved_version':review.get('improved_version'),

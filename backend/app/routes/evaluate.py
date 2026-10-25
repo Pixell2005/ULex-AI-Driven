@@ -77,7 +77,15 @@ async def reject_duplicate_keys(request: Request) -> None:
         raise HTTPException(400, 'Malformed answer payload or duplicate question index.')
 
 
-def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUser, questions=None) -> EvaluateResponse:
+def _writing_projection(row, session_id, owner_id, canonical=None):
+    from app.services.writing_saved_review import project, RecordUnavailable
+    try:
+        return project(row, session_id=session_id, owner_id=owner_id, read=supabase_get_one, canonical=canonical)
+    except RecordUnavailable:
+        raise HTTPException(502, 'Could not confirm your saved Writing result.') from None
+
+
+def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUser, questions=None, *, writing_context=None) -> EvaluateResponse:
     """Recover only the same durable submission; zero is a completed score."""
     if row.get('score') is None:
         raise HTTPException(409, 'Practice completion could not be confirmed. Please retry.')
@@ -93,13 +101,16 @@ def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUse
             body.answer = speaking.authoritative(row, body.transcription_receipt, body.answer)
         matches = isinstance(row.get('writing_text'), str) and row['writing_text'].strip() == (body.answer or '').strip()
         review = answers.get(REVIEW_KEY)
-        review = stored_review(review)
+        review = stored_review(review) if skill != 'writing' else None
     if not matches:
         raise HTTPException(409, 'This practice is already completed with a different submission. Start a new practice to try again.')
     safe={}
     if skill=='writing':
-        from app.services.writing_ai_first import saved_fields
-        safe=saved_fields(answers.get(REVIEW_KEY),review)
+        safe=_writing_projection(row, body.session_id, str(row['student_id']), writing_context)
+        review=safe['review']
+    elif skill=='speaking':
+        from app.services.speaking_saved_review import public_review
+        review=public_review(review,row)
     return EvaluateResponse(success=True, session_id=body.session_id, skill=skill, score=row['score'],
         feedback=safe.get('feedback',row.get('feedback') or ''), strengths=safe.get('strengths',row.get('strengths')), improvements=safe.get('improvements',row.get('improvements')),
         score_breakdown=safe.get('score_breakdown',row.get('score_breakdown')), review=review if str(row['student_id']) == user.user_id else None)
@@ -175,6 +186,13 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
 
     if skill not in ("reading", "listening", "writing", "speaking"):
         raise HTTPException(status_code=400, detail=f"Unsupported skill for evaluation: '{skill}'.")
+
+    # Completed Writing uses the same authority/fallback policy as GET, even when
+    # a question/action has disappeared. Different submitted text still conflicts.
+    if skill == 'writing' and session_row.get('score') is not None:
+        if not (body.answer or '').strip():
+            raise HTTPException(400, 'Writing answer cannot be empty.')
+        return _completed_response(session_row, body, _user)
 
     diag.observe(stage="TASK_LOAD")
     # Objective evaluation loads every indexed question, not only position zero.
@@ -255,9 +273,6 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         # Writing — OpenAI subjective evaluation
         if not (body.answer or '').strip():
             raise HTTPException(status_code=400, detail="Writing answer cannot be empty.")
-
-        if session_row.get('score') is not None:
-            return _completed_response(session_row, body, _user)
 
         from app.services.writing_policy import POLICY, word_count
         if word_count(body.answer) < POLICY['minimum_submit']:
@@ -342,6 +357,21 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
             return _completed_response(winner, body, _user, question_rows if skill in ('reading', 'listening') else None)
         raise HTTPException(502, 'Could not confirm your saved result. Retry the same submission.')
 
+    if skill == 'writing':
+        from app.services.writing_saved_review import REQUIRED_ROW
+        committed = persisted
+        if not isinstance(committed, dict) or not REQUIRED_ROW.issubset(committed):
+            try:
+                committed = supabase_get_one('practice_sessions', {'id': body.session_id}, SESSION_COLS)
+            except (RuntimeError, ValueError):
+                raise HTTPException(502, 'Could not confirm your saved Writing result.') from None
+        if not committed or str(committed.get('student_id')) != str(session_row['student_id']):
+            raise HTTPException(409, 'Practice session changed or disappeared; evaluation was not saved.')
+        canonical = dict(session_id=body.session_id, owner_id=str(session_row['student_id']),
+                         material_id=str(session_row.get('material_id')), level=level,
+                         question=question_text, envelope=envelope)
+        return _completed_response(committed, body, _user, writing_context=canonical)
+
     # ── Step 7: Return response (correct_index excluded) ──────────────────────
     if skill == "speaking":diag.observe(stage="SUCCESS", persistence_succeeded=True)
     return EvaluateResponse(
@@ -383,16 +413,17 @@ async def get_session_review(session_id: str, user: AuthenticatedUser = Depends(
             review = objective_review(questions, answers, row['skill'])
         else:
             review = answers.get(REVIEW_KEY)
-            review = stored_review(review)
+            review = stored_review(review) if row['skill'] != 'writing' else None
         result = {k: row.get(k) for k in ('skill', 'score', 'feedback', 'strengths', 'improvements', 'score_breakdown')}
         result['feedback'] = row.get('feedback') or ''  # Historical NULL feedback keeps its score.
         if row['skill']=='writing':
-            from app.services.writing_ai_first import saved_fields
-            result.update(saved_fields(answers.get(REVIEW_KEY),review))
+            projected = _writing_projection(row, session_id, user.user_id)
+            review = projected.pop('review')
+            result.update(projected)
         if row['skill'] == 'speaking':
             from app.services.speaking_saved_review import context, public_review
             result['speaking_context'] = context(row,read=supabase_get_one)
-            review = public_review(review)
+            review = public_review(review,row)
         return result | {'success': True, 'session_id': session_id, 'review': review}
     except (RuntimeError, ValueError):
         raise HTTPException(502, 'Could not load completed review.')

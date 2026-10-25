@@ -1,4 +1,5 @@
 import { writingPolicy, writingWordCount } from "./writing-policy";
+import { canonicalWritingUuid, uniqueWritingRequirements } from "./writing-task-validation";
 import presentation from "../../../backend/app/services/writing_v3_presentation.json";
 export interface WritingTask {
   version: 1; action_id: string; material_id: string; level: string; task_type: "OPEN_RESPONSE"; objective: string;
@@ -24,10 +25,10 @@ export function validWritingV3(v:Record<string,any>):boolean {
  try {
   const t=v.task,a=v.assessment,answer=v.answer_text;
   if(v.version!==3||v.skill!=="writing"||v.basis!=="Submitted writing: textual facts and attributed AI assessments."||v.improved_version!==null||"question_reviews" in v||!text(answer,10000))return false;
-  if(!keys(t,["version","action_id","material_id","level","task_type","objective","requirements","word_policy"])||t.version!==1||t.task_type!=="OPEN_RESPONSE"||!text(t.action_id)||!text(t.material_id)||!text(t.objective,400))return false;
+  if(!keys(t,["version","action_id","material_id","level","task_type","objective","requirements","word_policy"])||t.version!==1||t.task_type!=="OPEN_RESPONSE"||!canonicalWritingUuid(t.action_id)||!canonicalWritingUuid(t.material_id)||!text(t.objective,400))return false;
   const policy=writingPolicy(t.level);
   if(!policy.recommended||!keys(t.word_policy,["minimum_submit","recommended"])||t.word_policy.minimum_submit!==policy.minimum||JSON.stringify(t.word_policy.recommended)!==JSON.stringify(policy.recommended))return false;
-  if(!Array.isArray(t.requirements)||t.requirements.length<1||t.requirements.length>4||!t.requirements.every((r:any,i:number)=>keys(r,["id","text","kind"])&&r.id===`R${i+1}`&&r.kind==="SEMANTIC"&&text(r.text,200)))return false;
+  if(!Array.isArray(t.requirements)||t.requirements.length<1||t.requirements.length>4||!t.requirements.every((r:any,i:number)=>keys(r,["id","text","kind"])&&r.id===`R${i+1}`&&r.kind==="SEMANTIC"&&text(r.text,200))||!uniqueWritingRequirements(t.requirements))return false;
   if(v.task_reference!==t.objective+"\n\nRequirements:\n"+t.requirements.map((r:any,i:number)=>`${i+1}. ${r.text}`).join("\n")||v.answer_word_count!==writingWordCount(answer))return false;
   if(!keys(a,["version","task_id","score","score_breakdown","relevance","coverage","criteria"])||a.version!==3||a.task_id!==t.action_id||!integer(a.score)||!keys(a.score_breakdown,names)||!Object.values(a.score_breakdown).every(integer))return false;
   const quote=(q:any)=>q===null||(text(q,250)&&answer.includes(q));

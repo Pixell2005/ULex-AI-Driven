@@ -68,7 +68,7 @@ it.each(["writing", "speaking"])("%s criterion correction explains exact words a
   expect(host.textContent).toContain("Correction: I go to campus."); expect(host.textContent).toContain("Use go to + place.");
   expect(host.textContent).toContain(skill === "speaking" ? "Improved Example" : "Improved version — AI learning example");
   expect(host.textContent).not.toMatch(/pronunciation|accent|intonation|speech rate|audio quality/i);
-  expect(host.textContent).toContain("Handled well:");
+  expect(host.textContent).toContain(skill === "speaking" ? "Assessment:" : "Handled well:");
 });
 it.each([Result, PracticeDetail])("%s historical session keeps original feedback without fabricating review", async Page => {
   fixture.review.mockResolvedValue({ session_id: "owned", skill: "reading", score: 60, feedback: "Historical feedback", strengths: ["Original strength"], review: null });

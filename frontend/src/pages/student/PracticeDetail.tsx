@@ -217,8 +217,13 @@ export default function PracticeDetail() {
   const feedback = session.skill === "writing"
     ? (writingResult?.identity === identity ? writingResult.data : null)
     : session;
-  const breakdownEntries = completed && session.score_breakdown
-    ? Object.entries(session.score_breakdown).map(([name, score]) => ({
+  const trustedBreakdown = session.skill === "writing"
+    ? (writingResult?.identity === identity && writingResult.data.session_id === id
+      && writingResult.data.session_id === session.id && writingResult.data.skill === "writing"
+      ? writingResult.data.score_breakdown : null)
+    : session.score_breakdown;
+  const breakdownEntries = completed && trustedBreakdown
+    ? Object.entries(trustedBreakdown).map(([name, score]) => ({
         name: name.charAt(0).toUpperCase() + name.slice(1),
         score: Number(score),
       }))

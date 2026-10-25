@@ -129,7 +129,16 @@ class CompletenessTests(unittest.IsolatedAsyncioTestCase):
         data=PERSONAL|{'question':'Describe many distant facts and every part of this material.'}
         negative=decision(failed='speaking_suitable',reason='NOT_PRODUCTIVE')
         outcome,trace,call=await self.run_case(data,MATERIAL,[data,negative]*2)
+        # Explicit unseen-material dependency now fails locally on the thin
+        # Speaking instruction source, before any semantic verifier is invoked.
+        self.assertEqual(outcome[0],'ValueError');self.assertEqual(call.await_count,2)
+        self.assertEqual(trace.data['speaking']['verifier_call_count'],0)
+        # Without that local dependency signal, the independent semantic breadth
+        # verdict still rejects both candidates; no automatic acceptance by mode.
+        data=data|{'question':'Describe many distant facts and every part of the topic.'}
+        outcome,trace,call=await self.run_case(data,MATERIAL,[data,negative]*2)
         self.assertEqual(outcome[0],'ValueError');self.assertEqual(call.await_count,4)
+        self.assertEqual(trace.data['speaking']['semantic_rejection_count'],2)
     async def test_required_anchor_corrupt_offset_cannot_claim_coverage(self):
         catalog=source.evidence_catalog(NARRATIVE);catalog['E2']['start']=0
         data=PERSONAL|{'context_requirement':'CONTEXT_GROUNDED','context_evidence_ids':['E1','E2']}

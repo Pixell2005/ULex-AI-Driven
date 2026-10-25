@@ -44,7 +44,8 @@ class SchemaTests(unittest.TestCase):
         # The evaluator prompt/repair code changed; all score identity flags stay frozen.
         self.assertEqual({k:v for k,v in updated.items() if k!='source_signature'},
                          {k:v for k,v in expected.items() if k!='source_signature'})
-        self.assertEqual(runtime_identity(),updated)
+        from speaking_phase3_test_support import identity_before_phase3
+        self.assertEqual(identity_before_phase3(runtime_identity()),updated)
         before=json.loads((ROOT/'docs/speaking-feedback-schema-baseline.json').read_text())
         allowed={'backend/app/routes/ai.py','backend/app/routes/evaluate.py','backend/app/routes/speaking_pending.py','backend/app/routes/transcribe.py','backend/app/services/speaking_state.py','frontend/src/lib/speaking-pending.ts','frontend/src/pages/student/Exercise.tsx','frontend/src/pages/student/GeneratePractice.tsx','backend/app/services/speaking_semantics.py','backend/app/core/evaluation_diagnostics.py'}
         # Current task's source edits are authorized; other paths remain frozen.

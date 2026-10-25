@@ -53,7 +53,7 @@ export default function SpeakingSavedResult({ data, onNavigate, notice }: { data
         <summary className="cursor-pointer font-700 capitalize">{c.criterion} — {c.score}%</summary>
         <div className="mt-3 space-y-2">
           <p><strong>What went well: </strong>{c.what_was_good}</p>
-          <p><strong>{c.issue ? "Issue: " : "Handled well: "}</strong>{c.issue ?? c.explanation}</p>
+          <p><strong>{c.issue ? "Issue: " : "Assessment: "}</strong>{c.issue ?? c.explanation}</p>
           {c.evidence_from_student_answer && <blockquote className="bg-gray-50 rounded-xl p-3">Your words: “{c.evidence_from_student_answer}”</blockquote>}
           {c.correction && <p><strong>Correction: </strong>{c.correction}</p>}
           {c.issue && <p><strong>Why: </strong>{c.explanation}</p>}

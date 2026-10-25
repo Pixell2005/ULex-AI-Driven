@@ -167,7 +167,8 @@ class RouteTests(unittest.TestCase):
     def run_case(self,outputs,*,enabled=True,broken_sink=False):
         traces=[];create=AsyncMock(side_effect=[reply(v) for v in outputs]);client=NS(chat=NS(completions=NS(create=create)))
         row={'id':SESSION,'student_id':USER,'skill':'writing','cefr_level_at_session':'B1','score':None,'answers':{}}
-        with patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),patch('app.routes.evaluate.supabase_get_one',side_effect=[row,{'id':'question','question_text':'Describe your morning.'}]),patch('app.routes.evaluate.supabase_update_one',return_value={'id':SESSION}) as update,patch.object(service,'_get_client',return_value=client),patch.object(diag.settings,'GENERATION_DIAGNOSTICS',enabled),patch.object(diag.settings,'APP_ENV','test'),patch.object(diag,'_emit',side_effect=RuntimeError('private sink') if broken_sink else lambda trace:traces.append(copy.deepcopy(trace))):
+        from writing_saved_review_test_support import commit
+        with patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),patch('app.routes.evaluate.supabase_get_one',side_effect=lambda table,*a,**k:row if table=='practice_sessions' else {'id':'question','question_text':'Describe your morning.'}),patch('app.routes.evaluate.supabase_update_one',side_effect=commit(row)) as update,patch.object(service,'_get_client',return_value=client),patch.object(diag.settings,'GENERATION_DIAGNOSTICS',enabled),patch.object(diag.settings,'APP_ENV','test'),patch.object(diag,'_emit',side_effect=RuntimeError('private sink') if broken_sink else lambda trace:traces.append(copy.deepcopy(trace))):
             result=self.client.post('/api/ai/evaluate',json={'session_id':SESSION,'answer':ANSWER})
         return result,traces,update,create
 
@@ -219,4 +220,5 @@ class PreservationTests(unittest.TestCase):
         now=historical_inventory(now,before)
         self.assertEqual({n for n in set(before)|set(now) if before.get(n)!=now.get(n)},{'backend/app/services/openai_service.py','backend/app/core/writing_evaluation_diagnostics.py'})
         from speaking_runtime_identity_test_support import runtime_identity
-        self.assertEqual(runtime_identity(),json.loads((ROOT/'docs/feedback-invented-identity-expected.json').read_text()))
+        from speaking_phase3_test_support import identity_before_phase3
+        self.assertEqual(identity_before_phase3(runtime_identity()),json.loads((ROOT/'docs/feedback-invented-identity-expected.json').read_text()))

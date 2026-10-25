@@ -125,12 +125,24 @@ class PolicyTests(unittest.IsolatedAsyncioTestCase):
             with TestClient(app) as client,patch('app.services.writing_task.load',return_value=None):
                 for level in LEVELS:
                     for count in (19,20,POLICY['recommended'][level][0]-1,POLICY['recommended'][level][1]+1,600):
-                        row=dict(id=SESSION,student_id=USER,skill='writing',score=None,cefr_level_at_session=level)
+                        row=dict(id=SESSION,student_id=USER,skill='writing',score=None,cefr_level_at_session=level,writing_text=None)
+                        def commit_row(*,table,filters,data):
+                            self.assertEqual(table,'practice_sessions')
+                            if filters!={'id':row['id'],'student_id':row['student_id'],'score':None} or row['score'] is not None:
+                                return None
+                            row.update(copy.deepcopy(data))
+                            return copy.deepcopy(row)
+                        pending=copy.deepcopy(row)
+                        for invalid_filter in ({'id':'wrong-session','student_id':USER,'score':None},
+                                               {'id':SESSION,'student_id':'wrong-owner','score':None},
+                                               {'id':SESSION,'student_id':USER,'score':70}):
+                            self.assertIsNone(commit_row(table='practice_sessions',filters=invalid_filter,data={'score':99}))
+                            self.assertEqual(row,pending)
                         evaluator=AsyncMock(return_value=service.EvaluationResult(70,'Review the response.',[],[],{c:70 for c in review.CRITERIA}))
                         answer=' '.join(['word']*count)
-                        with patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),patch('app.routes.evaluate.supabase_get_one',return_value=row),\
+                        with patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),patch('app.routes.evaluate.supabase_get_one',side_effect=lambda *a,**k:copy.deepcopy(row)),\
                              patch('app.routes.evaluate.supabase_select',return_value=[{'question_text':'Describe your study activities.'}]),\
-                             patch('app.routes.evaluate.evaluate_writing',evaluator),patch('app.routes.evaluate.supabase_update_one',return_value={'id':SESSION}) as update:
+                             patch('app.routes.evaluate.evaluate_writing',evaluator),patch('app.routes.evaluate.supabase_update_one',side_effect=commit_row) as update:
                             response=client.post('/api/ai/evaluate',json={'session_id':SESSION,'answer':answer})
                         with self.subTest(level=level,count=count):
                             self.assertEqual(response.status_code,422 if count<20 else 200)
@@ -139,6 +151,12 @@ class PolicyTests(unittest.IsolatedAsyncioTestCase):
                             if count>=20:
                                 self.assertEqual(evaluator.call_args.kwargs['level'],level)
                                 self.assertEqual(response.json()['score'],70)
+                                self.assertEqual(row['writing_text'],answer.strip());self.assertEqual(row['score'],70)
+                                self.assertEqual(row['score_breakdown'],{c:70 for c in review.CRITERIA})
+                                winner=copy.deepcopy(row)
+                                self.assertIsNone(commit_row(table='practice_sessions',filters={'id':SESSION,'student_id':USER,'score':None},data={'score':99,'writing_text':'different'}))
+                                self.assertEqual(row,winner)
+                            else:self.assertEqual(row,pending)
         finally:
             app.dependency_overrides.clear();app.dependency_overrides.update(previous)
 

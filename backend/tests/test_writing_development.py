@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 from app.services.learning_review import parse_corrective_feedback, stored_review, REVIEW_KEY
 from app.services import writing_development as dev
+from app.services.writing_saved_review import UNAVAILABLE
 from test_phase16f2_review import feedback, ANSWER
 from test_writing_speaking_contract_repair import UNSAFE
 import test_writing_diagnostics as harness
@@ -164,12 +165,23 @@ class PersistenceTests(unittest.TestCase):
         response,_,update,create=self.fixture.run_case([developmental(example=True)])
         self.assertEqual(response.status_code,200);self.assertEqual(create.await_count,1)
         payload=update.call_args.kwargs['data'];saved=payload['answers'][REVIEW_KEY]
-        self.assertEqual(response.json()['review'],saved);self.assertEqual(saved['version'],2)
+        self.assertEqual(saved['version'],2);self.assertIs(stored_review(saved),saved)
+        self.assertEqual(payload['writing_text'],ANSWER);self.assertEqual(payload['score'],70)
+        self.assertIsNone(response.json()['review']);self.assertIsNone(response.json()['score_breakdown'])
+        self.assertEqual(response.json()['score'],payload['score']);self.assertEqual(response.json()['feedback'],UNAVAILABLE)
+        self.assertEqual(response.json()['strengths'],[]);self.assertEqual(response.json()['improvements'],[])
         filters=update.call_args.kwargs['filters'];self.assertIsNone(filters['score']);self.assertEqual(filters['student_id'],USER)
         row=dict(id=SESSION,student_id=USER,skill='writing',**payload)
-        with patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),patch('app.routes.evaluate.supabase_get_one',return_value=row):
+        original=copy.deepcopy(row)
+        with patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),patch('app.routes.evaluate.supabase_get_one',return_value=row),\
+             patch('app.routes.evaluate.supabase_update_one') as rewrite,patch.object(harness.service,'_get_client') as regrade:
             history=self.fixture.client.get('/api/ai/review/'+SESSION)
-        self.assertEqual(history.status_code,200);self.assertEqual(history.json()['review'],saved)
+        self.assertEqual(history.status_code,200);self.assertEqual(history.json()['score'],70)
+        self.assertIsNone(history.json()['review']);self.assertIsNone(history.json()['score_breakdown'])
+        self.assertEqual(history.json()['feedback'],UNAVAILABLE);self.assertEqual(history.json()['strengths'],[]);self.assertEqual(history.json()['improvements'],[])
+        self.assertEqual(row,original);self.assertEqual(payload['answers'][REVIEW_KEY],original['answers'][REVIEW_KEY])
+        self.assertIs(stored_review(row['answers'][REVIEW_KEY]),saved)
+        rewrite.assert_not_called();regrade.assert_not_called();self.assertEqual(create.await_count,1)
 
     def test_invalid_developmental_feedback_never_persists(self):
         bad=developmental();bad['criteria_reviews'][0]['improved_example']='I visited Paris.'
@@ -178,10 +190,19 @@ class PersistenceTests(unittest.TestCase):
 
     def test_history_v1_still_readable(self):
         old=parse_corrective_feedback(feedback(),ANSWER,False,structured_writing=True)
+        self.assertIs(stored_review(old),old)
         row=dict(id=SESSION,student_id=USER,skill='writing',score=70,answers={REVIEW_KEY:old})
-        with patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),patch('app.routes.evaluate.supabase_get_one',return_value=row):
+        row.update(feedback='UNVERIFIED_LEGACY_FEEDBACK',strengths=['UNVERIFIED_LEGACY_STRENGTH'],improvements=['UNVERIFIED_LEGACY_IMPROVEMENT'])
+        original=copy.deepcopy(row)
+        with patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),patch('app.routes.evaluate.supabase_get_one',return_value=row),\
+             patch('app.routes.evaluate.supabase_update_one') as rewrite,patch.object(harness.service,'_get_client') as regrade:
             history=self.fixture.client.get('/api/ai/review/'+SESSION)
-        self.assertEqual(history.status_code,200);self.assertEqual(history.json()['review'],old)
+        self.assertEqual(history.status_code,200);self.assertEqual(history.json()['score'],70)
+        self.assertIsNone(history.json()['review']);self.assertIsNone(history.json()['score_breakdown'])
+        self.assertEqual(history.json()['feedback'],UNAVAILABLE);self.assertEqual(history.json()['strengths'],[]);self.assertEqual(history.json()['improvements'],[])
+        self.assertNotIn('UNVERIFIED_LEGACY',history.text)
+        self.assertEqual(row,original);self.assertIs(stored_review(row['answers'][REVIEW_KEY]),old)
+        rewrite.assert_not_called();regrade.assert_not_called()
 
 
 if __name__=='__main__':unittest.main()

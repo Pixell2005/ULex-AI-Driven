@@ -8,6 +8,10 @@ from app.services.speaking_viability import compatible_modes,compatible,signals
 from app.services.speaking_task import prepare,MODES,FORMS,REQUIRED,planned_window,variety_cost,classify
 from app.services.speaking_semantics import CEFR,TASK_CHECKS,request,verify_task as verify
 
+PERSONAL_MODES=frozenset(('PERSONAL_DESCRIPTION','PERSONAL_REFLECTION','CONTEXT_PERSONAL_COMPARISON','OPINION'))
+PERSONAL_OPTION=('You may use an imagined person or situation for personal details. '
+                 'Keep facts from the text unchanged.')
+
 
 def _answerability_retry(material,recent,source,source_kind,catalog,data):
     """Hard compatibility first; deterministic different region, anchor or mode."""
@@ -86,6 +90,22 @@ async def generate(material,level,recent,scores):
         'recent_tasks':[s[:1000] for s in recent[:40]],
         'retry_constraints':retry})}
     system+=' The server allowed_modes is a hard compatibility bound. Choose only from it. All evidence_id and context_evidence_ids MUST belong to the offered catalog/window. The source is an exact prevalidated contiguous window; do not request evidence outside it. If context_grounded_allowed is false, use SELF_CONTAINED with no source-fact dependencies. A short communicative instruction supports a focused personal task, not invented contextual comparisons. max_context_evidence_ids is a HARD SERVER LIMIT: never return more context_evidence_ids than that value.'
+    system+=(' SPOKEN_TASK_CLARITY: Use short, direct English instructions at every CEFR level; CEFR controls the expected spoken performance, not the learner age. '
+        'Treat every clause in question AND instruction as a real requirement. Each must be answerable, coherent with the same objective and supported by the selected source when it asks for source facts. '
+        'Naming a method, stage or concept does not explain its details, effects or causes; do not require those missing facts. '
+        'For personal reflection, ask for the learner own choice, reason or possible improvement tied to this topic; do not assume they have done a specialized activity or experienced a particular event. '
+        'Where experience is optional, explicitly allow an imagined example. Do not require an invented personal history or claim that a hypothetical example is a PDF fact. '
+        'For roleplay, state who the learner is, whom they address, the situation and one speaking goal in the public question/instruction. '
+        'Make clear when a situation is imagined. Ask only for actions that role can perform in this single spoken response; never require an actual partner reply, unseen dialogue, external facts or unspecified facts about another person. '
+        'Any source-dependent roleplay requirement must be supported by the exact visible context, not by the private expected response outline.')
+    system+=(' PERSONAL_ANSWERABILITY: Personal details must be optional: the Student may choose a real or imagined person or situation. '
+        'This applies to description, reflection, opinion and mixed source-personal comparison, including friends and family. '
+        'Never presuppose a particular family member, habit, experience, cause or consequence. Do not require private information. '
+        'The server appends a public imagined-example option for personal modes; reserve 110 characters of the instruction limit for it. '
+        'Do not contradict that option by insisting on a real experience. Hypothetical personal details are learner examples, never PDF facts. '
+        'If the source only illustrates a language form, use it for meaningful communication; do not claim it provides a factual routine, reason or effect. '
+        'The learner may supply possible reasons for an explicitly imagined scenario. Do not require exact sentence copying or a mandatory target phrase. '
+        'For B1 ask for one focused description, choice or comparison with a closely related reason/example, using simple direct English.')
     messages=[{'role':'system','content':system},packet(source,source_kind,catalog)]
     fallback=None;penalty=float('inf');retry=None
     for attempt in range(2):
@@ -99,6 +119,14 @@ async def generate(material,level,recent,scores):
                 retry['required_mode'] and data.get('task_mode')!=retry['required_mode'] or
                 retry['allowed_evidence_ids'] and data.get('evidence_id') not in retry['allowed_evidence_ids']):
                 raise ValueError('Alternative Speaking task did not follow the compatible retry plan.')
+            # Public answerability option, not a semantic classifier or a repair
+            # of source facts. Invalid provider field types/lengths still reach
+            # the normal parser unchanged. Never truncate to fit the option.
+            if (type(data) is dict and type(data.get('task_mode')) is str and data['task_mode'] in PERSONAL_MODES
+                    and type(data.get('instruction')) is str
+                    and data['instruction'].strip() and len(data['instruction'])<=500
+                    and not data['instruction'].endswith(PERSONAL_OPTION)):
+                data={**data,'instruction':data['instruction']+' '+PERSONAL_OPTION}
             evidence=prepare(data,source,level,catalog)
             constraints=json.loads(messages[1]['content'])
             if evidence['task_mode'] not in constraints['allowed_modes'] or (

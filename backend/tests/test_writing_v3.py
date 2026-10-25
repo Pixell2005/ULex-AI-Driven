@@ -208,13 +208,15 @@ class RouteTests(unittest.TestCase):
         from fastapi.testclient import TestClient
         from app.main import app
         from app.core.auth import get_current_user
-        value=value or envelope();fake,call=client(*outputs);row=dict(id=SESSION,student_id=USER,material_id=MATERIAL,skill='writing',score=None,answers={},cefr_level_at_session='B1')
+        value=value or envelope();fake,call=client(*outputs);row=dict(id=SESSION,student_id=USER,material_id=value['material_id'],skill='writing',score=None,answers={},cefr_level_at_session=value['level'])
         previous=dict(app.dependency_overrides);app.dependency_overrides[get_current_user]=lambda:IDENTITY
         try:
             with TestClient(app) as browser,patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),\
                  patch('app.routes.evaluate.supabase_get_one',side_effect=lambda table,*a,**k:row if table=='practice_sessions' else {'id':'question','question_text':value['question']}),\
-                 patch('app.services.writing_task.load',return_value=value),patch('app.routes.evaluate.supabase_update_one',return_value={'id':SESSION}) as update,\
+                 patch('app.services.writing_task.load',return_value=value),patch('app.routes.evaluate.supabase_update_one') as update,\
                  patch.object(service,'_get_client',return_value=fake),patch('app.services.writing_ai_first.evaluate',side_effect=v3.evaluate):
+                from writing_saved_review_test_support import commit
+                update.side_effect=commit(row)
                 response=browser.post('/api/ai/evaluate',json={'session_id':SESSION,'answer':ANSWER})
                 if response.status_code==200:
                     row.update(update.call_args.kwargs['data'])
@@ -273,7 +275,8 @@ class PreservationTests(unittest.TestCase):
                  'backend/app/routes/ai.py':{'generate_exercise_endpoint','ExerciseResponse'},
                  'backend/app/routes/evaluate.py':{'_evaluate_session','_completed_response','get_session_review'}}
         for name,changed in allowed.items():
-            raw=(ROOT/name).read_bytes()
+            from speaking_phase3_test_support import before_phase3
+            raw=before_phase3(name,(ROOT/name).read_bytes())
             declarations=lambda data:{n.name:ast.dump(n) for n in ast.parse(data).body
                         if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)) and n.name not in changed}
             self.assertEqual(declarations(raw),declarations(before_v3(name,raw)))

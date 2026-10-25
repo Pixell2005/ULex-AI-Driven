@@ -187,7 +187,8 @@ class TransportTests(unittest.TestCase):
                     if written:
                         payload=update.call_args.kwargs['data'];self.assertTrue(v4.valid_saved(payload['answers'][REVIEW_KEY]))
                         complete={**row,**payload}
-                        with patch('app.routes.evaluate._get_profile',return_value=h.ACTIVE),patch('app.routes.evaluate.supabase_get_one',return_value=complete):
+                        from writing_saved_review_test_support import read
+                        with patch('app.routes.evaluate._get_profile',return_value=h.ACTIVE),patch('app.routes.evaluate.supabase_get_one',side_effect=read(complete,env)),patch.object(task,'load',return_value=env):
                             from app.routes.evaluate import get_session_review
                             loaded=asyncio.run(get_session_review(h.SESSION,h.IDENTITY))
                         self.assertEqual(loaded['review'],payload['answers'][REVIEW_KEY]);self.assertEqual(loaded['score'],85)

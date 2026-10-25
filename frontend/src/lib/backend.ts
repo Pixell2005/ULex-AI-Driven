@@ -130,8 +130,43 @@ function evaluationShape(v: any): boolean {
   return object(v) && v.success === true && text(v.session_id) && skills.includes(v.skill) && Number.isInteger(v.score) && v.score >= 0 && v.score <= 100 && typeof v.feedback === "string" && strings(v.strengths) && strings(v.improvements) &&
     (v.score_breakdown === null || (object(v.score_breakdown) && Object.values(v.score_breakdown).every(x => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 100)));
 }
-async function evaluationResponse(res: Response): Promise<EvaluateResponse> {
+const writingCriteria = ["content", "grammar", "vocabulary", "organization"];
+function writingFamily(review: any): boolean {
+  return object(review) && (review.skill === "writing" || [2, 3, 4, 5].includes(review.version) ||
+    (review.version === 1 && review.basis === "Submitted writing text"));
+}
+function writingBasic(data: EvaluateResponse): EvaluateResponse {
+  return { success: true, session_id: data.session_id, skill: "writing", score: data.score,
+    feedback: "Detailed Writing assessment could not be confirmed. Please reload the saved result.",
+    strengths: [], improvements: [], score_breakdown: null, review: null };
+}
+async function evaluationResponse(res: Response, expectedSession: string): Promise<EvaluateResponse> {
   const data = await _handleJson<EvaluateResponse>(res, evaluationShape);
+  // A Writing review cannot be relabelled as another skill. Legacy v1 has no
+  // universal skill tag; only its explicit Writing basis identifies that family.
+  if (writingFamily(data.review) && data.skill !== "writing") throw invalid();
+  if (data.skill === "writing") {
+    if (data.session_id !== expectedSession) throw invalid();
+    if (data.review == null) {
+      // B1 basic-only results are legitimate; a breakdown without detail cannot
+      // be corroborated here. Never reconstruct it from another source.
+      return data.score_breakdown === null ? { ...data, review: null } : writingBasic(data);
+    }
+    if (!validReview(data.review)) return writingBasic(data);
+    const review = data.review;
+    const modern = [3, 4, 5].includes(review.version);
+    const assessment = review.version === 5 ? review.ai_assessment : review.assessment;
+    const scores = modern ? assessment?.score_breakdown : review.criteria_reviews &&
+      Object.fromEntries(review.criteria_reviews.map(row => [row.criterion, row.score]));
+    const breakdown = data.score_breakdown;
+    const matchingBreakdown = breakdown !== null && Object.keys(breakdown).length === 4 &&
+      writingCriteria.every(name => Object.prototype.hasOwnProperty.call(breakdown, name) && breakdown[name] === scores?.[name]);
+    // v3 owns its supplied total. v4/v5 aggregation remains in their existing
+    // validators. Legacy v1/v2 have no Review total: never invent an aggregate.
+    if (modern ? data.score !== assessment?.score || !matchingBreakdown
+      : !review.criteria_reviews || (breakdown !== null && !matchingBreakdown)) return writingBasic(data);
+    return data;
+  }
   const assessment = data.review?.version === 5 ? data.review.ai_assessment : data.review?.assessment;
   if (!validReview(data.review) || ([4, 5].includes(data.review?.version ?? 0) && (data.score !== assessment?.score || (Object.keys(data.score_breakdown ?? {}).length !== 4 || ["content", "grammar", "vocabulary", "organization"].some(k => data.score_breakdown?.[k] !== assessment?.score_breakdown[k]))))) {
     if (data.skill === "writing" && ([3, 4, 5].includes((data.review as any)?.version) || data.review?.ai_assessment)) {
@@ -225,7 +260,7 @@ export interface LearningReview {
 
 export async function getPracticeReview(sessionId: string): Promise<EvaluateResponse> {
   const res = await authenticatedFetch(`/api/ai/review/${encodeURIComponent(sessionId)}`);
-  const data = await evaluationResponse(res);
+  const data = await evaluationResponse(res, sessionId);
   return data.skill === "speaking" ? speakingSavedData(data) : data;
 }
 
@@ -255,7 +290,7 @@ export async function changeStudentEnrollment(id: string, classId: string, remov
  */
 export async function evaluateExercise(body: EvaluateRequest): Promise<EvaluateResponse> {
   const res = await authenticatedFetch("/api/ai/evaluate", _jsonInit(body));
-  return evaluationResponse(res);
+  return evaluationResponse(res, body.session_id);
 }
 
 export interface TranscribeResponse {

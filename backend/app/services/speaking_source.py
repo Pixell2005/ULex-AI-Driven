@@ -146,6 +146,17 @@ def _section_kind(line):
     return None
 
 
+def _source_units(text):
+    """Keep exact positions, splitting oversized PDF lines at sentence ends only."""
+    for line in re.finditer(r'[^\n]+(?:\n|$)|\n',text):
+        raw=line.group()
+        if len(raw)<=4000 or _ARTIFACT.search(raw.strip()) or _PRIVATE_ARTIFACT.search(raw.strip()):
+            yield line.start(),line.end(),raw
+        else:
+            for sentence in re.finditer(r'\S.*?[.!?](?:[\"\u201d\u2019])?(?=\s|$)',raw,re.S):
+                yield line.start()+sentence.start(),line.start()+sentence.end(),sentence.group()
+
+
 def source_candidates(material):
     """Bounded exact regions; headings classify but never become source evidence."""
     text=material[:MAX_MATERIAL_CHARS];blocks=[];start=None;end=None;kind='OTHER_USABLE'
@@ -182,24 +193,28 @@ def source_candidates(material):
                 elif category=='OTHER_USABLE' and len(catalog)>=2:category='NARRATIVE'
                 blocks.append({'text':block,'kind':category,'start':region_start})
         start=None;end=None
-    for match in re.finditer(r'[^\n]+(?:\n|$)|\n',text):
-        raw=match.group();line=raw.strip()
+    for unit_start,unit_end,raw in _source_units(text):
+        line=raw.strip()
         if not line:
             flush()
             continue
         heading=_section_kind(line)
         artifact=_ARTIFACT.search(line) or _PRIVATE_ARTIFACT.search(line) or _RECALL.search(line)
-        generic_heading=len(line)<=90 and len(re.findall(r'[A-Za-z]+',line))<=8 and not re.search(r'[.!?]$',line) and not _SPEAKER.match(line)
+        # Short PDF-wrapped prose is not a heading merely because punctuation
+        # occurs on the following line. Keep its original intervening newlines.
+        generic_heading=(len(line)<=90 and len(re.findall(r'[A-Za-z]+',line))<=8
+            and not re.search(r'[.!?]$',line) and not _SPEAKER.match(line)
+            and not re.search(r'\b(?:the|a|an|is|are|was|were|to|of|and|in|for|with|can|has|have|i|you|we|my|your|our|he|she|they|it|this)\b',line,re.I))
         if heading or artifact or generic_heading or re.match(r'^(?:write|complete|translate|memorize|define)\b',line,re.I):
             flush()
             if heading:kind=heading
             elif generic_heading and re.match(r'^(?:unit|chapter|part|writing)\b',line,re.I):kind='OTHER_USABLE'
             if len(blocks)>=MAX_SOURCE_BLOCKS:break
             continue
-        if start is not None and match.end()-start>4000:flush()
+        if start is not None and unit_end-start>4000:flush()
         if len(raw)>4000:continue
-        if start is None:start=match.start()+len(raw)-len(raw.lstrip())
-        end=match.end()-len(raw)+len(raw.rstrip())
+        if start is None:start=unit_start+len(raw)-len(raw.lstrip())
+        end=unit_end-len(raw)+len(raw.rstrip())
     if len(blocks)<MAX_SOURCE_BLOCKS:flush()
     return blocks[:MAX_SOURCE_BLOCKS]
 

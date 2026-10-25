@@ -208,17 +208,20 @@ class PreservationTests(unittest.IsolatedAsyncioTestCase):
         now=historical_inventory(now,before)
         self.assertEqual({name for name in set(before)|set(now) if before.get(name)!=now.get(name)},{'backend/app/services/speaking_feedback.py'})
         old=ast.parse((ROOT/'docs/feedback-invented-before-speaking_feedback.py.txt').read_text())
-        new=ast.parse((ROOT/'backend/app/services/speaking_feedback.py').read_text())
+        from speaking_phase3_test_support import before_phase3
+        new=ast.parse(before_phase3('backend/app/services/speaking_feedback.py',(ROOT/'backend/app/services/speaking_feedback.py').read_bytes()))
         assigns=lambda tree:{n.targets[0].id:ast.dump(n) for n in tree.body if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name)}
         a,b=assigns(old),assigns(new)
         for name in a:self.assertEqual(a[name],b[name],name)
         funcs=lambda tree:{n.name:ast.dump(n) for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
         self.assertEqual(funcs(old)['parse'],funcs(new)['parse'])
-        self.assertEqual(runtime_identity(),json.loads((ROOT/'docs/feedback-invented-identity-expected.json').read_text()))
+        from speaking_phase3_test_support import identity_before_phase3
+        self.assertEqual(identity_before_phase3(runtime_identity()),json.loads((ROOT/'docs/feedback-invented-identity-expected.json').read_text()))
 
     async def test_exact_function_delta_is_only_primary_policy_and_fixed_check_repair(self):
         old=ast.parse((ROOT/'docs/feedback-invented-before-speaking_feedback.py.txt').read_text())
-        new=ast.parse((ROOT/'backend/app/services/speaking_feedback.py').read_text())
+        from speaking_phase3_test_support import before_phase3
+        new=ast.parse(before_phase3('backend/app/services/speaking_feedback.py',(ROOT/'backend/app/services/speaking_feedback.py').read_bytes()))
         hook=ast.parse("if 'no_invented_error' in rejection.get('failed_checks',()):repair+=INVENTED_ERROR_REPAIR").body[0]
         primary=ast.parse("system+=' '+ERROR_EVIDENCE_CONTRACT").body[0]
         removed=[]
