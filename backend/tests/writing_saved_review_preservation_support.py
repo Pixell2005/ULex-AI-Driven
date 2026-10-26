@@ -31,9 +31,9 @@ def verify(root):
  verify_m3(root)
  diff=''
  for name in PINS:
-  data=(root/name).read_bytes();assert hashlib.sha256(data).hexdigest()==PINS[name][1]
+  data=__import__('speaking_native_preservation_support').before_native(name,(root/name).read_bytes());assert hashlib.sha256(data).hexdigest()==PINS[name][1]
   diff+=''.join(difflib.unified_diff(previous_bytes(name).decode().splitlines(keepends=True),data.decode().splitlines(keepends=True),fromfile='approved-pre-writing-binding/'+name,tofile='approved-post-writing-binding/'+name))
  for name,digest in ADDED.items():
-  data=(root/name).read_bytes();assert hashlib.sha256(data).hexdigest()==digest
+  data=__import__('speaking_native_preservation_support').before_native(name,(root/name).read_bytes());assert hashlib.sha256(data).hexdigest()==digest
   diff+=''.join(difflib.unified_diff([],data.decode().splitlines(keepends=True),fromfile='approved-pre-writing-binding/'+name,tofile='approved-post-writing-binding/'+name))
  assert hashlib.sha256(diff.encode()).hexdigest()==DIFF

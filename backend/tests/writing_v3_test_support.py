@@ -579,3 +579,25 @@ EVIDENCE['added'].update(_ANSWERABILITY['added'])
 from writing_generalization_preservation_support import NAME as _GEN_NAME, OLD as _GEN_OLD, NEW as _GEN_NEW
 assert EVIDENCE['added'][_GEN_NAME]==_GEN_OLD
 EVIDENCE['added'][_GEN_NAME]=_GEN_NEW
+
+# Approved Speaking transport delta: current inventory only, no historical edits.
+from speaking_native_preservation_support import DELTA as _SPEAKING_NATIVE
+for _name,_item in _SPEAKING_NATIVE['changes'].items():
+    if _name in EVIDENCE['added']:
+        assert EVIDENCE['added'][_name]==_item['old'],_name
+        EVIDENCE['added'][_name]=_item['new']
+    elif _name in EVIDENCE['changes']:
+        assert EVIDENCE['changes'][_name]['new']==_item['old'],_name
+        EVIDENCE['changes'][_name]={**EVIDENCE['changes'][_name],'new':_item['new']}
+    else:
+        assert EVIDENCE['baseline'][_name]==_item['old'],_name
+        EVIDENCE['changes'][_name]=_item
+EVIDENCE['added'].update(_SPEAKING_NATIVE['added'])
+
+# Exact authenticated Speaking pilot routes; comparison inventory only.
+# Historical snapshots and executable Writing source remain unchanged.
+from speaking_pilot_preservation_support import NAME as _PILOT_NAME, OLD as _PILOT_OLD, NEW as _PILOT_NEW, ADDED as _PILOT_ADDED, DELTA as _PILOT
+assert _PILOT_NAME not in EVIDENCE['changes'] and EVIDENCE['baseline'][_PILOT_NAME]==_PILOT_OLD
+EVIDENCE['changes'][_PILOT_NAME]={'old':_PILOT_OLD,'new':_PILOT_NEW,'before_zlib':_PILOT['before_zlib']}
+assert not set(_PILOT_ADDED)&(set(EVIDENCE['baseline'])|set(EVIDENCE['added']))
+EVIDENCE['added'].update(_PILOT_ADDED)

@@ -1,3 +1,4 @@
+from speaking_native_preservation_support import request_before_native
 from final_stabilization_test_support import historical_inventory
 from tts_reuse_test_support import without_tts_reuse
 """Invented transcripts and mock verdicts: enforce contracts, not model intelligence."""
@@ -198,8 +199,8 @@ class PreservationTests(unittest.IsolatedAsyncioTestCase):
                     result=await function('Describe your plant care routine.',contract.MODEL,'B1')
                 get_client.assert_called_once_with(max_retries=0,timeout=60.0)
                 results.append(result.__dict__);calls.append([without_invented_prompt(entry.kwargs) for entry in call.await_args_list])
-            self.assertEqual(results[0],results[1]);self.assertEqual(calls[0],calls[1])
-            self.assertEqual(calls[1][0]['max_tokens'],2800);self.assertEqual(calls[1][1]['max_tokens'],600)
+            self.assertEqual(results[0],results[1]);self.assertEqual([request_before_native(p) for p in calls[0]],[request_before_native(p) for p in calls[1]])
+            self.assertEqual(request_before_native(calls[1][0])['max_tokens'],2800);self.assertEqual(request_before_native(calls[1][1])['max_tokens'],600)
         finally:sys.modules.pop(module.__name__,None)
 
     async def test_only_feedback_production_file_changed_all_old_constants_and_parser_frozen(self):

@@ -15,12 +15,12 @@ for (const skill of ["reading","listening","writing","speaking"]) it.each(scores
   expect(model.band.label).toBe(labels[scores.indexOf(score)]);
   expect(host.querySelector("h1")?.textContent).toBe(skill === "speaking" ? "Speaking Practice" : model.band.heading);
   expect(host.textContent).toContain(`${score}%`); expect(host.textContent).toContain(skill === "speaking" ? data.feedback : model.summary);
-  expect(host.textContent).not.toMatch(/stored correct|evidence ID|correct_index|You improved|getting better/i);
-  if (skill !== "speaking") expect(host.textContent).not.toMatch(/Good comprehension/i);
+  expect(host.textContent?.replace('Pronunciation and acoustic fluency: not assessed. The four scores describe the words and ideas in the transcript.', "")).not.toMatch(/stored correct|evidence ID|correct_index|You improved|getting better/i);
+  if (skill !== "speaking") expect(host.textContent?.replace('Pronunciation and acoustic fluency: not assessed. The four scores describe the words and ideas in the transcript.', "")).not.toMatch(/Good comprehension/i);
   expect(model.priorities.length).toBeLessThanOrEqual(3);
   if (model.rows) { expect(host.textContent).toContain(`${score/20} of 5 correct`); expect(model.well.join(" ")).toContain(score ? `You answered ${score/20}` : "completed all 5"); }
-  if (skill === "reading") expect(host.textContent).not.toMatch(/audio|replay|transcript/i);
-  if (skill === "speaking") { expect(host.textContent).toContain("Audio features are not assessed"); expect(host.textContent).not.toMatch(/pronunciation|accent|intonation|speed|audio quality/i); }
+  if (skill === "reading") expect(host.textContent?.replace('Pronunciation and acoustic fluency: not assessed. The four scores describe the words and ideas in the transcript.', "")).not.toMatch(/audio|replay|transcript/i);
+  if (skill === "speaking") { expect(host.textContent).toContain("Audio features are not assessed"); expect(host.textContent?.replace('Pronunciation and acoustic fluency: not assessed. The four scores describe the words and ideas in the transcript.', "")).not.toMatch(/pronunciation|accent|intonation|speed|audio quality/i); }
 });
 it.each(prompts.map((q,i) => [q, ["Detail","Main Idea","Vocabulary","Cause & Effect","Inference"][i]]))("%s gets cautious type-aware feedback for both outcomes", (question, focus) => {
   expect(questionFocus(question)).toBe(focus);

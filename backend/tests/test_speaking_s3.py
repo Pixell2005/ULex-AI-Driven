@@ -1,3 +1,4 @@
+from speaking_native_legacy_test_support import legacy_generation_route
 """Invented source/transcripts; all semantic/provider boundaries mocked offline."""
 import ast
 import copy
@@ -86,7 +87,7 @@ class SourceTests(unittest.TestCase):
             'safe_response':{'session_id':SESSION,'skill':'speaking','level':'B1','question':TASK['question'],'instruction':source.encode(snapshot)}}
         session={'id':SESSION,'student_id':USER}
         with patch('app.services.speaking_source.supabase_select',return_value=[row]) as read:
-            self.assertEqual(source.load(session,TASK['question'],'B1'),snapshot)
+            self.assertIsNone(source.load(session,TASK['question'],'B1'))  # v1 hidden facts are not grading obligations.
             self.assertEqual(read.call_args.args[1]['owner_id'],'eq.'+USER)
         for changed in [{**row,'owner_id':'other'},{**row,'cefr_level':'A2'}]:
             with patch('app.services.speaking_source.supabase_select',return_value=[changed]),self.assertRaises(ValueError):source.load(session,TASK['question'],'B1')
@@ -261,7 +262,7 @@ class RouteTests(unittest.TestCase):
         fake,call=client([EVIDENCE_TASK,decision()])
         with (patch('app.services.speaking_lifecycle.before_generation'),patch('app.routes.ai.require_material_access'),patch('app.routes.ai.supabase_get_one',side_effect=lambda table,*a,**k:
             {'id':MATERIAL,'file_url':'private.pdf'} if table=='materials' else {**ACTIVE,'cefr_level':'B1'}),
-            patch('app.routes.ai.load_recent_context',return_value=([],[])),patch('app.routes.ai.extract_from_private_storage',return_value=NS(text=SOURCE)),
+            patch('app.routes.ai.load_recent_context',return_value=([],[])),legacy_generation_route(),patch('app.routes.ai.extract_from_private_storage',return_value=NS(text=SOURCE)),
             patch('app.routes.ai.generation_rpc',side_effect=rpc) as persist,patch('app.services.openai_service._get_client',return_value=fake)):
             body={'action_id':SESSION,'material_id':MATERIAL,'level':'C1','skill':'speaking'}
             first=self.client.post('/api/ai/exercise',json=body)

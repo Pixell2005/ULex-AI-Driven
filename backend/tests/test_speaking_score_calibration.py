@@ -1,3 +1,4 @@
+from speaking_native_preservation_support import request_before_native
 from final_stabilization_test_support import historical_inventory
 from tts_reuse_test_support import without_tts_reuse
 """Bounded semantic-rejection repair, real parser/verifier gates, mocked I/O."""
@@ -57,7 +58,7 @@ class HandoffTests(unittest.IsolatedAsyncioTestCase):
                     try:outcome=await implementation(fake,'feedback',{'transcript':'Synthetic transcript.'})
                     except Exception as error:outcome=(type(error).__name__,str(error),getattr(error,'category',None))
                     outcomes.append(outcome);calls.append(without_field_role_policy(call.call_args.kwargs))
-                self.assertEqual(outcomes[0],outcomes[1]);self.assertEqual(calls[0],calls[1])
+                self.assertEqual(outcomes[0],outcomes[1]);self.assertEqual(request_before_native(calls[0]),request_before_native(calls[1]))
         finally:sys.modules.pop(module.__name__,None)
 
 
@@ -158,8 +159,8 @@ class PreservationTests(unittest.IsolatedAsyncioTestCase):
                 with patch('app.services.openai_service._get_client',return_value=fake):
                     result=await function(fixtures.TASK['question'],fixtures.TRANSCRIPT,'B1')
                 results.append(result.__dict__);calls.append([without_invented_prompt(entry.kwargs) for entry in call.await_args_list])
-            self.assertEqual(results[0],results[1]);self.assertEqual(calls[0],calls[1])
-            self.assertEqual(calls[1][0]['max_tokens'],2800);self.assertEqual(calls[1][1]['max_tokens'],600)
+            self.assertEqual(results[0],results[1]);self.assertEqual(request_before_native(calls[0]),request_before_native(calls[1]))
+            self.assertEqual(request_before_native(calls[1][0])['max_tokens'],2800);self.assertEqual(request_before_native(calls[1][1])['max_tokens'],600)
         finally:sys.modules.pop(module.__name__,None)
 
     async def test_production_scope_parser_and_old_repair_constants_frozen(self):

@@ -10,6 +10,11 @@ import { resultFixture } from "./dynamic-result-fixtures";
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 // Source-only historical comparison; current v3 components are tested directly.
 function beforeWritingV3(name:string,raw:Buffer) {
+  const speaking=JSON.parse(read("../../backend/tests/speaking_native_preservation.json")).changes[name];
+  if(speaking && createHash("sha256").update(raw).digest("hex")===speaking.new) {
+    raw=inflateSync(Buffer.from(speaking.before_zlib,"base64"));
+    expect(createHash("sha256").update(raw).digest("hex")).toBe(speaking.old);
+  }
   const visible=JSON.parse(read("../../backend/tests/writing_answerability_preservation.json")).changes[name];
   if(visible && createHash("sha256").update(raw).digest("hex")===visible.new) {
     raw=inflateSync(Buffer.from(visible.before_zlib,"base64"));

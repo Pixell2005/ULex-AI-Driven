@@ -12,12 +12,14 @@ export interface SpeakingReviewContext {
   practice_seconds: number | null;
   text?: string | null;
   instruction?: string | null;
+  context_kind?: "MODEL_PARAPHRASE";
 }
 export const speakingCriteria = ["content", "grammar", "vocabulary", "organization"] as const;
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
-const optionalText = (v: unknown, max: number) => v === null || (typeof v === "string" && !!v.trim() && v.length <= max);
+const optionalText = (v: unknown, max: number) => v === null || (typeof v === "string" && !!v.trim() && Array.from(v).length <= max);
 export function speakingContext(value: unknown): SpeakingReviewContext | null {
   if (!object(value) || value.version !== 1 ||
+    (value.context_kind !== undefined && value.context_kind !== "MODEL_PARAPHRASE") ||
     (value.text !== undefined && !optionalText(value.text,1200)) ||
     (value.instruction !== undefined && !optionalText(value.instruction,500)) ||
     !optionalText(value.prompt,3000) || !optionalText(value.transcript,10000) ||
@@ -32,7 +34,8 @@ export function speakingContext(value: unknown): SpeakingReviewContext | null {
     level:value.level as string|null, material_title:value.material_title as string|null,
     created_at:value.created_at as string|null, practice_seconds:value.practice_seconds as number|null,
     ...(value.text !== undefined ? {text:value.text as string|null} : {}),
-    ...(value.instruction !== undefined ? {instruction:value.instruction as string|null} : {}) };
+    ...(value.instruction !== undefined ? {instruction:value.instruction as string|null} : {}),
+    ...(value.context_kind === "MODEL_PARAPHRASE" ? {context_kind:value.context_kind} : {}) };
 }
 export function speakingReview(data: EvaluateResponse): LearningReview | null {
   if (!validReview(data.review) || !data.review.criteria_reviews) return null;

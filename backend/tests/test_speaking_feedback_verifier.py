@@ -98,7 +98,7 @@ class BoundaryTests(unittest.TestCase):
         self.assertNotIn('quote',payload['trusted_source']);self.assertNotIn('expected_response_context',payload['trusted_source'])
         self.assertEqual(payload['transcript'],fixtures.TRANSCRIPT)
         self.assertEqual(call.await_args_list[1].kwargs['response_format'],semantics.feedback_response_format())
-        self.assertEqual(call.await_args_list[1].kwargs['max_tokens'],600)
+        self.assertEqual(call.await_args_list[1].kwargs['max_completion_tokens'],600)
         self.assertEqual(self.fixture.run_evaluation().status_code,200);self.assertEqual(self.persist.call_count,1)
 
     def test_grounded_context_is_exact_saved_public_text(self):
@@ -156,7 +156,7 @@ class SDKCompatibilityTests(unittest.IsolatedAsyncioTestCase):
         observed=[]
         def handle(request):
             body=json.loads(request.content)
-            observed.append({key:body[key] for key in ['model','response_format','max_tokens','temperature']})
+            observed.append({key:body[key] for key in ['model','response_format','max_completion_tokens','reasoning_effort','store']})
             return httpx.Response(200,json={'id':'offline-completion','object':'chat.completion','created':1,
                 'model':settings.OPENAI_MODEL,'choices':[{'index':0,'finish_reason':'stop',
                     'message':{'role':'assistant','content':json.dumps(fixtures.decision('feedback'))}}]})
@@ -164,4 +164,4 @@ class SDKCompatibilityTests(unittest.IsolatedAsyncioTestCase):
             async with AsyncOpenAI(api_key='offline-placeholder',base_url='https://offline.invalid/v1',
                 http_client=http,max_retries=0,timeout=60.0) as client:
                 self.assertTrue(await semantics.verify(client,'feedback',{'transcript':'Invented learner text.','trusted_source':None}))
-        self.assertEqual(observed,[{'model':settings.OPENAI_MODEL,'response_format':semantics.feedback_response_format(),'max_tokens':600,'temperature':0}])
+        self.assertEqual(observed,[{'model':'gpt-5.5','response_format':semantics.feedback_response_format(),'max_completion_tokens':600,'reasoning_effort':'low','store':False}])

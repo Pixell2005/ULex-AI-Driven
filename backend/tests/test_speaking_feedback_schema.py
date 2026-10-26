@@ -112,7 +112,7 @@ class RouteTests(unittest.TestCase):
     def test_valid_accepted_strict_request_stages_and_duplicate(self):
         fixture,response,calls=self.run_case(fixtures.decision('feedback'))
         self.assertEqual(response.status_code,200);self.assertEqual(fixture.persist.call_count,1)
-        self.assertEqual(calls.await_args_list[0].kwargs['response_format'],{'type':'json_object'})
+        self.assertEqual(calls.await_args_list[0].kwargs['response_format'],__import__('app.services.speaking_semantics',fromlist=['evaluation_response_format']).evaluation_response_format())
         self.assertEqual(calls.await_args_list[1].kwargs['response_format'],semantic.feedback_response_format())
         stages=fixture.fixture.traces[-1]['stages'];cursor=0
         for expected in ['EVALUATION_PROVIDER','EVALUATION_PROVIDER_RETURNED','FEEDBACK_PARSE','FEEDBACK_VERIFY','PERSISTENCE','SUCCESS']:

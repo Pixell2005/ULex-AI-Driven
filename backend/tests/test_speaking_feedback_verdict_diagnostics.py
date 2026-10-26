@@ -1,3 +1,4 @@
+from speaking_native_preservation_support import request_before_native
 from final_stabilization_test_support import historical_inventory
 from tts_reuse_test_support import without_tts_reuse
 """Safe fixed feedback-verdict facts only; real gates/routes, mocked I/O."""
@@ -87,7 +88,7 @@ class VerifierTests(unittest.IsolatedAsyncioTestCase):
                     try:outcome=await implementation(fake,'feedback',{'transcript':'Synthetic transcript.'})
                     except Exception as error:outcome=(type(error).__name__,str(error),getattr(error,'category',None))
                     outcomes.append(outcome);requests.append(without_field_role_policy(call.call_args.kwargs))
-                self.assertEqual(outcomes[0],outcomes[1]);self.assertEqual(requests[0],requests[1])
+                self.assertEqual(outcomes[0],outcomes[1]);self.assertEqual(request_before_native(requests[0]),request_before_native(requests[1]))
         finally:sys.modules.pop(module.__name__,None)
 
 

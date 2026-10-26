@@ -1,3 +1,4 @@
+from speaking_native_legacy_test_support import legacy_generation_route
 """In-memory owned lifecycle fixtures; no real provider/database access."""
 import asyncio
 import copy
@@ -147,8 +148,8 @@ class LifecycleTests(unittest.TestCase):
              patch('app.routes.ai.supabase_get_one',side_effect=lambda table,*a,**k:{'id':MATERIAL,'file_url':'private.pdf'} if table=='materials' else {**ACTIVE,'cefr_level':'B1'}), \
              patch('app.routes.ai.generation_rpc',side_effect=rpc), \
              patch('app.routes.ai.load_recent_context',return_value=([],[])), \
-             patch('app.routes.ai.extract_from_private_storage',return_value=NS(text='Synthetic source text.')), \
-             patch('app.routes.ai.generate_exercise',new_callable=AsyncMock,return_value=exercise) as generate:
+             legacy_generation_route(),patch('app.routes.ai.extract_from_private_storage',return_value=NS(text='Synthetic source text.')), \
+             patch('app.services.speaking_pdf.generate',new_callable=AsyncMock,return_value=exercise) as generate:
             body={'material_id':MATERIAL,'skill':'speaking','level':'B1','action_id':ACTION}
             self.assertEqual(self.fixture.client.post('/api/ai/exercise',json=body).status_code,409)
             generate.assert_not_called()

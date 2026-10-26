@@ -617,7 +617,8 @@ export default function Exercise() {
           {/* Prompt card */}
           {aiExercise.speaking_context?.text && <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <h2 className="text-xs font-600 text-speak uppercase tracking-wide mb-3">Speaking Context</h2>
-            <p className="bg-speak-bg rounded-xl p-4 text-sm text-gray-700 leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{aiExercise.speaking_context.text}</p>
+            {aiExercise.speaking_context.kind === "MODEL_PARAPHRASE" && <p className="text-xs text-gray-500 mb-3">Instructional paraphrase checked by AI against the material; not a direct quotation.</p>}
+            <div tabIndex={0} role="region" aria-label="Speaking context text" className="bg-speak-bg rounded-xl p-4 text-sm text-gray-700 leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] max-h-80 overflow-y-auto">{aiExercise.speaking_context.text}</div>
           </section>}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <p className="text-xs font-600 text-speak uppercase tracking-wide mb-3">Speaking prompt</p>

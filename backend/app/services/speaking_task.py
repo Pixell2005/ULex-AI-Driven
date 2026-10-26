@@ -207,7 +207,11 @@ def _prepare_context(data,material,level,catalog,evidence,mode,form):
 
 
 def grading_source(snapshot):
+    if snapshot and snapshot.get('version')==3:
+        return {'student_visible_context':snapshot['public_context'],'task':snapshot['task'],'instruction':snapshot['instruction'],
+            'task_mode':snapshot['task_mode'],'context_requirement':snapshot['context_requirement'],
+            'requirements':snapshot['requirements'],'context_kind':'MODEL_PARAPHRASE' if snapshot['public_context'] else None}
     if snapshot and snapshot.get('version')==2:
         return {'student_visible_context':snapshot['public_context'],'task':snapshot['task'],'instruction':snapshot['instruction'],
             'task_mode':snapshot['task_mode'],'context_requirement':snapshot['context_requirement']}
-    return snapshot
+    return None  # Legacy private quote/context was not necessarily shown to the Student.

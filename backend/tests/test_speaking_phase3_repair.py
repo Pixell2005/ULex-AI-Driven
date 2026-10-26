@@ -82,7 +82,8 @@ class DurableReviewTests(unittest.TestCase):
             self.row=copy.deepcopy(original);change(self.row)
             before=copy.deepcopy(self.row)
             with self.subTest(change=changes.index(change)):
-                result=self.request();self.assertEqual(result.status_code,200)
+                result=self.request();self.assertEqual(result.status_code,502 if type(self.row['score']) is not int else 200)
+                if type(self.row['score']) is not int:continue
                 self.assertIsNone(result.json()['review'])
                 self.assertEqual(self.row,before)
 
@@ -104,13 +105,13 @@ class DurableReviewTests(unittest.TestCase):
         self.row['answers'][REVIEW_KEY]['unknown_private_metadata']='PRIVATE_SENTINEL'
         self.row['answers'][REVIEW_KEY]['criteria_reviews'][0]['private']='PRIVATE_SENTINEL'
         get=self.request().json()
-        with patch('app.services.speaking_state.require_owner'),patch('app.services.openai_service._get_client') as sdk:
+        with patch('app.routes.evaluate.supabase_get_one',side_effect=self.read),patch('app.services.speaking_state.require_owner'),patch('app.services.openai_service._get_client') as sdk:
             post=_completed_response(self.row,EvaluateRequest(session_id=SESSION,transcription_receipt=RECEIPT),IDENTITY)
         sdk.assert_not_called()
         self.assertEqual(post.review,get['review'])
         self.assertNotIn('PRIVATE_SENTINEL',str(post.model_dump()))
         self.row['answers'][REVIEW_KEY]['criteria_reviews'][0]['evidence_from_student_answer']='Absent quote.'
-        with patch('app.services.speaking_state.require_owner'):
+        with patch('app.routes.evaluate.supabase_get_one',side_effect=self.read),patch('app.services.speaking_state.require_owner'):
             post=_completed_response(self.row,EvaluateRequest(session_id=SESSION,transcription_receipt=RECEIPT),IDENTITY)
         self.assertIsNone(post.review)
         self.assertIsNone(self.request().json()['review'])

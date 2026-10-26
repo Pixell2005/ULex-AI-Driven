@@ -214,4 +214,4 @@ class PersistenceTests(unittest.TestCase):
             self.assertEqual(hashlib.sha256(old).hexdigest(), row['old'])
             self.assertEqual(support.before_phase1(name, raw + b'UNAPPROVED'), raw + b'UNAPPROVED')
             functions = lambda data: {n.name: ast.dump(n) for n in ast.parse(data).body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name not in allowed[Path(name).name]}
-            self.assertEqual(functions(raw), functions(old))
+            self.assertEqual(functions(__import__('speaking_native_preservation_support').before_native(name,raw)), functions(old))

@@ -46,7 +46,7 @@ def recover(row,user,material_id,*,completed=False):
     if not isinstance(task,str) or not task.strip():return None
     actions=supabase_select('practice_generation_actions',{'session_id':f"eq.{row['id']}",
         'owner_id':f'eq.{user.user_id}','skill':'eq.speaking',
-        'select':'owner_id,session_id,material_id,skill,cefr_level,safe_response','limit':'2'})
+        'select':'action_id,owner_id,session_id,material_id,skill,cefr_level,safe_response','limit':'2'})
     if len(actions)!=1:return None
     action=actions[0];response=action.get('safe_response')
     if (str(action.get('owner_id'))!=user.user_id or str(action.get('session_id'))!=str(row['id'])
@@ -57,9 +57,10 @@ def recover(row,user,material_id,*,completed=False):
     try:snapshot=source.decode(response.get('instruction'),task,level)
     except ValueError:return None
     if not snapshot:return None  # Legacy without a validated action is not resumable.
-    context=snapshot.get('public_context') if snapshot['version']==2 else None
+    if snapshot['version']==3 and (snapshot['owner_id']!=user.user_id or snapshot['material_id']!=material_id or snapshot['action_id']!=action.get('action_id')):return None
+    context=snapshot.get('public_context') if snapshot['version'] in (2,3) else None
     return {'session_id':str(row['id']),'material_id':material_id,'skill':'speaking','level':level,
-        'question':task,'instruction':snapshot['instruction'],'speaking_context':{'text':context} if context else None,
+        'question':task,'instruction':snapshot['instruction'],'speaking_context':{'text':context,**({'kind':'MODEL_PARAPHRASE'} if snapshot['version']==3 else {})} if context else None,
         'transcript':transcript,'evaluation_state':'pending' if transcript else 'generated'}
 
 @router.get('/speaking/pending/{material_id}')

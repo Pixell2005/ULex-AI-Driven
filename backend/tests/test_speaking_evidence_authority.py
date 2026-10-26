@@ -156,7 +156,7 @@ class PreservationTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[2]
         old=subprocess.check_output(['git','show','7ccfed9:backend/app/services/speaking_source.py'],cwd=root,text=True)
         def functions(raw):return {n.name:ast.dump(n,include_attributes=False) for n in ast.parse(raw).body if isinstance(n,ast.FunctionDef)}
-        before=functions(old);after=functions((root/'backend/app/services/speaking_source.py').read_text())
+        before=functions(old);after=functions(__import__('speaking_native_preservation_support').before_native('backend/app/services/speaking_source.py',(root/'backend/app/services/speaking_source.py').read_bytes()))
         for name in ['usable_source','text','encode','decode']:self.assertEqual(before[name],after[name],name)
 
 

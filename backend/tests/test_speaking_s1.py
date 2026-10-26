@@ -38,6 +38,7 @@ class AuthorityTests(unittest.TestCase):
             return_value=EvaluationResult(70, 'Safe feedback', [], [], {c:70 for c in CRITERIA}, parse_corrective_feedback(feedback(),ANSWER,True))))
 
     def read(self, table, filters, *a, **k):
+        if table in ('materials','practice_generation_actions'): return None
         if table == 'exercise_questions': return {'question_text': 'Describe your studies.'}
         return copy.deepcopy(self.row) if filters.get('id') == SESSION else None
 

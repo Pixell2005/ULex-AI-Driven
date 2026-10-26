@@ -137,7 +137,7 @@ class RouteTests(unittest.TestCase):
     def test_evaluator_stays_json_object_with_explicit_numeric_contract(self):
         response,calls=self.fixture.run_case([example(),fixtures.decision('feedback')]);self.assertEqual(response.status_code,200)
         request=calls.await_args_list[0].kwargs
-        self.assertEqual(request['response_format'],{'type':'json_object'})
+        self.assertEqual(request['response_format'],__import__('app.services.speaking_semantics',fromlist=['evaluation_response_format']).evaluation_response_format())
         system=request['messages'][0]['content']
         for text in ['JSON integer','No decimals','percentages','booleans','null','SAME assessment']:self.assertIn(text,system)
         payload=json.loads(request['messages'][1]['content']);self.assertEqual(payload['transcript'],contract.LEARNER)

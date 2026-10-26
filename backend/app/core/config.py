@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     WRITING_GENERATION_MODEL: str = "gpt-5.5"
     WRITING_VERIFIER_MODEL: str = "gpt-5.5"
     WRITING_EVALUATION_MODEL: str = "gpt-5.5"
+    # Independent Speaking assessment roles; STT remains a specialized model.
+    SPEAKING_GENERATION_MODEL: str = "gpt-5.5"
+    SPEAKING_VERIFIER_MODEL: str = "gpt-5.5"
+    SPEAKING_EVALUATION_MODEL: str = "gpt-5.5"
     # TTS settings — configurable via .env without hardcoding
     # Supported models: tts-1, tts-1-hd
     # Supported voices: alloy, echo, fable, onyx, nova, shimmer

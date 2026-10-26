@@ -71,9 +71,11 @@ async def request(client,messages,*,tokens=2000,temperature=0,call_kind='GENERAT
     if feedback:evaluation_diag.observe(verifier_started=True)
     diagnostics.speaking_observe('provider_start',kind=call_kind)
     try:
-        response=await client.chat.completions.create(model=settings.OPENAI_MODEL,messages=messages,
-            response_format=(task_response_format() if call_kind=='TASK_VERIFIER' else
-                             feedback_response_format() if feedback else {'type':'json_object'}),max_tokens=tokens,temperature=temperature)
+        from app.services.speaking_models import complete
+        response=await complete(client,
+            'verifier' if call_kind in ('TASK_VERIFIER','FEEDBACK_VERIFIER') else 'evaluation' if call_kind=='EVALUATION' else 'generation',
+            messages,(task_response_format() if call_kind=='TASK_VERIFIER' else
+                      feedback_response_format() if feedback else evaluation_response_format() if call_kind=='EVALUATION' else {'type':'json_object'}),tokens)
         diagnostics.speaking_observe('provider_return',kind=call_kind)
         if feedback:evaluation_diag.observe(verifier_returned=True)
     except Exception as error:
@@ -130,6 +132,20 @@ def feedback_response_format():
         'reason_code':{'type':'string','enum':list(REASONS)}}
     schema={'type':'object','properties':properties,'required':list(properties),'additionalProperties':False}
     return {'type':'json_schema','json_schema':{'name':'ulex_speaking_feedback_verdict','strict':True,'schema':schema}}
+
+
+def evaluation_response_format():
+    from app.services.writing_pdf import obj, string
+    from app.services.learning_review import CRITERIA
+    nullable=lambda maximum:{'anyOf':[string(maximum),{'type':'null'}]}
+    integer={'type':'integer','minimum':0,'maximum':100}
+    row=obj({'criterion':{'type':'string','enum':list(CRITERIA)},'score':integer,
+        'what_was_good':string(500),'issue':nullable(500),'evidence_from_student_answer':nullable(250),
+        'correction':nullable(500),'explanation':string(500),'improved_example':nullable(500),'practice_tip':string(500)})
+    schema=obj({'score':integer,'feedback':string(500),'strengths':{'type':'array','maxItems':4,'items':string(1500)},
+        'improvements':{'type':'array','maxItems':4,'items':string(1500)},'score_breakdown':obj({k:integer for k in CRITERIA}),
+        'criteria_reviews':{'type':'array','minItems':4,'maxItems':4,'items':row},'improved_version':string(900)})
+    return {'type':'json_schema','json_schema':{'name':'ulex_speaking_assessment_v1','strict':True,'schema':schema}}
 
 
 def invalid(category,field=None,*,observed=False):

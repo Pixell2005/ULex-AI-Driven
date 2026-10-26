@@ -74,7 +74,8 @@ class RuntimeIdentityTests(unittest.TestCase):
 
     def test_existing_main_behavior_changes_only_by_removing_router_hook(self):
         root = Path(__file__).resolve().parents[2]
-        current = (root/'backend/app/main.py').read_text()
+        from speaking_pilot_preservation_support import before_pilot
+        current = before_pilot('backend/app/main.py', (root/'backend/app/main.py').read_bytes()).decode().replace('\r\n', '\n')
         self.assertNotIn('speaking_runtime_identity',current)
         original = subprocess.check_output(['git', 'show', '258e73b:backend/app/main.py'], cwd=root, text=True)
         self.assertEqual(current, original)

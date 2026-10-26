@@ -132,7 +132,7 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(payload['transcript'],LEARNER);self.assertNotEqual(payload['transcript'],MODEL)
         self.assertIsNone(payload['trusted_source']['student_visible_context'])
         self.assertEqual(self.fixture.fixture.row['writing_text'],LEARNER)
-        self.assertEqual(calls.await_args_list[0].kwargs['response_format'],{'type':'json_object'})
+        self.assertEqual(calls.await_args_list[0].kwargs['response_format'],__import__('app.services.speaking_semantics',fromlist=['evaluation_response_format']).evaluation_response_format())
 
     def test_provider_contract_requires_nulls_and_distinguishes_model_example(self):
         result,calls=self.run_case([good(issue=True),fixtures.decision('feedback')]);self.assertEqual(result.status_code,200)

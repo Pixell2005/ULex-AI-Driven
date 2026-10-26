@@ -89,6 +89,13 @@ class SafeQuestion(BaseModel):
 
 class SpeakingContext(BaseModel):
     text: str = Field(min_length=1,max_length=1200)
+    kind: Optional[str] = Field(None,pattern='^MODEL_PARAPHRASE$')
+
+    @model_serializer(mode='wrap')
+    def public(self,handler):
+        result=handler(self)
+        if self.kind is None:result.pop('kind',None)
+        return result
 
 
 class ExerciseResponse(BaseModel):
@@ -217,7 +224,7 @@ async def generate_exercise_endpoint(
     try:
         diagnostics.stage('MATERIAL_LOCATOR')
         object_path = extract_storage_path(row["file_url"], "materials")
-        if body.skill == 'writing':
+        if body.skill in ('writing','speaking'):
             # Canonical Writing always uses private native PDF bytes; no text fallback.
             from app.services.writing_pdf import fetch as fetch_writing_pdf
             pdf_bytes = fetch_writing_pdf(object_path)
@@ -229,8 +236,8 @@ async def generate_exercise_endpoint(
     except RuntimeError:
         raise HTTPException(502, {'code': 'material_unavailable', 'message': 'Could not load this material. Please retry.'})
 
-    if body.skill != 'writing':diagnostics.note(extracted_characters=len(pdf_result.text))
-    if body.skill != 'writing' and not pdf_result.text.strip():
+    if body.skill not in ('writing','speaking'):diagnostics.note(extracted_characters=len(pdf_result.text))
+    if body.skill not in ('writing','speaking') and not pdf_result.text.strip():
         diagnostics.stage('EMPTY_SOURCE')
         raise HTTPException(
             status_code=422,
@@ -239,7 +246,7 @@ async def generate_exercise_endpoint(
 
     # ── Step 4: Generate exercise via OpenAI ──────────────────────────────────
     try:
-        if body.skill != 'writing':diagnostics.stage('SOURCE_WINDOW')
+        if body.skill not in ('writing','speaking'):diagnostics.stage('SOURCE_WINDOW')
         selection_args = {}
         if body.skill == 'reading':
             choice = select_for_action(pdf_result.text, level, _user.user_id, str(body.material_id), str(body.action_id),
@@ -251,13 +258,14 @@ async def generate_exercise_endpoint(
             selected_source = select_listening_script(pdf_result.text, level,
                 owner_id=_user.user_id, material_id=str(body.material_id),
                 action_id=str(body.action_id)).text
-        elif body.skill == 'speaking':
-            # Speaking ranks bounded communicative regions across the material;
-            # the generic single-window selector would hide other useful regions.
-            selected_source = pdf_result.text
         if body.skill == 'writing':
             from app.services.writing_pdf import generate as generate_writing_pdf
             exercise = await generate_writing_pdf(pdf_bytes, level,
+                {'owner_id':_user.user_id,'material_id':str(body.material_id),'action_id':str(body.action_id)},
+                recent_questions, recent_scores)
+        elif body.skill == 'speaking':
+            from app.services.speaking_pdf import generate as generate_speaking_pdf
+            exercise = await generate_speaking_pdf(pdf_bytes, level,
                 {'owner_id':_user.user_id,'material_id':str(body.material_id),'action_id':str(body.action_id)},
                 recent_questions, recent_scores)
         else:

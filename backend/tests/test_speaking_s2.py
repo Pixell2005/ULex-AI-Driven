@@ -84,7 +84,7 @@ class STTTests(unittest.IsolatedAsyncioTestCase):
             client=AsyncOpenAI(api_key='synthetic-offline-only',http_client=http,max_retries=0)
             with patch('app.services.openai_service._get_client',return_value=client) as setup:
                 for selected in ['gpt-transcribe','whisper-1']:
-                    with patch.object(settings,'SPEAKING_STT_MODEL',selected):
+                    with patch.object(settings,'SPEAKING_STT_MODEL',selected),patch('app.services.speaking_models.close_client',new_callable=AsyncMock):
                         self.assertEqual(await stt.transcribe(body,'private-name.fake','audio/wav'),'I study English in the evening.')
                     setup.assert_called_with(max_retries=0,timeout=60.0)
         modern,legacy=requests
@@ -183,12 +183,12 @@ class PreservationTests(unittest.TestCase):
         import ast
         from speaking_s2_test_support import ROOT,original
         name='backend/app/services/speaking_state.py'
-        old=original(name).decode('utf-8');new=(ROOT/name).read_text(encoding='utf-8')
+        old=original(name).decode('utf-8');new=__import__('speaking_native_preservation_support').before_native(name,(ROOT/name).read_bytes()).decode('utf-8')
         from speaking_lifecycle_test_support import without_lifecycle
         new=without_lifecycle(name,new)
         new=new.replace("item.get('provider') in {'whisper-1','gpt-transcribe'}","item.get('provider') == 'whisper-1'")
         self.assertEqual(ast.dump(ast.parse(old),include_attributes=False),ast.dump(ast.parse(new),include_attributes=False))
-        name='backend/app/routes/transcribe.py';old=original(name).decode('utf-8');new=(ROOT/name).read_text(encoding='utf-8')
+        name='backend/app/routes/transcribe.py';old=original(name).decode('utf-8');new=__import__('speaking_native_preservation_support').before_native(name,(ROOT/name).read_bytes()).decode('utf-8')
         new=without_lifecycle(name,new)
         new=new.replace('body = await bounded_read(audio)','body = await audio.read()').replace("'provider': stt_model()","'provider': 'whisper-1'")
         old=old.replace("            if len(body) > WHISPER_MAX_BYTES: raise HTTPException(413, 'Speaking audio is too large.')\r\n",'').replace("            if len(body) > WHISPER_MAX_BYTES: raise HTTPException(413, 'Speaking audio is too large.')\n",'')

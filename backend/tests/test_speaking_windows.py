@@ -1,3 +1,4 @@
+from speaking_native_preservation_support import request_before_native
 """Current production window/retry tests with blocked, mocked external calls."""
 import ast
 import copy
@@ -170,7 +171,7 @@ class GenerationTests(unittest.IsolatedAsyncioTestCase):
             fake,call=client([decision('feedback')])
             self.assertTrue(await module.verify(fake,'feedback',{'transcript':'Synthetic test transcript.'}))
             requests.append(call.await_args.kwargs)
-        self.assertEqual(requests[0],requests[1])
+        self.assertEqual(request_before_native(requests[0]),request_before_native(requests[1]))
 
     async def test_task_policy_distinguishes_mixed_comparison_and_keeps_gates(self):
         fake,call=client([decision()])

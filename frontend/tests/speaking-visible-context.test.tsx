@@ -30,7 +30,7 @@ it("shows source stimulus before prompt and recorder without provider/audio acti
   await mount();const content=host.textContent!;
   expect(content).toContain(stimulus);expect(content.indexOf("Speaking Context")).toBeLessThan(content.indexOf("Speaking prompt"));
   expect(content.indexOf("Speaking prompt")).toBeLessThan(content.indexOf("Start Recording"));
-  expect(host.querySelector("section p")?.className).toContain("whitespace-pre-wrap");
+  expect(host.querySelector('[aria-label="Speaking context text"]')?.className).toContain("whitespace-pre-wrap");
 });
 it("self-contained and legacy tasks do not render an empty context card",async()=>{
   api.generate.mockResolvedValue({...(await api.generate()),speaking_context:null,question:"Describe your own daily routine."});

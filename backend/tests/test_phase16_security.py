@@ -121,7 +121,9 @@ def evaluate_skill(skill):
         if skill=='writing':row.update(material_id=MATERIAL,score=None,writing_text=None,score_breakdown=None,answers={})
         if skill=='speaking': row=established(row,answer)
         def commit(table,filters,data):
-            if skill!='writing':return {'id':SESSION}
+            if skill not in ('writing','speaking'):return {'id':SESSION}
+            if skill=='speaking':
+                row.update(data);return dict(row)
             self.assertEqual(table,'practice_sessions')
             self.assertEqual(filters,{'id':SESSION,'student_id':USER,'score':None})
             self.assertIsNone(row['score'])

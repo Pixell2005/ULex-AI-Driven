@@ -1,3 +1,4 @@
+from speaking_native_preservation_support import request_before_native
 """Synthetic-only gate, schema, privacy and behavior preservation regressions."""
 import ast
 import asyncio
@@ -140,7 +141,7 @@ class SchemaPreservationTests(unittest.TestCase):
         self.assertEqual(root['properties']['candidate_index'],{'type':'integer','enum':[0]})
         for key in semantic.TASK_CHECKS:self.assertEqual(root['properties'][key],{'type':'boolean'})
         self.assertEqual(root['properties']['reason_code'],{'type':'string','enum':list(semantic.REASONS)})
-        self.assertEqual(verifier['max_tokens'],600);self.assertEqual(verifier['temperature'],0)
+        self.assertEqual(verifier['max_completion_tokens'],600);self.assertNotIn('temperature',verifier);self.assertFalse(verifier['store'])
         prompt=verifier['messages'][0]['content']
         for phrase in ['no additional fields','JSON integer 0','JSON true or false','ONE fixed enum string','No markdown or code fences','allowed negative enum string']:self.assertIn(phrase,prompt)
     def test_installed_sdk_serializes_schema_with_mock_http_transport(self):
@@ -170,7 +171,7 @@ class SchemaPreservationTests(unittest.TestCase):
             old_request=dict(requests[0][0].kwargs);new_request=without_field_role_policy(requests[1][0].kwargs)
             self.assertEqual(old_request.pop('response_format'),{'type':'json_object'})
             self.assertEqual(new_request.pop('response_format'),semantic.feedback_response_format())
-            self.assertEqual(old_request,new_request)  # Only the exact field-role policy suffix is authorized.
+            self.assertEqual(request_before_native(old_request),request_before_native(new_request))  # Only the exact field-role policy suffix is authorized.
     def test_only_two_production_files_changed_and_strict_json_unchanged(self):
         root=Path(__file__).resolve().parents[2]
         allowed={'backend/app/services/speaking_semantics.py','backend/app/core/generation_diagnostics.py'}

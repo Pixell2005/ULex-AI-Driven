@@ -13,7 +13,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 import json
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_serializer
 
 from app.services.supabase_service import supabase_get_one, supabase_update_one, supabase_select
 from app.services.openai_service import evaluate_writing, evaluate_speaking, EvaluationResult
@@ -49,6 +49,13 @@ class EvaluateResponse(BaseModel):
     improvements:   Optional[list[str]]
     score_breakdown: Optional[dict]
     review: Optional[dict] = None
+    speaking_context: Optional[dict] = None
+
+    @model_serializer(mode='wrap')
+    def public(self,handler):
+        result=handler(self)
+        if self.skill!='speaking' or self.speaking_context is None:result.pop('speaking_context',None)
+        return result
 
 
 # ── Objective scoring helpers ──────────────────────────────────────────────────
@@ -85,6 +92,12 @@ def _writing_projection(row, session_id, owner_id, canonical=None):
         raise HTTPException(502, 'Could not confirm your saved Writing result.') from None
 
 
+def _speaking_projection(row):
+    from app.services.speaking_saved_review import project
+    try:return project(row,read=supabase_get_one)
+    except (ValueError,RuntimeError):raise HTTPException(502,'Could not confirm your saved Speaking result.') from None
+
+
 def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUser, questions=None, *, writing_context=None) -> EvaluateResponse:
     """Recover only the same durable submission; zero is a completed score."""
     if row.get('score') is None:
@@ -109,11 +122,12 @@ def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUse
         safe=_writing_projection(row, body.session_id, str(row['student_id']), writing_context)
         review=safe['review']
     elif skill=='speaking':
-        from app.services.speaking_saved_review import public_review
-        review=public_review(review,row)
+        safe=_speaking_projection(row)
+        review=safe['review']
     return EvaluateResponse(success=True, session_id=body.session_id, skill=skill, score=row['score'],
         feedback=safe.get('feedback',row.get('feedback') or ''), strengths=safe.get('strengths',row.get('strengths')), improvements=safe.get('improvements',row.get('improvements')),
-        score_breakdown=safe.get('score_breakdown',row.get('score_breakdown')), review=review if str(row['student_id']) == user.user_id else None)
+        score_breakdown=safe.get('score_breakdown',row.get('score_breakdown')), review=review if str(row['student_id']) == user.user_id else None,
+        speaking_context=safe.get('speaking_context'))
 
 
 # ── Endpoint ──────────────────────────────────────────────────────────────────
@@ -324,6 +338,10 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
                          {k: v for k, v in (body.answers or {}).items() if k != REVIEW_KEY})
         if skill in ('writing', 'speaking') and review is not None:
             saved_answers[REVIEW_KEY] = review
+            if skill=='speaking':
+                from app.services.speaking_saved_review import bind, BINDING_KEY
+                binding=bind(review,session_row,source)
+                if binding is not None:saved_answers[BINDING_KEY]=binding
         update_payload["answers"] = saved_answers
 
     try:
@@ -371,6 +389,16 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
                          material_id=str(session_row.get('material_id')), level=level,
                          question=question_text, envelope=envelope)
         return _completed_response(committed, body, _user, writing_context=canonical)
+
+    if skill == 'speaking':
+        required={'id','student_id','skill','score','writing_text','score_breakdown','answers','material_id','cefr_level_at_session'}
+        committed=persisted
+        if not isinstance(committed,dict) or not required.issubset(committed):
+            try:committed=supabase_get_one('practice_sessions',{'id':body.session_id},SESSION_COLS)
+            except (ValueError,RuntimeError):raise HTTPException(502,'Could not confirm your saved Speaking result.') from None
+        if not committed or str(committed.get('student_id'))!=str(session_row['student_id']):raise HTTPException(409,'Speaking practice changed; result could not be confirmed.')
+        diag.observe(stage='SUCCESS',persistence_succeeded=True)
+        return _completed_response(committed,body,_user)
 
     # ── Step 7: Return response (correct_index excluded) ──────────────────────
     if skill == "speaking":diag.observe(stage="SUCCESS", persistence_succeeded=True)
@@ -421,9 +449,9 @@ async def get_session_review(session_id: str, user: AuthenticatedUser = Depends(
             review = projected.pop('review')
             result.update(projected)
         if row['skill'] == 'speaking':
-            from app.services.speaking_saved_review import context, public_review
-            result['speaking_context'] = context(row,read=supabase_get_one)
-            review = public_review(review,row)
+            projected=_speaking_projection(row)
+            review=projected.pop('review')
+            result.update(projected)
         return result | {'success': True, 'session_id': session_id, 'review': review}
     except (RuntimeError, ValueError):
         raise HTTPException(502, 'Could not load completed review.')

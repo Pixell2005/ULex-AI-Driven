@@ -41,6 +41,7 @@ def state(row):
                  and isinstance(text, str) and bool(text.strip()) and len(text) <= 10000
                  and item.get('text_sha256') == digest(text)
                  and isinstance(item.get('audio_sha256'), str) and len(item['audio_sha256']) == 64
+                 and all(c in '0123456789abcdef' for c in item['audio_sha256'])
                  and uuid_text(item.get('receipt')) == item['receipt']
                  and uuid_text(item.get('request_id')) == item['request_id'])
     except HTTPException: valid = False

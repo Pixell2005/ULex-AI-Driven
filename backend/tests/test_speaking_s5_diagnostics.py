@@ -1,3 +1,4 @@
+from speaking_native_legacy_test_support import legacy_generation_route
 """Only synthetic candidates; no provider/live database calls or private capture."""
 import asyncio
 import copy
@@ -208,7 +209,7 @@ class HttpDiagnosticTests(unittest.TestCase):
             with (TestClient(app) as browser,patch.object(settings,'APP_ENV','test'),patch.object(settings,'GENERATION_DIAGNOSTICS',enabled),
                 patch('app.services.speaking_lifecycle.before_generation'),
                 patch('app.routes.ai.require_material_access'),patch('app.routes.ai.supabase_get_one',side_effect=lambda table,*a,**k:{'id':MATERIAL,'file_url':'private.pdf'} if table=='materials' else {**ACTIVE,'cefr_level':'B1'}),
-                patch('app.routes.ai.load_recent_context',return_value=([],[])),patch('app.routes.ai.extract_from_private_storage',return_value=NS(text=SOURCE)),
+                patch('app.routes.ai.load_recent_context',return_value=([],[])),legacy_generation_route(),patch('app.routes.ai.extract_from_private_storage',return_value=NS(text=SOURCE)),
                 patch('app.routes.ai.generation_rpc',side_effect=safe_rpc) as persist,patch('app.services.openai_service._get_client',return_value=fake),
                 patch.object(diag,'_emit',side_effect=emit)):
                 with patch.object(diag,'_speaking_event',side_effect=RuntimeError('PRIVATE OBSERVER CREDENTIAL')) if sink_failure else patch.object(diag,'_speaking_event',wraps=diag._speaking_event):

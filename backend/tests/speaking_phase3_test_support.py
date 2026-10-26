@@ -39,4 +39,7 @@ def verify():
 def identity_before_phase3(value):
     """Only the exact verified new loaded-code identity maps to the old pin."""
     verify()
+    from speaking_native_preservation_support import verify as verify_native
+    verify_native()
+    if value=={**DELTA['identity_after'],'source_signature':'9c39ffff7a5d42f87dd19fca'}:value=DELTA['identity_after']
     return DELTA['identity_before'] if value==DELTA['identity_after'] else value

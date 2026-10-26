@@ -1,3 +1,4 @@
+from speaking_native_preservation_support import request_before_native
 from final_stabilization_test_support import historical_inventory
 from tts_reuse_test_support import without_tts_reuse
 """Field-role prompt contract and mandatory gates; synthetic semantic verdicts only."""
@@ -165,7 +166,7 @@ class PreservationTests(unittest.IsolatedAsyncioTestCase):
                 results.append(await function(fake,'task',{'candidate_index':0,'level':'B1'}))
                 calls.append(copy.deepcopy(call.call_args.kwargs))
             from architecture_repair_test_support import before_architecture_task_prompt
-            self.assertEqual(results,[True,True]);self.assertEqual(calls[0],before_architecture_task_prompt(calls[1]))
+            self.assertEqual(results,[True,True]);self.assertEqual(request_before_native(calls[0]),request_before_native(before_architecture_task_prompt(calls[1])))
         finally:sys.modules.pop(module.__name__,None)
 
     async def test_exact_scope_score_calibration_other_functions_constants_and_identity_frozen(self):

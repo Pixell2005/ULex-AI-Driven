@@ -1,3 +1,4 @@
+from speaking_native_preservation_support import request_before_native
 from final_stabilization_test_support import historical_inventory
 """Synthetic repeat-generation contract and bounded retry, no external services."""
 import ast
@@ -140,7 +141,7 @@ class PreservationTests(unittest.IsolatedAsyncioTestCase):
                 fake,call=client([verdict])
                 results.append(await implementation(fake,'feedback',{'transcript':'Synthetic transcript.'}))
                 calls.append(without_field_role_policy(call.call_args.kwargs))
-            self.assertEqual(results,[True,True]);self.assertEqual(calls[0],calls[1])
+            self.assertEqual(results,[True,True]);self.assertEqual(request_before_native(calls[0]),request_before_native(calls[1]))
             old=ast.parse((ROOT/'docs/speaking-repeat-before-speaking_semantics.py.txt').read_text())
             new=ast.parse(without_feedback_calibration('backend/app/services/speaking_semantics.py',(ROOT/'backend/app/services/speaking_semantics.py').read_bytes()).decode())
             functions=lambda t:{n.name:ast.dump(n) for n in t.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name!='_verify'}

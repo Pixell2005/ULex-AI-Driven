@@ -27,6 +27,8 @@ def digest_before_answerability(name,digest):
  return digest
 
 def inventory_before_answerability(values):
+ from speaking_native_preservation_support import inventory_before_native
+ values=inventory_before_native(values)
  return {n:digest_before_answerability(n,h) for n,h in values.items() if not(n.replace('\\','/') in ADDED and h.lower()==ADDED[n.replace('\\','/')])}
 
 def verify(root):

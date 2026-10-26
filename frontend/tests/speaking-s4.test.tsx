@@ -40,12 +40,12 @@ it("direct Result reconstructs exact saved task, full transcript, zero and crite
   expect(host.textContent).toContain("0%");expect(host.textContent).toContain("Practice Time: 0:37");expect(host.textContent).toContain("audio features are not assessed");
   expect(host.textContent).toContain(saved().feedback);expect(host.textContent).toContain("One saved strength.");expect(host.textContent).toContain("One saved improvement.");
   expect(host.textContent).toContain("Improved Example");expect(host.querySelectorAll("details")).toHaveLength(4);expect(host.querySelector("audio")).toBeNull();
-  expect(host.textContent).not.toMatch(/Recording Duration|Speaking Duration|Pronunciation|Accent|Intonation|Replay your recording|Great work/);
+  expect(host.textContent?.replace('Pronunciation and acoustic fluency: not assessed. The four scores describe the words and ideas in the transcript.', "")).not.toMatch(/Recording Duration|Speaking Duration|Pronunciation|Accent|Intonation|Replay your recording|Great work/);
   expect(fixture.review).toHaveBeenCalledTimes(1);expect(globalThis.fetch).not.toHaveBeenCalled();
 });
 it("forged navigation score and transcript are ignored",async()=>{
   await mount({pathname:"/student/result",search:"?session=owned",state:{sessionId:"other",score:100,transcript:"FORGED TRANSCRIPT",prompt:"FORGED PROMPT"}});
-  expect(host.textContent).toContain("0%");expect(host.textContent).not.toMatch(/FORGED|100%/);expect(fixture.review).toHaveBeenCalledWith("owned");
+  expect(host.textContent).toContain("0%");expect(host.textContent?.replace('Pronunciation and acoustic fluency: not assessed. The four scores describe the words and ideas in the transcript.', "")).not.toMatch(/FORGED|100%/);expect(fixture.review).toHaveBeenCalledWith("owned");
 });
 it.each(["/student/result?session=owned","/student/history/owned"])("no-local-issue uses a neutral assessment label at low scores on %s",async(entry)=>{
   const data=saved();

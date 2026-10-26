@@ -67,7 +67,7 @@ it.each(["writing", "speaking"])("%s criterion correction explains exact words a
   expect(host.querySelectorAll("details")).toHaveLength(4); expect(host.textContent).toContain("Your words: “I go campus.”");
   expect(host.textContent).toContain("Correction: I go to campus."); expect(host.textContent).toContain("Use go to + place.");
   expect(host.textContent).toContain(skill === "speaking" ? "Improved Example" : "Improved version — AI learning example");
-  expect(host.textContent).not.toMatch(/pronunciation|accent|intonation|speech rate|audio quality/i);
+  expect(host.textContent?.replace('Pronunciation and acoustic fluency: not assessed. The four scores describe the words and ideas in the transcript.', "")).not.toMatch(/pronunciation|accent|intonation|speech rate|audio quality/i);
   expect(host.textContent).toContain(skill === "speaking" ? "Assessment:" : "Handled well:");
 });
 it.each([Result, PracticeDetail])("%s historical session keeps original feedback without fabricating review", async Page => {

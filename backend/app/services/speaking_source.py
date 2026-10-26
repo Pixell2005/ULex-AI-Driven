@@ -1,12 +1,26 @@
 """Speaking-only bounded evidence snapshots in the existing private action record."""
 import json
 import re
+import hashlib
 from app.services.supabase_service import supabase_select
 from app.core import generation_diagnostics as diagnostics
 from app.services.speaking_viability import COMMUNICATIVE
 
 PREFIX = '_ulex_speaking_source_v1:'
+NATIVE_PREFIX = '_ulex_speaking_source_v3:'
 FIELDS = {'version','level','task','instruction','quote','context','quote_start','quote_end','expected_response_context'}
+
+
+def binding_token(snapshot):
+    return {'action_id':snapshot['action_id'],
+        'snapshot_sha256':hashlib.sha256(json.dumps(snapshot,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()}
+
+
+class BoundSource(dict):
+    """Only public fields serialize to the assessor; authority stays server-side."""
+    def __init__(self, public, snapshot):
+        super().__init__(public)
+        self.binding_token=binding_token(snapshot)
 
 CATALOG_ITEMS = 24
 CATALOG_ITEM_CHARS = 800
@@ -300,6 +314,9 @@ def productive(task,instruction):
 def validate(value,task,level):
     from app.services.speaking_task import MODES,FORMS,MAX_CONTEXT,REQUIRED
     version=value.get('version') if isinstance(value,dict) else None
+    if version==3:
+        from app.services.speaking_pdf import validate_snapshot
+        return validate_snapshot(value,task,level)
     expected=FIELDS|{'task_mode','context_requirement','public_context'} if version==2 else FIELDS
     if not isinstance(value,dict) or set(value)!=expected or type(version) is not int or version not in (1,2) or value['level']!=level or value['task']!=task:
         raise ValueError('Saved Speaking evidence is unavailable.')
@@ -319,13 +336,17 @@ def validate(value,task,level):
 
 def encode(value):
     validate(value,value['task'],value['level'])
-    result=PREFIX+json.dumps(value,ensure_ascii=False,separators=(',',':'))
+    result=(NATIVE_PREFIX if value['version']==3 else PREFIX)+json.dumps(value,ensure_ascii=False,separators=(',',':'))
     if len(result)>6500:raise ValueError('Saved Speaking evidence is unavailable.')
     return result
 
 
 def decode(instruction,task,level):
-    if not isinstance(instruction,str) or not instruction.startswith(PREFIX):return None
+    if not isinstance(instruction,str):return None
+    prefix=next((p for p in (PREFIX,NATIVE_PREFIX) if instruction.startswith(p)),None)
+    if prefix is None:
+        if instruction.startswith('_ulex_speaking_source_'):raise ValueError('Unsupported Speaking source version.')
+        return None
     if len(instruction)>6500:raise ValueError('Saved Speaking evidence is unavailable.')
     def pairs(items):
         result={}
@@ -333,7 +354,10 @@ def decode(instruction,task,level):
             if key in result:raise ValueError('Saved Speaking evidence is unavailable.')
             result[key]=value
         return result
-    try:return validate(json.loads(instruction[len(PREFIX):],object_pairs_hook=pairs),task,level)
+    try:
+        value=validate(json.loads(instruction[len(prefix):],object_pairs_hook=pairs),task,level)
+        if (prefix==NATIVE_PREFIX)!=(value['version']==3):raise ValueError('Speaking prefix mismatch.')
+        return value
     except (ValueError,TypeError,KeyError):raise ValueError('Saved Speaking evidence is unavailable.') from None
 
 
@@ -341,16 +365,18 @@ def public_response(response):
     if response.get('skill')!='speaking':return response
     evidence=decode(response.get('instruction'),response.get('question'),response.get('level'))
     if not evidence:return response
+    if evidence['version']==3 and evidence['material_id']!=response.get('material_id'):raise ValueError('Speaking material mismatch.')
     result={**response,'instruction':evidence['instruction']}
     result.pop('speaking_context',None)
-    if evidence.get('version')==2 and evidence['public_context'] is not None:result['speaking_context']={'text':evidence['public_context']}
+    if evidence.get('version') in (2,3) and evidence['public_context'] is not None:
+        result['speaking_context']={'text':evidence['public_context'],**({'kind':'MODEL_PARAPHRASE'} if evidence['version']==3 else {})}
     return result
 
 
 def load(session,task,level):
     rows=supabase_select('practice_generation_actions',{'session_id':f"eq.{session['id']}",
         'owner_id':f"eq.{session['student_id']}",'skill':'eq.speaking',
-        'select':'owner_id,session_id,skill,cefr_level,safe_response','limit':'2'})
+        'select':'action_id,owner_id,session_id,material_id,skill,cefr_level,safe_response','limit':'2'})
     if not rows:return None  # Legacy sessions: no source-factual claim authority.
     if len(rows)!=1:raise ValueError('Saved Speaking evidence is unavailable.')
     row=rows[0];response=row.get('safe_response')
@@ -359,4 +385,11 @@ def load(session,task,level):
         or response.get('skill')!='speaking' or response.get('session_id')!=str(session['id']) or response.get('question')!=task or response.get('level')!=level):
         raise ValueError('Saved Speaking evidence is unavailable.')
     from app.services.speaking_task import grading_source
-    return grading_source(decode(response.get('instruction'),task,level))
+    snapshot=decode(response.get('instruction'),task,level)
+    if snapshot and snapshot['version']==3:
+        if (snapshot['owner_id']!=str(session['student_id']) or snapshot['material_id']!=str(session.get('material_id'))
+            or response.get('material_id')!=session.get('material_id') or row.get('material_id')!=session.get('material_id')
+            or row.get('action_id')!=snapshot['action_id']):
+            raise ValueError('Speaking material/owner binding mismatch.')
+    public=grading_source(snapshot)
+    return BoundSource(public,snapshot) if snapshot and snapshot['version']==3 else public

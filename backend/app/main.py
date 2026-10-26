@@ -35,6 +35,9 @@ app.include_router(auth.router)
 app.include_router(storage.router)
 app.include_router(admin.router)
 
+from app.routes import speaking_pilot
+app.include_router(speaking_pilot.router)
+
 from app.core.safe_errors import http_error, validation_error
 from starlette.exceptions import HTTPException
 from fastapi.exceptions import RequestValidationError

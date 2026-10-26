@@ -58,7 +58,7 @@ export interface ExerciseResponse {
   passage: string | null;
   script: string | null;
   questions?: ExerciseQuestion[];
-  speaking_context?: { text: string } | null;
+  speaking_context?: { text: string; kind?: "MODEL_PARAPHRASE" } | null;
 }
 
 // ── Shared fetch helpers ──────────────────────────────────────────────────────
@@ -123,7 +123,9 @@ async function _handleJson<T>(res: Response, guard: (v: any) => boolean = v => o
 function exerciseShape(v: any): boolean {
   if (!object(v) || "correct_index" in v || v.success !== true || !["session_id", "material_id", "level", "instruction"].every(k => text(v[k])) || !skills.includes(v.skill)) return false;
   if (v.skill === "speaking") return text(v.question) && (v.speaking_context == null ||
-    (object(v.speaking_context) && Object.keys(v.speaking_context).length === 1 && text(v.speaking_context.text) && v.speaking_context.text.length <= 1200));
+    (object(v.speaking_context) && Object.keys(v.speaking_context).every(k => ["text", "kind"].includes(k)) &&
+      (v.speaking_context.kind === undefined || v.speaking_context.kind === "MODEL_PARAPHRASE") &&
+      text(v.speaking_context.text) && Array.from(v.speaking_context.text).length <= 1200));
   if (v.skill === "writing") return text(v.question) && (v.writing_task == null ||
     (validPublicWritingTask(v.writing_task) && v.writing_task.material_id === v.material_id && v.writing_task.level === v.level &&
       v.question === v.writing_task.objective + "\n\nRequirements:\n" + v.writing_task.requirements.map((r: any, i: number) => `${i + 1}. ${r.text}`).join("\n")));

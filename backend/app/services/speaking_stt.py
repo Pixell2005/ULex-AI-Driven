@@ -64,10 +64,15 @@ async def transcribe(audio_bytes, filename, content_type):
     else: arguments['language']='en'
     try:
         diagnostics.observe(provider_started=True)
-        response=await client.audio.transcriptions.create(**arguments)
+        from app.services.speaking_models import private_request
+        with private_request():
+            response=await client.audio.transcriptions.create(**arguments)
         diagnostics.observe(stage='STT_PROVIDER_RETURNED',provider_returned=True)
     except Exception as error:
         diagnostics.observe(transcript_category='STT_PROVIDER_UNAVAILABLE')
         provider._provider_failure('provider_request',error)
         raise RuntimeError('Speaking transcription is temporarily unavailable.') from None
+    finally:
+        from app.services.speaking_models import close_client
+        await close_client(client)
     return validate_transcript(response)

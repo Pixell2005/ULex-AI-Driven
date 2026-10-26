@@ -26,7 +26,8 @@ export default function SpeakingSavedResult({ data, onNavigate, notice }: { data
     </header>
     {context?.text && <section className={card}>
       <h2 className="font-700 text-gray-900">Speaking Context</h2>
-      <p className="bg-speak-bg rounded-xl p-4 text-sm text-gray-700 whitespace-pre-wrap">{context.text}</p>
+      {context.context_kind === "MODEL_PARAPHRASE" && <p className="text-xs text-gray-500">Instructional paraphrase checked by AI against the material; not a direct quotation.</p>}
+      <div tabIndex={0} role="region" aria-label="Speaking context text" className="bg-speak-bg rounded-xl p-4 text-sm text-gray-700 whitespace-pre-wrap break-words max-h-80 overflow-y-auto">{context.text}</div>
     </section>}
     <section className={card}>
       <h2 className="font-700 text-gray-900">Speaking Task</h2>
@@ -39,6 +40,7 @@ export default function SpeakingSavedResult({ data, onNavigate, notice }: { data
       <p className="text-sm text-gray-700 whitespace-pre-wrap">{context?.transcript ?? "Transcript unavailable for this older practice."}</p>
       <p className="text-xs text-gray-500">Audio is not stored after transcription.</p>
       <p className="text-xs text-gray-500">{context?.transcript_origin === "server" ? "Based on the server-generated speech transcript; audio features are not assessed." : "Saved feedback is shown below. Audio features are not assessed here."}</p>
+      <p className="text-xs text-gray-500">Pronunciation and acoustic fluency: not assessed. The four scores describe the words and ideas in the transcript.</p>
     </section>
     {scores.length>0 && <section className={card}>
       <h2 className="font-700 text-gray-900">Criteria</h2>
@@ -47,6 +49,9 @@ export default function SpeakingSavedResult({ data, onNavigate, notice }: { data
     <section className={card}><h2 className="font-700 text-gray-900">Saved Feedback</h2><p className="text-sm text-gray-700 whitespace-pre-wrap">{data.feedback || "Feedback unavailable for this older practice."}</p></section>
     {data.strengths?.length ? <section className={card}><h2 className="font-700 text-success">Strengths</h2><ul className="space-y-2 text-sm text-gray-700">{data.strengths.map((s,i)=><li key={i}>{s}</li>)}</ul></section> : null}
     {data.improvements?.length ? <section className={card}><h2 className="font-700 text-warning">Areas to Improve</h2><ul className="space-y-2 text-sm text-gray-700">{data.improvements.map((s,i)=><li key={i}>{s}</li>)}</ul></section> : null}
+    {review?.criteria_reviews && <section className={card}><h2 className="font-700 text-gray-900">Next learning goal</h2>
+      <p className="text-sm text-gray-700">{[...review.criteria_reviews].sort((a,b)=>Number(!!b.issue)-Number(!!a.issue)||a.score-b.score)[0].practice_tip}</p>
+    </section>}
     {review?.criteria_reviews ? <section className={card}>
       <h2 className="font-700 text-gray-900">Criterion Review</h2>
       {review.criteria_reviews.map(c=><details key={c.criterion} className="border-t border-gray-100 pt-3 text-sm text-gray-700">
