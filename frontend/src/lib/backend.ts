@@ -227,6 +227,7 @@ export interface EvaluateResponse {
   score_breakdown: Record<string, number> | null;
   review?: LearningReview | null;
   speaking_context?: import("./speaking-review").SpeakingReviewContext | null;
+  listening_context?: { version: 1; objective: string; level: string; audio_review_available: boolean } | null;
 }
 
 export interface LearningReview {
@@ -248,6 +249,7 @@ export interface LearningReview {
     selected_answer: string; correct_answer: string; is_correct: boolean;
     explanation: string; evidence: string | null; tip: string | null;
     legacy_review?: boolean;
+    listening_native?: boolean;
     question_type?: string;
     selected_explanation?: string | null;
   }[];

@@ -30,7 +30,7 @@ export default function LearningReview({ review }: { review?: Review | null }) {
             <summary className="font-700 text-brand-600 cursor-pointer">{q.is_correct ? "Explore this answer" : "Review this answer"}</summary>
             <div className="mt-3 min-w-0 rounded-xl border border-brand-100 bg-brand-50 p-4 space-y-3 break-words">
               <p className="text-xs text-gray-500">Review focus: {feedback.focus}</p>
-              {q.legacy_review === false ? <>
+              {q.legacy_review === false || q.listening_native === true ? <>
                 <div><h4 className="font-700 text-gray-900">{q.is_correct ? "Why is this correct?" : "Why is the correct answer correct?"}</h4><p className="mt-1">{q.explanation}</p></div>
                 {!q.is_correct && <div><h4 className="font-700 text-gray-900">Why isn't your answer the best choice?</h4><p className="mt-1">{q.selected_explanation}</p></div>}
               </> : <><p className="text-xs text-gray-500">Limited review: a detailed explanation is unavailable for this attempt.</p><p>{feedback.explanation}</p></>}

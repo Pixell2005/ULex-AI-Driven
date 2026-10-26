@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     SPEAKING_GENERATION_MODEL: str = "gpt-5.5"
     SPEAKING_VERIFIER_MODEL: str = "gpt-5.5"
     SPEAKING_EVALUATION_MODEL: str = "gpt-5.5"
+    LISTENING_GENERATION_MODEL: str = "gpt-5.5"
+    LISTENING_VERIFIER_MODEL: str = "gpt-5.5"
+    # Objective MCQs are graded locally; reserved for explicitly semantic answers.
+    LISTENING_EVALUATION_MODEL: str = "gpt-5.5"
     # TTS settings — configurable via .env without hardcoding
     # Supported models: tts-1, tts-1-hd
     # Supported voices: alloy, echo, fable, onyx, nova, shimmer

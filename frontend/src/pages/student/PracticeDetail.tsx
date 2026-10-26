@@ -1,5 +1,6 @@
 import { getPracticeReview, type LearningReview as Review, type EvaluateResponse } from "../../lib/backend";
 import SpeakingSavedResult from "../../components/SpeakingSavedResult";
+import ResultExperience from "../../components/ResultExperience";
 import { UserSafeError } from "../../lib/errors";
 import LearningReview from "../../components/LearningReview";
 import { useState, useEffect } from "react";
@@ -74,6 +75,7 @@ export default function PracticeDetail() {
   const [review, setReview] = useState<Review | null>(null);
   const [reviewError, setReviewError] = useState("");
   const [speakingResult, setSpeakingResult] = useState<EvaluateResponse | null>(null);
+  const [listeningResult, setListeningResult] = useState<{ identity: string; data: EvaluateResponse } | null>(null);
   const [writingResult, setWritingResult] = useState<{ identity: string; data: EvaluateResponse } | null>(null);
   const [loadedFor, setLoadedFor] = useState("");
   const identity = `${user?.id ?? ""}:${id ?? ""}`;
@@ -86,7 +88,7 @@ export default function PracticeDetail() {
       setLoading(true);
       setError("");
       setSession(null); setMaterialTitle(null); setSpeakingResult(null); setLoadedFor(identity);
-      setWritingResult(null);
+      setWritingResult(null); setListeningResult(null);
       setReview(null); setReviewError("");
 
       // Fetch the practice session. RLS enforces ownership.
@@ -131,6 +133,7 @@ export default function PracticeDetail() {
             setReview(result.review ?? null);
             if (data.skill === "writing") setWritingResult({ identity, data: result });
             if (data.skill === "speaking" && result.skill === "speaking") setSpeakingResult(result);
+            if (data.skill === "listening" && result.skill === "listening") setListeningResult({ identity, data: result });
           }
         } catch (error) {
           if (active && data.skill === "speaking" && error instanceof UserSafeError && (error.code === "ACCESS_DENIED" || [401,403,404,409].includes(error.status ?? 0))) {
@@ -212,6 +215,10 @@ export default function PracticeDetail() {
 
   const skillLabel = capitalize(session.skill);
   const completed = session.score != null;
+  if (session.skill === "listening" && listeningResult?.identity === identity) {
+    return <ResultExperience key={id} data={listeningResult.data} onNavigate={navigate} />;
+  }
+
   // Writing text feedback comes only from the authenticated review endpoint.
   // Session metadata remains separate; absent review fields never use raw text.
   const feedback = session.skill === "writing"

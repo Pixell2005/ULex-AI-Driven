@@ -13,7 +13,7 @@ export function performance(score: number) {
 type Question = NonNullable<LearningReview["question_reviews"]>[number];
 export type Focus = "Detail" | "Main Idea" | "Vocabulary" | "Cause & Effect" | "Inference" | "Sequence" | "Purpose" | "Interpretation" | "Implication" | "Question review";
 export function reviewFocus(q: Question): Focus {
-  if (q.legacy_review === false) return ({detail:"Detail",main_idea:"Main Idea",vocabulary:"Vocabulary",cause_effect:"Cause & Effect",inference:"Inference",sequence:"Sequence",purpose:"Purpose",interpretation:"Interpretation",implication:"Implication"} as Record<string,Focus>)[q.question_type ?? ""] ?? "Question review";
+  if (q.legacy_review === false || q.listening_native === true) return ({detail:"Detail",main_idea:"Main Idea",vocabulary:"Vocabulary",cause_effect:"Cause & Effect",inference:"Inference",sequence:"Sequence",purpose:"Purpose",interpretation:"Interpretation",implication:"Implication"} as Record<string,Focus>)[q.question_type ?? ""] ?? "Question review";
   return questionFocus(q.question);
 }
 // Focus is a reading aid inferred from explicit wording, NOT persisted generator metadata.

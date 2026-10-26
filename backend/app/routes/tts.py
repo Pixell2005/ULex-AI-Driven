@@ -18,7 +18,7 @@ from app.core import listening_tts_diagnostics as tts_diagnostics
 from app.core.config import settings
 from app.core.auth import AuthenticatedUser
 from app.core.authorization import require_active_user, require_session_owner
-from app.services.supabase_service import supabase_get_one
+from app.services.supabase_service import supabase_get_one, supabase_select, supabase_update_one
 import uuid
 
 router = APIRouter(prefix="/api/ai", tags=["AI"])
@@ -34,7 +34,7 @@ async def session_audio(session_id: str, user: AuthenticatedUser = Depends(requi
     except ValueError:
         raise HTTPException(400, 'Invalid session ID.')
     try:
-        session = supabase_get_one('practice_sessions', {'id': session_id}, 'id,student_id,skill,cefr_level_at_session')
+        session = supabase_get_one('practice_sessions', {'id': session_id}, 'id,student_id,material_id,skill,cefr_level_at_session,score,answers')
         if not session:
             raise HTTPException(404, 'Practice session not found.')
         require_session_owner(user, session)
@@ -44,8 +44,32 @@ async def session_audio(session_id: str, user: AuthenticatedUser = Depends(requi
         if not question or not question.get('reading_passage'):
             raise HTTPException(422, 'Listening audio source is unavailable.')
         from app.services.listening_source import validate_script
-        validate_script(question['reading_passage'])
-        audio = await generate_listening_audio(question['reading_passage'], session.get('cefr_level_at_session') or 'B1', generate_tts)
+        from app.services.listening_native import decode, bound, canonical, receipt, AUDIO_KEY
+        native = decode(question['reading_passage'])
+        if native is None and isinstance(session.get('answers'),dict) and AUDIO_KEY in session['answers']:
+            raise ValueError('Prepared Listening snapshot is missing.')
+        if native is not None:
+            rows = supabase_select('exercise_questions', {'session_id': 'eq.'+session_id,
+                'select': 'question_index,question_text,options,correct_index,reading_passage', 'order': 'question_index.asc'})
+            native = bound(session, rows)
+            canonical(session, native, supabase_get_one)
+        script = native['script'] if native is not None else question['reading_passage']
+        validate_script(script)
+        from app.services.listening_native import private_transport
+        with private_transport():
+            audio = await generate_listening_audio(script, session.get('cefr_level_at_session') or 'B1', generate_tts)
+        if native is not None:
+            from app.services.listening_mp3 import inspect_mp3
+            if type(audio) is not bytes: raise ValueError('Invalid Listening audio.')
+            inspect_mp3(audio)
+        if native is not None and session.get('score') is None:
+            # Receipt is committed only after successful MP3 rendering/validation.
+            # A competing completion cannot be overwritten by an audio request.
+            answers = dict(session.get('answers') or {})
+            answers[AUDIO_KEY] = receipt(session, native, audio)
+            saved = supabase_update_one('practice_sessions', {'id': session_id,
+                'student_id': user.user_id, 'skill': 'listening', 'score': None}, {'answers': answers})
+            if not saved: raise HTTPException(409, 'Listening audio preparation could not be confirmed.')
     except ValueError:
         raise HTTPException(422, 'Listening audio source is invalid.')
     except RuntimeError as error:

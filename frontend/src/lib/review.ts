@@ -20,6 +20,9 @@ export function validReview(value: unknown): value is LearningReview {
       nullable(value.transcript) && rows.every((r, i) => object(r) && r.question_index === i && integer(r.selected_option, 3) && typeof r.is_correct === "boolean" &&
         ["question", "selected_answer", "correct_answer", "explanation"].every(k => text(r[k])) && ["evidence", "tip"].every(k => nullable(r[k])) &&
         (r.legacy_review === undefined || typeof r.legacy_review === "boolean") &&
+        (r.listening_native === undefined || (r.listening_native === true && text(value.transcript) &&
+          ["detail","main_idea","vocabulary","cause_effect","inference","sequence","purpose","interpretation","implication"].includes(r.question_type) &&
+          r.explanation.length <= 800 && (r.is_correct ? r.selected_explanation === null : text(r.selected_explanation) && r.selected_explanation.length <= 400))) &&
         (r.legacy_review !== false || (["detail","main_idea","vocabulary","cause_effect","inference","sequence","purpose","interpretation","implication"].includes(r.question_type) &&
           r.explanation.length <= 240 && (r.is_correct ? r.selected_explanation === null : text(r.selected_explanation) && r.selected_explanation.length <= 180)))) &&
       value.correct_count === rows.filter(r => r.is_correct).length;
