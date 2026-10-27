@@ -123,6 +123,7 @@ class ExerciseResponse(BaseModel):
     questions:     list[SafeQuestion] = Field(default_factory=list)
     speaking_context: Optional[SpeakingContext] = None
     writing_task: Optional[dict] = None
+    reading_task: Optional[dict] = None
 
     @model_validator(mode='before')
     @classmethod
@@ -130,6 +131,9 @@ class ExerciseResponse(BaseModel):
         if isinstance(value,dict) and value.get('skill')=='writing':
             from app.services.writing_task import public_response as writing_public_response
             return writing_public_response(value)
+        if isinstance(value,dict) and value.get('skill')=='reading':
+            from app.services.reading_native import public_response as reading_public_response
+            return reading_public_response(value)
         return value
 
     @model_serializer(mode='wrap')
@@ -137,6 +141,7 @@ class ExerciseResponse(BaseModel):
         result=handler(self)
         if self.skill!='speaking' or self.speaking_context is None:result.pop('speaking_context',None)
         if self.skill!='writing' or self.writing_task is None:result.pop('writing_task',None)
+        if self.skill!='reading' or self.reading_task is None:result.pop('reading_task',None)
         return result
 
 
@@ -224,38 +229,23 @@ async def generate_exercise_endpoint(
     try:
         diagnostics.stage('MATERIAL_LOCATOR')
         object_path = extract_storage_path(row["file_url"], "materials")
-        if body.skill in ('writing','speaking','listening'):
-            # Canonical Writing always uses private native PDF bytes; no text fallback.
-            from app.services.writing_pdf import fetch as fetch_writing_pdf
-            if body.skill == 'listening':
-                from app.services.listening_native import fetch as fetch_listening_pdf
-                pdf_bytes = fetch_listening_pdf(object_path)
-            else: pdf_bytes = fetch_writing_pdf(object_path)
+        # All active exercise skills use private native PDF bytes.
+        if body.skill == 'listening':
+            from app.services.listening_native import fetch as fetch_listening_pdf
+            pdf_bytes = fetch_listening_pdf(object_path)
+        elif body.skill == 'reading':
+            from app.services.reading_native import fetch as fetch_reading_pdf
+            pdf_bytes = fetch_reading_pdf(object_path)
         else:
-            diagnostics.stage('PDF_EXTRACTION')
-            pdf_result = extract_from_private_storage("materials", object_path)
+            from app.services.writing_pdf import fetch as fetch_writing_pdf
+            pdf_bytes = fetch_writing_pdf(object_path)
     except ValueError:
         raise HTTPException(422, {'code': 'material_unreadable', 'message': 'This material could not be read. Please ask your teacher to check it.'})
     except RuntimeError:
         raise HTTPException(502, {'code': 'material_unavailable', 'message': 'Could not load this material. Please retry.'})
 
-    if body.skill not in ('writing','speaking','listening'):diagnostics.note(extracted_characters=len(pdf_result.text))
-    if body.skill not in ('writing','speaking','listening') and not pdf_result.text.strip():
-        diagnostics.stage('EMPTY_SOURCE')
-        raise HTTPException(
-            status_code=422,
-            detail={'code': 'material_insufficient', 'message': 'This material has no readable text. Please choose another material or contact your teacher.'}
-        )
-
-    # ── Step 4: Generate exercise via OpenAI ──────────────────────────────────
+    # Generate only from the authorized canonical native PDF. No local-text fallback.
     try:
-        if body.skill not in ('writing','speaking','listening'):diagnostics.stage('SOURCE_WINDOW')
-        selection_args = {}
-        if body.skill == 'reading':
-            choice = select_for_action(pdf_result.text, level, _user.user_id, str(body.material_id), str(body.action_id),
-                lambda: load_recent_passages(_user.user_id, str(body.material_id)))
-            selected_source = choice.source
-            selection_args['reading_selection'] = choice.passage
         if body.skill == 'writing':
             from app.services.writing_pdf import generate as generate_writing_pdf
             exercise = await generate_writing_pdf(pdf_bytes, level,
@@ -272,16 +262,10 @@ async def generate_exercise_endpoint(
                 {'owner':_user.user_id,'material':str(body.material_id),'action':str(body.action_id)},
                 recent_questions, recent_scores)
         else:
-            exercise = await generate_exercise(
-                material_text=selected_source,
-                level=level,
-                skill=body.skill,
-                recent_questions=recent_questions,
-                recent_scores=recent_scores,
-                action_id=str(body.action_id),
-                material_id=str(body.material_id),
-                **selection_args,
-            )
+            from app.services.reading_native import generate as generate_reading_pdf
+            exercise = await generate_reading_pdf(pdf_bytes, level,
+                {'owner':_user.user_id,'classroom':str(row['class_id']),'chapter':str(row['chapter_id']),
+                 'material':str(body.material_id),'action':str(body.action_id)}, recent_questions, recent_scores)
     except (ValueError, TypeError, KeyError, IndexError, AttributeError):
         raise HTTPException(422, {'code': 'generation_invalid', 'message': 'Could not prepare a valid exercise from this material. Retry or ask your teacher to check the material.'})
     except RuntimeError:

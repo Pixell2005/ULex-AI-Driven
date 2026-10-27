@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     SPEAKING_GENERATION_MODEL: str = "gpt-5.5"
     SPEAKING_VERIFIER_MODEL: str = "gpt-5.5"
     SPEAKING_EVALUATION_MODEL: str = "gpt-5.5"
+    READING_GENERATION_MODEL: str = "gpt-5.5"
+    READING_VERIFIER_MODEL: str = "gpt-5.5"
+    READING_EVALUATION_MODEL: str = "gpt-5.5"
     LISTENING_GENERATION_MODEL: str = "gpt-5.5"
     LISTENING_VERIFIER_MODEL: str = "gpt-5.5"
     # Objective MCQs are graded locally; reserved for explicitly semantic answers.

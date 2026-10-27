@@ -779,6 +779,7 @@ export default function Exercise() {
         <Header />
         <SubmitErrorBanner />
         <div className="px-6">
+          {aiExercise.reading_task?.kind === "MODEL_PARAPHRASE" && <p className="text-xs text-gray-500 mb-3">Instructional paraphrase checked by AI against the material; not a direct quotation.</p>}
           <ReadingWorkspace passage={aiPassage} instruction={aiInstruction}
             questions={objectiveQuestions} current={currentQ} selected={answers[currentQ]} disabled={submitting}
             onSelect={i => setAnswers(a => ({ ...a, [currentQ]: i }))} navigation={<ObjectiveNavigation />} />

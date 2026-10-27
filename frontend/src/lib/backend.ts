@@ -45,6 +45,7 @@ export interface ExerciseQuestion {
 }
 
 export interface ExerciseResponse {
+  reading_task?: { version: 1; kind: "MODEL_PARAPHRASE"; objective: string };
   writing_task?: import("./writing-v3").WritingTask;
   success: boolean;
   /** practice_sessions row created by the backend for this exercise. */
@@ -130,7 +131,9 @@ function exerciseShape(v: any): boolean {
     (validPublicWritingTask(v.writing_task) && v.writing_task.material_id === v.material_id && v.writing_task.level === v.level &&
       v.question === v.writing_task.objective + "\n\nRequirements:\n" + v.writing_task.requirements.map((r: any, i: number) => `${i + 1}. ${r.text}`).join("\n")));
   return Array.isArray(v.questions) && v.questions.length === 5 && v.questions.every((q: any, i: number) => object(q) && q.question_index === i && text(q.question) && Array.isArray(q.options) && q.options.length === 4 && q.options.every(text) && new Set(q.options).size === 4 && !("correct_index" in q)) &&
-    (v.skill === "reading" ? text(v.passage) : v.script === null);
+    (v.skill === "reading" ? text(v.passage) && (v.reading_task == null ||
+      (object(v.reading_task) && Object.keys(v.reading_task).length === 3 && v.reading_task.version === 1 &&
+        v.reading_task.kind === "MODEL_PARAPHRASE" && text(v.reading_task.objective) && Array.from(v.reading_task.objective).length <= 400)) : v.script === null);
 }
 function evaluationShape(v: any): boolean {
   return object(v) && v.success === true && text(v.session_id) && skills.includes(v.skill) && Number.isInteger(v.score) && v.score >= 0 && v.score <= 100 && typeof v.feedback === "string" && strings(v.strengths) && strings(v.improvements) &&
@@ -228,6 +231,7 @@ export interface EvaluateResponse {
   review?: LearningReview | null;
   speaking_context?: import("./speaking-review").SpeakingReviewContext | null;
   listening_context?: { version: 1; objective: string; level: string; audio_review_available: boolean } | null;
+  reading_context?: { version: 1; kind: "MODEL_PARAPHRASE"; objective: string; passage: string; level: string } | null;
 }
 
 export interface LearningReview {

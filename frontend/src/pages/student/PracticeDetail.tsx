@@ -76,6 +76,7 @@ export default function PracticeDetail() {
   const [reviewError, setReviewError] = useState("");
   const [speakingResult, setSpeakingResult] = useState<EvaluateResponse | null>(null);
   const [listeningResult, setListeningResult] = useState<{ identity: string; data: EvaluateResponse } | null>(null);
+  const [readingResult, setReadingResult] = useState<{ identity: string; data: EvaluateResponse } | null>(null);
   const [writingResult, setWritingResult] = useState<{ identity: string; data: EvaluateResponse } | null>(null);
   const [loadedFor, setLoadedFor] = useState("");
   const identity = `${user?.id ?? ""}:${id ?? ""}`;
@@ -88,7 +89,7 @@ export default function PracticeDetail() {
       setLoading(true);
       setError("");
       setSession(null); setMaterialTitle(null); setSpeakingResult(null); setLoadedFor(identity);
-      setWritingResult(null); setListeningResult(null);
+      setWritingResult(null); setListeningResult(null); setReadingResult(null);
       setReview(null); setReviewError("");
 
       // Fetch the practice session. RLS enforces ownership.
@@ -134,6 +135,7 @@ export default function PracticeDetail() {
             if (data.skill === "writing") setWritingResult({ identity, data: result });
             if (data.skill === "speaking" && result.skill === "speaking") setSpeakingResult(result);
             if (data.skill === "listening" && result.skill === "listening") setListeningResult({ identity, data: result });
+            if (data.skill === "reading" && result.skill === "reading") setReadingResult({ identity, data: result });
           }
         } catch (error) {
           if (active && data.skill === "speaking" && error instanceof UserSafeError && (error.code === "ACCESS_DENIED" || [401,403,404,409].includes(error.status ?? 0))) {
@@ -217,6 +219,9 @@ export default function PracticeDetail() {
   const completed = session.score != null;
   if (session.skill === "listening" && listeningResult?.identity === identity) {
     return <ResultExperience key={id} data={listeningResult.data} onNavigate={navigate} />;
+  }
+  if (session.skill === "reading" && readingResult?.identity === identity) {
+    return <ResultExperience key={id} data={readingResult.data} onNavigate={navigate} />;
   }
 
   // Writing text feedback comes only from the authenticated review endpoint.

@@ -51,12 +51,14 @@ class EvaluateResponse(BaseModel):
     review: Optional[dict] = None
     speaking_context: Optional[dict] = None
     listening_context: Optional[dict] = None
+    reading_context: Optional[dict] = None
 
     @model_serializer(mode='wrap')
     def public(self,handler):
         result=handler(self)
         if self.skill!='speaking' or self.speaking_context is None:result.pop('speaking_context',None)
         if self.skill!='listening' or self.listening_context is None:result.pop('listening_context',None)
+        if self.skill!='reading' or self.reading_context is None:result.pop('reading_context',None)
         return result
 
 
@@ -100,6 +102,12 @@ def _speaking_projection(row):
     except (ValueError,RuntimeError):raise HTTPException(502,'Could not confirm your saved Speaking result.') from None
 
 
+def _reading_projection(row,questions):
+    from app.services.reading_native import project
+    try:return project(row,questions,supabase_get_one)
+    except (ValueError,RuntimeError):raise HTTPException(502,'Could not confirm your saved Reading result.') from None
+
+
 def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUser, questions=None, *, writing_context=None) -> EvaluateResponse:
     """Recover only the same durable submission; zero is a completed score."""
     if row.get('score') is None:
@@ -115,7 +123,11 @@ def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUse
             saved_task=bound(row,questions or [])
             if saved_task is not None: canonical(row,saved_task,supabase_get_one)
             review,listening_context=listening_review(row,questions or [],stored)
-        else: review = objective_review(questions or [], stored, skill)
+        else:
+            from app.services.reading_native import selections as reading_selections
+            stored=reading_selections(answers)
+            matches=stored==body.answers and all(type(v) is int for v in stored.values())
+            review,reading_context=_reading_projection(row,questions or [])
     else:
         if skill == 'speaking':
             speaking.require_owner(user, row)
@@ -136,7 +148,8 @@ def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUse
         feedback=safe.get('feedback',row.get('feedback') or ''), strengths=safe.get('strengths',row.get('strengths')), improvements=safe.get('improvements',row.get('improvements')),
         score_breakdown=safe.get('score_breakdown',row.get('score_breakdown')), review=review if str(row['student_id']) == user.user_id else None,
         speaking_context=safe.get('speaking_context'),
-        listening_context=listening_context if skill=='listening' else None)
+        listening_context=listening_context if skill=='listening' else None,
+        reading_context=reading_context if skill=='reading' else None)
 
 
 # ── Endpoint ──────────────────────────────────────────────────────────────────
@@ -278,6 +291,10 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
                     canonical(session_row,listening_task,supabase_get_one)
                     require_audio(session_row,listening_task)
             except ValueError: raise HTTPException(422,'Listening task or prepared audio could not be confirmed.') from None
+        if skill=='reading':
+            from app.services.reading_native import load as load_reading
+            try: reading_task=load_reading(session_row,question_rows,supabase_get_one)
+            except ValueError: raise HTTPException(422,'Reading task binding could not be confirmed.') from None
         total = len(question_rows)
         if [q.get('question_index') for q in question_rows] != list(range(total)) or session_row.get('question_count') not in (None, total):
             raise HTTPException(422, 'Stored exercise question set is inconsistent.')
@@ -363,6 +380,9 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
             from app.services.listening_native import AUDIO_KEY
             if isinstance(session_row.get('answers'),dict) and AUDIO_KEY in session_row['answers']:
                 saved_answers[AUDIO_KEY]=session_row['answers'][AUDIO_KEY]
+        if skill=='reading' and reading_task is not None:
+            from app.services.reading_native import binding as reading_binding, BINDING_KEY as READING_BINDING
+            saved_answers[READING_BINDING]=reading_binding(session_row,reading_task,question_rows,body.answers,evaluation.score)
         update_payload["answers"] = saved_answers
 
     try:
@@ -395,6 +415,12 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         if winner and str(winner.get('student_id')) == str(session_row['student_id']) and winner.get('score') is not None:
             return _completed_response(winner, body, _user, question_rows if skill in ('reading', 'listening') else None)
         raise HTTPException(502, 'Could not confirm your saved result. Retry the same submission.')
+
+    if skill=='reading' and reading_task is not None:
+        committed=supabase_get_one('practice_sessions',{'id':body.session_id},SESSION_COLS)
+        if not committed or str(committed.get('student_id'))!=str(session_row['student_id']):
+            raise HTTPException(409,'Reading result could not be confirmed.')
+        return _completed_response(committed,body,_user,question_rows)
 
     if skill=='listening':
         committed=supabase_get_one('practice_sessions',{'id':body.session_id},SESSION_COLS)
@@ -470,13 +496,15 @@ async def get_session_review(session_id: str, user: AuthenticatedUser = Depends(
                 saved_task=bound(row,questions)
                 if saved_task is not None: canonical(row,saved_task,supabase_get_one)
                 review,listening_context=listening_review(row,questions,{k:v for k,v in answers.items() if k not in (REVIEW_KEY,AUDIO_KEY)})
-            else: review = objective_review(questions, answers, row['skill'])
+            else:
+                review,reading_context=_reading_projection(row,questions)
         else:
             review = answers.get(REVIEW_KEY)
             review = stored_review(review) if row['skill'] != 'writing' else None
         result = {k: row.get(k) for k in ('skill', 'score', 'feedback', 'strengths', 'improvements', 'score_breakdown')}
         result['feedback'] = row.get('feedback') or ''  # Historical NULL feedback keeps its score.
         if row['skill']=='listening' and listening_context is not None: result['listening_context']=listening_context
+        if row['skill']=='reading' and reading_context is not None: result['reading_context']=reading_context
         if row['skill']=='writing':
             projected = _writing_projection(row, session_id, user.user_id)
             review = projected.pop('review')

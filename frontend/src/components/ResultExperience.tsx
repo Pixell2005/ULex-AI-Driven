@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, BookOpen } from "lucide-react";
 import "./result-experience.css";
 import SpeakingSavedResult from "./SpeakingSavedResult";
 import ListeningSavedContext from "./ListeningSavedContext";
+import ReadingSavedContext from "./ReadingSavedContext";
 
 // Presentation only: data must come from the owning Student's completed review.
 export default function ResultExperience({ data, onNavigate }: { data: EvaluateResponse; onNavigate: (path: string) => void }) {
@@ -47,6 +48,7 @@ export default function ResultExperience({ data, onNavigate }: { data: EvaluateR
       {!model.rows && !criteria && <p className="text-xs text-gray-500 mt-2">Saved feedback; detailed review unavailable.</p>}
     </section>}
     {data.skill === "listening" && <ListeningSavedContext key={data.session_id} data={data} />}
+    {data.skill === "reading" && <ReadingSavedContext data={data} />}
     <LearningReview review={model.review} />
     <nav aria-label="Next practice actions" className="space-y-3">
       <button onClick={() => onNavigate("/student/practice")} className="w-full bg-brand-600 text-white py-3 px-4 rounded-xl font-700 text-sm hover:bg-brand-700 transition-colors flex items-center justify-center gap-2">Try Another Practice <ArrowRight size={16} /></button>

@@ -1,0 +1,269 @@
+{
+  "exercise": {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "material_id": "22222222-2222-4222-8222-222222222222",
+    "level": "B1",
+    "skill": "reading",
+    "instruction": "Read the passage and answer all five questions.",
+    "question": "",
+    "options": null,
+    "passage": "Plants need water and sunlight to grow. Their leaves use sunlight to make food. Roots take water from the soil. Water moves from the roots to the leaves. A plant grows because it can make its own food.",
+    "script": null,
+    "questions": [
+      {
+        "question_index": 0,
+        "question": "Which statement explains plant idea 1?",
+        "options": [
+          "Leaves use sunlight to make food.",
+          "Plants eat stones.",
+          "Roots catch sunlight.",
+          "Leaves take water from clouds."
+        ]
+      },
+      {
+        "question_index": 1,
+        "question": "Which statement explains plant idea 2?",
+        "options": [
+          "Leaves use sunlight to make food.",
+          "Plants eat stones.",
+          "Roots catch sunlight.",
+          "Leaves take water from clouds."
+        ]
+      },
+      {
+        "question_index": 2,
+        "question": "Which statement explains plant idea 3?",
+        "options": [
+          "Leaves use sunlight to make food.",
+          "Plants eat stones.",
+          "Roots catch sunlight.",
+          "Leaves take water from clouds."
+        ]
+      },
+      {
+        "question_index": 3,
+        "question": "Which statement explains plant idea 4?",
+        "options": [
+          "Leaves use sunlight to make food.",
+          "Plants eat stones.",
+          "Roots catch sunlight.",
+          "Leaves take water from clouds."
+        ]
+      },
+      {
+        "question_index": 4,
+        "question": "Which statement explains plant idea 5?",
+        "options": [
+          "Leaves use sunlight to make food.",
+          "Plants eat stones.",
+          "Roots catch sunlight.",
+          "Leaves take water from clouds."
+        ]
+      }
+    ],
+    "reading_task": {
+      "version": 1,
+      "kind": "MODEL_PARAPHRASE",
+      "objective": "Understand how plants use water and sunlight."
+    }
+  },
+  "result": {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "reading",
+    "score": 100,
+    "feedback": "You answered 5 of 5 questions correctly.",
+    "strengths": [
+      "Good comprehension."
+    ],
+    "improvements": null,
+    "score_breakdown": {
+      "comprehension": 100
+    },
+    "review": {
+      "version": 1,
+      "question_reviews": [
+        {
+          "question_index": 0,
+          "question": "Which statement explains plant idea 1?",
+          "selected_option": 0,
+          "selected_answer": "Leaves use sunlight to make food.",
+          "correct_answer": "Leaves use sunlight to make food.",
+          "is_correct": true,
+          "explanation": "The supplied sentence identifies the particular fact asked about in this question.",
+          "evidence": "Plants need water and sunlight to grow. Their leaves use sunlight to make food. Roots take water from the soil. Water moves from the roots to the leaves. A plant grows because it can make its own food.",
+          "tip": null,
+          "legacy_review": false,
+          "question_type": "detail",
+          "selected_explanation": null
+        },
+        {
+          "question_index": 1,
+          "question": "Which statement explains plant idea 2?",
+          "selected_option": 0,
+          "selected_answer": "Leaves use sunlight to make food.",
+          "correct_answer": "Leaves use sunlight to make food.",
+          "is_correct": true,
+          "explanation": "Together, the details in the supplied context describe the overall topic of this text.",
+          "evidence": null,
+          "tip": null,
+          "legacy_review": false,
+          "question_type": "main_idea",
+          "selected_explanation": null
+        },
+        {
+          "question_index": 2,
+          "question": "Which statement explains plant idea 3?",
+          "selected_option": 0,
+          "selected_answer": "Leaves use sunlight to make food.",
+          "correct_answer": "Leaves use sunlight to make food.",
+          "is_correct": true,
+          "explanation": "The word is used with this meaning in the surrounding sentence and context.",
+          "evidence": "Plants need water and sunlight to grow. Their leaves use sunlight to make food. Roots take water from the soil. Water moves from the roots to the leaves. A plant grows because it can make its own food.",
+          "tip": null,
+          "legacy_review": false,
+          "question_type": "vocabulary",
+          "selected_explanation": null
+        },
+        {
+          "question_index": 3,
+          "question": "Which statement explains plant idea 4?",
+          "selected_option": 0,
+          "selected_answer": "Leaves use sunlight to make food.",
+          "correct_answer": "Leaves use sunlight to make food.",
+          "is_correct": true,
+          "explanation": "The stated condition leads to the outcome identified in the supplied context.",
+          "evidence": "Plants need water and sunlight to grow. Their leaves use sunlight to make food. Roots take water from the soil. Water moves from the roots to the leaves. A plant grows because it can make its own food.",
+          "tip": null,
+          "legacy_review": false,
+          "question_type": "cause_effect",
+          "selected_explanation": null
+        },
+        {
+          "question_index": 4,
+          "question": "Which statement explains plant idea 5?",
+          "selected_option": 0,
+          "selected_answer": "Leaves use sunlight to make food.",
+          "correct_answer": "Leaves use sunlight to make food.",
+          "is_correct": true,
+          "explanation": "The stated clue suggests this conservative conclusion about the situation.",
+          "evidence": "Plants need water and sunlight to grow. Their leaves use sunlight to make food. Roots take water from the soil. Water moves from the roots to the leaves. A plant grows because it can make its own food.",
+          "tip": null,
+          "legacy_review": false,
+          "question_type": "inference",
+          "selected_explanation": null
+        }
+      ],
+      "correct_count": 5,
+      "total_questions": 5,
+      "transcript": null
+    },
+    "reading_context": {
+      "version": 1,
+      "kind": "MODEL_PARAPHRASE",
+      "objective": "Understand how plants use water and sunlight.",
+      "passage": "Plants need water and sunlight to grow. Their leaves use sunlight to make food. Roots take water from the soil. Water moves from the roots to the leaves. A plant grows because it can make its own food.",
+      "level": "B1"
+    }
+  },
+  "history": {
+    "skill": "reading",
+    "score": 100,
+    "feedback": "You answered 5 of 5 questions correctly.",
+    "strengths": [
+      "Good comprehension."
+    ],
+    "improvements": null,
+    "score_breakdown": {
+      "comprehension": 100
+    },
+    "reading_context": {
+      "version": 1,
+      "kind": "MODEL_PARAPHRASE",
+      "objective": "Understand how plants use water and sunlight.",
+      "passage": "Plants need water and sunlight to grow. Their leaves use sunlight to make food. Roots take water from the soil. Water moves from the roots to the leaves. A plant grows because it can make its own food.",
+      "level": "B1"
+    },
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "review": {
+      "version": 1,
+      "question_reviews": [
+        {
+          "question_index": 0,
+          "question": "Which statement explains plant idea 1?",
+          "selected_option": 0,
+          "selected_answer": "Leaves use sunlight to make food.",
+          "correct_answer": "Leaves use sunlight to make food.",
+          "is_correct": true,
+          "explanation": "The supplied sentence identifies the particular fact asked about in this question.",
+          "evidence": "Plants need water and sunlight to grow. Their leaves use sunlight to make food. Roots take water from the soil. Water moves from the roots to the leaves. A plant grows because it can make its own food.",
+          "tip": null,
+          "legacy_review": false,
+          "question_type": "detail",
+          "selected_explanation": null
+        },
+        {
+          "question_index": 1,
+          "question": "Which statement explains plant idea 2?",
+          "selected_option": 0,
+          "selected_answer": "Leaves use sunlight to make food.",
+          "correct_answer": "Leaves use sunlight to make food.",
+          "is_correct": true,
+          "explanation": "Together, the details in the supplied context describe the overall topic of this text.",
+          "evidence": null,
+          "tip": null,
+          "legacy_review": false,
+          "question_type": "main_idea",
+          "selected_explanation": null
+        },
+        {
+          "question_index": 2,
+          "question": "Which statement explains plant idea 3?",
+          "selected_option": 0,
+          "selected_answer": "Leaves use sunlight to make food.",
+          "correct_answer": "Leaves use sunlight to make food.",
+          "is_correct": true,
+          "explanation": "The word is used with this meaning in the surrounding sentence and context.",
+          "evidence": "Plants need water and sunlight to grow. Their leaves use sunlight to make food. Roots take water from the soil. Water moves from the roots to the leaves. A plant grows because it can make its own food.",
+          "tip": null,
+          "legacy_review": false,
+          "question_type": "vocabulary",
+          "selected_explanation": null
+        },
+        {
+          "question_index": 3,
+          "question": "Which statement explains plant idea 4?",
+          "selected_option": 0,
+          "selected_answer": "Leaves use sunlight to make food.",
+          "correct_answer": "Leaves use sunlight to make food.",
+          "is_correct": true,
+          "explanation": "The stated condition leads to the outcome identified in the supplied context.",
+          "evidence": "Plants need water and sunlight to grow. Their leaves use sunlight to make food. Roots take water from the soil. Water moves from the roots to the leaves. A plant grows because it can make its own food.",
+          "tip": null,
+          "legacy_review": false,
+          "question_type": "cause_effect",
+          "selected_explanation": null
+        },
+        {
+          "question_index": 4,
+          "question": "Which statement explains plant idea 5?",
+          "selected_option": 0,
+          "selected_answer": "Leaves use sunlight to make food.",
+          "correct_answer": "Leaves use sunlight to make food.",
+          "is_correct": true,
+          "explanation": "The stated clue suggests this conservative conclusion about the situation.",
+          "evidence": "Plants need water and sunlight to grow. Their leaves use sunlight to make food. Roots take water from the soil. Water moves from the roots to the leaves. A plant grows because it can make its own food.",
+          "tip": null,
+          "legacy_review": false,
+          "question_type": "inference",
+          "selected_explanation": null
+        }
+      ],
+      "correct_count": 5,
+      "total_questions": 5,
+      "transcript": null
+    }
+  }
+}
