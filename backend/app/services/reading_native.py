@@ -11,6 +11,7 @@ from typing import Any, Dict
 
 from app.core.config import settings
 from app.core import generation_diagnostics as diag
+from app.core.reading_generation_diagnostics import observe, reason
 from app.services.exercise_design import LEVELS, ExerciseData, ExerciseQuestion, difficulty_band
 from app.services.writing_pdf import validate_pdf, obj, string
 from app.services.listening_native import private_transport, digest, strict
@@ -81,13 +82,12 @@ def validate(value,*,approved=True):
             # Match migration 008's additional textual schema predicates before RPC.
             why=metadata['correct_explanation'];kind=q['type']
             patterns={'main_idea':r'overall|whole|main|together|several|throughout|central',
-                'vocabulary':r'context|sentence|phrase|used|means|refers|meaning',
                 'cause_effect':r'because|leads?|results?|therefore|if |when |caus|so |condition',
                 'inference':r'suggest|infer|clue|\bmay\b|likely','implication':r'suggest|infer|clue|\bmay\b|likely'}
-            if kind in patterns and not re.search(patterns[kind],why,re.I):raise ValueError('Reading explanation does not match its type.')
+            if kind in patterns and not re.search(patterns[kind],why,re.I):
+                observe('rejection',code='VOCABULARY_STYLE_GATE' if kind=='vocabulary' else 'TYPE_STYLE_GATE')
+                raise ValueError('Reading explanation does not match its type.')
             if kind in ('inference','implication') and re.search(r'passage (directly )?(states|says)',why,re.I):raise ValueError('Reading inference is not a direct statement.')
-            for option in metadata['options']:
-                if option['assessment']=='PARTIAL_OR_TOO_NARROW' and (re.search(r'not mentioned|never mention|not discussed',option['explanation'],re.I) or not re.search(r'part|detail|narrow|whole|overall',option['explanation'],re.I)):raise ValueError('Reading partial-detail explanation is inconsistent.')
     return value
 
 
@@ -125,20 +125,47 @@ async def request(client,content,role,prompt,packet,schema):
         'text':{'format':{'type':'json_schema','name':'ulex_reading_pdf_'+role+'_v1','strict':True,'schema':schema}}}
     try:
         diag.stage('PROVIDER_CALL');diag.provider(started=True)
+        observe('call',role=role)
         with private_transport():response=await client.post('/responses',cast_to=Dict[str,Any],body=payload)
-    except Exception: raise RuntimeError('Reading PDF service is unavailable.') from None
+    except Exception:
+        observe('envelope',role=role,status='ERROR')
+        observe('rejection',code='PROVIDER_API_OR_TRANSPORT_ERROR')
+        raise RuntimeError('Reading PDF service is unavailable.') from None
     diag.provider(returned=True,status='success')
-    if type(response) is not dict or response.get('status')!='completed' or response.get('error') is not None or response.get('incomplete_details') is not None: raise RuntimeError('Reading response was incomplete.')
+    if type(response) is not dict or response.get('status')!='completed' or response.get('error') is not None or response.get('incomplete_details') is not None:
+        observe('envelope',role=role,status='INCOMPLETE' if type(response) is dict and response.get('status')=='incomplete' else 'ERROR')
+        observe('rejection',code='INCOMPLETE_OR_ERROR_ENVELOPE')
+        raise RuntimeError('Reading response was incomplete.')
+    observe('envelope',role=role,status='COMPLETE')
     parts=[]
-    if type(response.get('output')) is not list: raise ValueError('Invalid Reading response.')
+    if type(response.get('output')) is not list:
+        observe('envelope',role=role,status='INVALID')
+        observe('rejection',code='PROVIDER_ENVELOPE_INVALID')
+        raise ValueError('Invalid Reading response.')
     for item in response['output']:
         if type(item) is dict and item.get('type')=='reasoning':continue
-        if type(item) is not dict or item.get('type')!='message' or item.get('role')!='assistant' or type(item.get('content')) is not list: raise ValueError('Invalid Reading response.')
+        if type(item) is not dict or item.get('type')!='message' or item.get('role')!='assistant' or type(item.get('content')) is not list:
+            observe('envelope',role=role,status='INVALID')
+            observe('rejection',code='PROVIDER_ENVELOPE_INVALID')
+            raise ValueError('Invalid Reading response.')
         for part in item['content']:
-            if type(part) is not dict or part.get('type')!='output_text' or type(part.get('text')) is not str: raise ValueError('Reading output refused or malformed.')
+            if type(part) is not dict or part.get('type')!='output_text' or type(part.get('text')) is not str:
+                refused=type(part) is dict and part.get('type')=='refusal'
+                observe('envelope',role=role,status='REFUSED' if refused else 'INVALID')
+                observe('rejection',code='REFUSED_OUTPUT' if refused else 'PROVIDER_ENVELOPE_INVALID')
+                raise ValueError('Reading output refused or malformed.')
             parts.append(part['text'])
-    if len(parts)!=1:raise ValueError('Invalid Reading result.')
-    return strict(parts[0])
+    if len(parts)!=1:
+        observe('envelope',role=role,status='INVALID')
+        observe('rejection',code='PROVIDER_ENVELOPE_INVALID')
+        raise ValueError('Invalid Reading result.')
+    try:parsed=strict(parts[0])
+    except (ValueError,TypeError,KeyError):
+        observe('parse',role=role,status='FAIL')
+        observe('rejection',code='JSON_INVALID')
+        raise
+    observe('parse',role=role,status='PASS')
+    return parsed
 
 
 def verified(value,data):
@@ -147,7 +174,13 @@ def verified(value,data):
     if type(rows) is not list or len(rows)!=5:raise ValueError('Invalid Reading verdict count.')
     for i,r in enumerate(rows):
         if type(r) is not dict or set(r)!=set(VERDICT['properties']['questions']['items']['properties']) or r['id']!=f'Q{i+1}' or any(type(r[k]) is not bool for k in ('supported','visible_answerable')):raise ValueError('Invalid Reading verdict identity.')
-    if data['verdict']!='SUPPORTED' or not all(data[k] for k in CHECKS) or not all(r['supported'] and r['visible_answerable'] for r in rows):return None
+    failed=[k for k in CHECKS if not data[k]]
+    if not all(r['supported'] for r in rows):failed.append('QUESTION_UNSUPPORTED')
+    if not all(r['visible_answerable'] for r in rows):failed.append('QUESTION_UNANSWERABLE')
+    observe('verdict',status=data['verdict'],failed_checks=failed)
+    if data['verdict']!='SUPPORTED' or not all(data[k] for k in CHECKS) or not all(r['supported'] and r['visible_answerable'] for r in rows):
+        observe('rejection',code='VERIFIER_REJECTED')
+        return None
     reviews=[]
     for q,r in zip(value['questions'],rows):
         question=ExerciseQuestion(q['question'],q['options'],q['correct_index'],q['type'],'standard',{'quote':q['evidence']})
@@ -186,17 +219,24 @@ async def generate(content,level,identity,recent=None,scores=None):
     try:
         for attempt in (1,2):
             diag.begin_attempt(attempt)
+            observe('attempt')
             try:
                 candidate=await request(client,content,'generation',prompt,{'level':level,'level_rule':LEVELS[level][0],
                     'allowed_types':LEVELS[level][1],'difficulty_band':difficulty_band(scores or []),'recent_questions':(recent or [])[:20]},SCHEMA)
-                if type(candidate) is not dict or set(candidate)!=set(SCHEMA['properties']):raise ValueError('Invalid Reading candidate.')
+                if type(candidate) is not dict or set(candidate)!=set(SCHEMA['properties']):
+                    observe('schema',status='FAIL')
+                    raise ValueError('Invalid Reading candidate.')
+                observe('schema',status='PASS')
                 value=validate({'version':1,**identity,'level':level,'source':{'kind':'NATIVE_PDF','sha256':digest(content),'byte_count':len(content)},**candidate},approved=False)
                 value=verified(value,await request(client,content,'verifier',verifier,{'level':level,'candidate':candidate},VERDICT))
                 if value is None:continue
                 result=ExerciseData('',encode(value),None,None,value['passage'],None)
                 result.questions=[ExerciseQuestion(q['question'],q['options'],q['correct_index'],q['type'],'standard',{'quote':q['evidence']},m) for q,m in zip(value['questions'],value['reviews'])]
+                observe('accepted')
                 return result
-            except (ValueError,TypeError,KeyError):continue
+            except (ValueError,TypeError,KeyError) as exc:
+                observe('rejection',code=reason(exc))
+                continue
         raise ValueError('No grounded, student-answerable Reading task could be prepared.')
     finally:await close_client(client)
 

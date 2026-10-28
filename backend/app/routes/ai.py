@@ -291,6 +291,9 @@ async def generate_exercise_endpoint(
     try:
         diagnostics.stage('PERSISTENCE')
         diagnostics.note(persistence_reached=True)
+        if body.skill == 'reading':
+            from app.core.reading_generation_diagnostics import observe as observe_reading
+            observe_reading('persistence')
         instruction = encode_speaking_source(exercise.speaking_provenance) if body.skill == 'speaking' else exercise.instruction
         if body.skill == 'writing':
             from app.services.writing_task import encode as encode_writing_task
