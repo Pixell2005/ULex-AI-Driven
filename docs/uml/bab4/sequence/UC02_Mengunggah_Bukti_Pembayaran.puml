@@ -1,0 +1,26 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Mengunggah Bukti Pembayaran (UC02)
+
+actor "Calon Student" as A
+participant "Frontend React" as FE
+participant "Supabase Storage" as ST
+database "Supabase Database" as D
+
+A -> FE : handleFile()
+FE --> A : pratinjau lokal
+A -> FE : handleSubmit()
+FE -> ST : upload()
+ST --> FE : object tersimpan
+FE -> FE : getPublicUrl()
+FE -> D : from("registrations").insert()
+D --> FE : registrasi dengan locator bukti
+FE --> A : pendaftaran terkirim
+@enduml

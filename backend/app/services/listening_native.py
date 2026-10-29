@@ -13,6 +13,7 @@ from contextvars import ContextVar
 from typing import Any, Dict
 
 from app.core.config import settings
+from app.core.listening_generation_diagnostics import observe, reason
 from app.services.exercise_design import LEVELS, ExerciseData, ExerciseQuestion, difficulty_band
 from app.services.writing_pdf import validate_pdf, obj, string
 from app.services.writing_models import private_request
@@ -141,20 +142,42 @@ async def request(client, content, role, prompt, packet, schema):
     try:
         diag.stage('PROVIDER_CALL')
         diag.provider(started=True)
+        observe('call',role=role)
         with private_transport(): response=await client.post('/responses',cast_to=Dict[str,Any],body=payload)
-    except Exception: raise RuntimeError('Listening PDF service is unavailable.') from None
+    except Exception:
+        observe('envelope',role=role,status='ERROR');observe('rejection',code='PROVIDER_API_OR_TRANSPORT_ERROR')
+        raise RuntimeError('Listening PDF service is unavailable.') from None
     diag.provider(returned=True,status='success')
-    if type(response) is not dict or response.get('status')!='completed' or response.get('error') is not None or response.get('incomplete_details') is not None: raise RuntimeError('Listening response was incomplete.')
+    if type(response) is not dict or response.get('status')!='completed' or response.get('error') is not None or response.get('incomplete_details') is not None:
+        observe('envelope',role=role,status='INCOMPLETE' if type(response) is dict and response.get('status')=='incomplete' else 'ERROR')
+        observe('rejection',code='INCOMPLETE_OR_ERROR_ENVELOPE')
+        raise RuntimeError('Listening response was incomplete.')
+    observe('envelope',role=role,status='COMPLETE')
     parts=[]
-    if type(response.get('output')) is not list: raise ValueError('Invalid Listening response.')
+    if type(response.get('output')) is not list:
+        observe('envelope',role=role,status='INVALID');observe('rejection',code='PROVIDER_ENVELOPE_INVALID')
+        raise ValueError('Invalid Listening response.')
     for item in response['output']:
         if type(item) is dict and item.get('type')=='reasoning': continue
-        if type(item) is not dict or item.get('type')!='message' or item.get('role')!='assistant' or type(item.get('content')) is not list: raise ValueError('Invalid Listening response.')
+        if type(item) is not dict or item.get('type')!='message' or item.get('role')!='assistant' or type(item.get('content')) is not list:
+            observe('envelope',role=role,status='INVALID');observe('rejection',code='PROVIDER_ENVELOPE_INVALID')
+            raise ValueError('Invalid Listening response.')
         for part in item['content']:
-            if type(part) is not dict or part.get('type')!='output_text' or type(part.get('text')) is not str: raise ValueError('Listening output refused or invalid.')
+            if type(part) is not dict or part.get('type')!='output_text' or type(part.get('text')) is not str:
+                refused=type(part) is dict and part.get('type')=='refusal'
+                observe('envelope',role=role,status='REFUSED' if refused else 'INVALID')
+                observe('rejection',code='REFUSED_OUTPUT' if refused else 'PROVIDER_ENVELOPE_INVALID')
+                raise ValueError('Listening output refused or invalid.')
             parts.append(part['text'])
-    if len(parts)!=1: raise ValueError('Invalid Listening result.')
-    return strict(parts[0])
+    if len(parts)!=1:
+        observe('envelope',role=role,status='INVALID');observe('rejection',code='PROVIDER_ENVELOPE_INVALID')
+        raise ValueError('Invalid Listening result.')
+    try: result=strict(parts[0])
+    except (ValueError,TypeError,KeyError):
+        observe('parse',role=role,status='FAIL');observe('rejection',code='JSON_INVALID')
+        raise
+    observe('parse',role=role,status='PASS')
+    return result
 
 
 def accepted(data):
@@ -163,7 +186,13 @@ def accepted(data):
     if type(rows) is not list or len(rows)!=5: raise ValueError('Invalid Listening verdict count.')
     for i,row in enumerate(rows):
         if type(row) is not dict or set(row)!={'id','supported','audible_answer'} or row['id']!=f'Q{i+1}' or any(type(row[k]) is not bool for k in ('supported','audible_answer')): raise ValueError('Invalid Listening verdict question.')
-    return data['verdict']=='SUPPORTED' and all(data[k] for k in CHECKS) and all(r['supported'] and r['audible_answer'] for r in rows)
+    failed=[k for k in CHECKS if not data[k]]
+    if not all(r['supported'] for r in rows):failed.append('QUESTION_UNSUPPORTED')
+    if not all(r['audible_answer'] for r in rows):failed.append('QUESTION_UNANSWERABLE')
+    observe('verdict',status=data['verdict'],failed_checks=failed)
+    result=data['verdict']=='SUPPORTED' and all(data[k] for k in CHECKS) and all(r['supported'] and r['audible_answer'] for r in rows)
+    if not result:observe('rejection',code='VERIFIER_REJECTED')
+    return result
 
 
 async def generate(content, level, identity, recent=None, scores=None):
@@ -191,16 +220,23 @@ async def generate(content, level, identity, recent=None, scores=None):
         for attempt in (1,2):
             from app.core import generation_diagnostics as diag
             diag.begin_attempt(attempt)
+            observe('attempt')
             try:
                 candidate=await request(client,content,'generation',prompt,{'level':level,'level_rule':LEVELS[level][0],
                     'question_types':LEVELS[level][1],'difficulty':difficulty_band(scores or []),'recent_questions':(recent or [])[:20]},SCHEMA)
-                if type(candidate) is not dict or set(candidate)!=set(SCHEMA['properties']): raise ValueError('Invalid Listening candidate.')
+                if type(candidate) is not dict or set(candidate)!=set(SCHEMA['properties']):
+                    observe('schema',status='FAIL')
+                    raise ValueError('Invalid Listening candidate.')
+                observe('schema',status='PASS')
                 value=validate({'version':1,**identity,'level':level,'source':{'kind':'NATIVE_PDF','sha256':digest(content),'byte_count':len(content)},**candidate})
                 if not accepted(await request(client,content,'verifier',verify,{'level':level,'candidate':candidate},VERDICT)): continue
                 result=ExerciseData('', 'Listen to the audio and answer all five questions.',None,None,None,encode(value))
                 result.questions=[ExerciseQuestion(q['question'],q['options'],q['correct_index'],q['type'],'medium',{'quote':q['evidence']}) for q in value['questions']]
+                observe('accepted')
                 return result
-            except (ValueError,TypeError,KeyError): continue
+            except (ValueError,TypeError,KeyError) as exc:
+                observe('rejection',code=reason(exc))
+                continue
         raise ValueError('No grounded, audio-answerable Listening task could be prepared.')
     finally: await close_client(client)
 

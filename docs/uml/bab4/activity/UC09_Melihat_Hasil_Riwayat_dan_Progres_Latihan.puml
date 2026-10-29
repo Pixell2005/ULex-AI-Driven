@@ -1,0 +1,25 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Melihat Hasil, Riwayat, dan Progres Latihan (UC09)
+
+|Student|
+start
+:Buka History;
+|Sistem|
+:Ambil sesi selesai milik Student;
+|Student|
+:Pilih satu sesi;
+|Sistem|
+:Ambil dan tampilkan review tersimpan;
+|Student|
+:Buka Progress;
+|Sistem|
+:Hitung ringkasan skor sesi selesai;
+:Tampilkan progres per skill;
+stop
+@enduml

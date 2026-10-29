@@ -1,0 +1,30 @@
+@startuml
+' Status: PARTIAL; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Memperbarui Level Student (UC20)
+
+|Admin|
+start
+:Buka rekomendasi Pending;
+|Sistem|
+:Tampilkan level target dan ringkasan performa;
+|Admin|
+:Setujui atau tolak rekomendasi;
+|Sistem|
+:Validasi Admin dan konteks rekomendasi;
+if (Disetujui?) then (Ya)
+  :Perbarui CEFR dan status secara transaksional;
+else (Tidak)
+  :Simpan status rekomendasi Rejected;
+endif
+:Tampilkan keputusan;
+note right
+PARTIAL: hanya alur yang tersedia.
+Rincian gap ada pada README.
+end note
+stop
+@enduml

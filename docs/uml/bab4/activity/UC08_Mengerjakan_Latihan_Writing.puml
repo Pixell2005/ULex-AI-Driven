@@ -1,0 +1,23 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Mengerjakan Latihan Writing (UC08)
+
+|Student|
+start
+:Pilih materi dan Writing;
+|Sistem|
+:Hasilkan dan verifikasi Writing Task;
+|Student|
+:Baca instruksi;
+:Tulis jawaban dan kirim;
+|Sistem|
+:Evaluasi tulisan menggunakan AI;
+:Simpan skor dan feedback;
+:Tampilkan Result Writing;
+stop
+@enduml

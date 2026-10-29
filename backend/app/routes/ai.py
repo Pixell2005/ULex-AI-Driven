@@ -294,6 +294,9 @@ async def generate_exercise_endpoint(
         if body.skill == 'reading':
             from app.core.reading_generation_diagnostics import observe as observe_reading
             observe_reading('persistence')
+        elif body.skill == 'listening':
+            from app.core.listening_generation_diagnostics import observe as observe_listening
+            observe_listening('persistence')
         instruction = encode_speaking_source(exercise.speaking_provenance) if body.skill == 'speaking' else exercise.instruction
         if body.skill == 'writing':
             from app.services.writing_task import encode as encode_writing_task

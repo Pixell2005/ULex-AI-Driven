@@ -1,0 +1,23 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Mengerjakan Latihan Reading (UC07)
+
+|Student|
+start
+:Pilih materi dan Reading;
+|Sistem|
+:Baca PDF kanonik dan hasilkan passage serta lima MCQ;
+:Verifikasi grounding dan answerability;
+|Student|
+:Baca passage yang ditampilkan;
+:Jawab lima soal dan kirim;
+|Sistem|
+:Hitung skor deterministik;
+:Simpan dan tampilkan Result;
+stop
+@enduml

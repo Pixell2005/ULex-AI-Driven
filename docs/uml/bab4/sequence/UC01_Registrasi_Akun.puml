@@ -1,0 +1,31 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Registrasi Akun (UC01)
+
+actor "Calon Student" as A
+participant "Frontend React" as FE
+participant "Supabase Storage" as ST
+database "Supabase Database" as D
+
+A -> FE : handleSubmit()
+note over FE
+Include UC02: bukti dipilih dan divalidasi.
+end note
+FE -> ST : upload()
+ST --> FE : object tersimpan
+FE -> FE : getPublicUrl()
+note over FE
+getPublicUrl() membentuk locator;
+bukan akses publik ke bucket privat.
+end note
+FE -> D : from("registrations").insert()
+D --> FE : registrasi Pending
+FE --> A : menunggu persetujuan Admin
+@enduml

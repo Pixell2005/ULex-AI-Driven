@@ -1,0 +1,24 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Mengunggah Materi PDF (UC10)
+
+|Teacher|
+start
+:Pilih kelas dan chapter;
+:Isi metadata dan pilih PDF;
+:Kirim materi;
+|Sistem|
+:Periksa Teacher, kelas, dan berkas;
+if (Upload valid?) then (Ya)
+  :Simpan PDF privat dan metadata;
+  :Tampilkan materi pada daftar;
+else (Tidak)
+  :Tampilkan pesan kegagalan;
+endif
+stop
+@enduml

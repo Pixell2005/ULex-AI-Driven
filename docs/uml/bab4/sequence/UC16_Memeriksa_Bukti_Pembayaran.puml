@@ -1,0 +1,31 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Memeriksa Bukti Pembayaran (UC16)
+
+actor Admin as A
+participant "Frontend React" as FE
+participant "Backend FastAPI" as B
+participant "Supabase Storage" as ST
+
+A -> FE : RegistrationDetail()
+FE -> B : get_payment_proof_url()
+note over FE,B
+Wrapper frontend getPaymentProofUrl();
+backend memeriksa Active Admin.
+end note
+B -> ST : supabase_create_signed_url()
+ST --> B : signed URL berumur pendek
+B --> FE : signed URL
+note over FE
+Elemen img memuat bukti via signed URL;
+GET browser bukan function aplikasi baru.
+end note
+FE --> A : pratinjau bukti pembayaran
+@enduml

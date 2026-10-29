@@ -1,0 +1,25 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Memberikan Rekomendasi Perubahan Level Student (UC14)
+
+actor Teacher as A
+participant "Frontend React" as FE
+database "Supabase Database" as D
+
+A -> FE : LevelRecommendation()
+FE -> FE : load()
+FE -> D : from("cefr_levels").select()
+FE -> D : from("practice_sessions").select()
+D --> FE : pilihan level dan performa Student
+A -> FE : handleSubmit()
+FE -> D : from("level_recommendations").insert()
+D --> FE : rekomendasi Pending
+FE --> A : menunggu keputusan Admin
+@enduml

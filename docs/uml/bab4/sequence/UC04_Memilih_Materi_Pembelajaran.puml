@@ -1,0 +1,25 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Memilih Materi Pembelajaran (UC04)
+
+actor Student as A
+participant "Frontend React" as FE
+database "Supabase Database" as D
+
+A -> FE : ChooseChapter()
+FE -> D : from("chapters").select()
+FE -> D : from("class_students").select()
+D --> FE : chapter dan enrollment
+A -> FE : ChooseMaterial()
+FE -> D : from("materials").select()
+D --> FE : materi yang dapat diakses
+FE -> FE : navigate()
+FE --> A : detail materi dan pilihan skill
+@enduml

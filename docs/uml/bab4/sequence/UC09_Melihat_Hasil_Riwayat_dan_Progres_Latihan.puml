@@ -1,0 +1,29 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Melihat Hasil, Riwayat, dan Progres Latihan (UC09)
+
+actor Student as A
+participant "Frontend React" as FE
+participant "Backend FastAPI" as B
+database "Supabase Database" as D
+
+A -> FE : History()
+FE -> D : from("practice_sessions").select()
+D --> FE : sesi selesai milik Student
+A -> FE : PracticeDetail()
+FE -> B : get_session_review()
+B -> D : supabase_get_one()
+B --> FE : review dan konteks tersimpan
+A -> FE : Progress()
+FE -> D : from("practice_sessions").select()
+D --> FE : skor sesi selesai
+FE -> FE : computeProgress()
+FE --> A : riwayat, hasil, dan progres
+@enduml

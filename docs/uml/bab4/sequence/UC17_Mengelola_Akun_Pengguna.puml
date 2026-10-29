@@ -1,0 +1,33 @@
+@startuml
+' Status: PARTIAL; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Mengelola Akun Pengguna (UC17)
+
+actor Admin as A
+participant "Frontend React" as FE
+participant "Backend FastAPI" as B
+database "Supabase Database" as D
+
+A -> FE : run()
+FE -> B : edit_account()
+note over FE,B
+Wrapper editAdminAccount();
+PATCH /api/admin/accounts/{role}/{target_id}
+end note
+B -> B : account_target()
+B -> D : account_write()
+D --> B : profil diperbarui
+B -> B : confirm_account()
+B --> FE : hasil konfirmasi
+FE --> A : profil terbaru
+note over FE
+PARTIAL — hanya alur yang tersedia;
+batas implementasi dijelaskan pada README.
+end note
+@enduml

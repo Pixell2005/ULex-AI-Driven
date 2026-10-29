@@ -1,0 +1,24 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Registrasi Akun (UC01)
+
+|Student|
+start
+:Isi data diri dan kontak;
+:Pilih bukti pembayaran (UC02);
+:Kirim pendaftaran;
+|Sistem|
+:Validasi data dan berkas;
+if (Data dapat disimpan?) then (Ya)
+  :Simpan bukti dan registrasi Pending;
+  :Tampilkan menunggu verifikasi Admin;
+else (Tidak)
+  :Tampilkan pesan kesalahan;
+endif
+stop
+@enduml

@@ -1,0 +1,22 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Memberikan Rekomendasi Perubahan Level Student (UC14)
+
+|Teacher|
+start
+:Buka rekomendasi untuk Student;
+|Sistem|
+:Periksa kelas dan ambil performa serta level;
+|Teacher|
+:Pilih target level dan tulis alasan;
+:Kirim rekomendasi;
+|Sistem|
+:Validasi dan simpan rekomendasi Pending;
+:Tampilkan konfirmasi;
+stop
+@enduml

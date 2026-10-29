@@ -1,0 +1,31 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Verifikasi Registrasi Student (UC15)
+
+actor Admin as A
+participant "Frontend React" as FE
+participant "Supabase Edge Function" as E
+database "Supabase Database" as D
+participant "Supabase Auth" as AU
+
+A -> FE : handleApprove()
+note over FE
+Include UC16; kelas telah dipilih.
+end note
+FE -> E : fetch("/functions/v1/approve-registration")
+E -> D : rpc("begin_registration_approval")
+D --> E : konteks provisioning dan kapasitas
+E -> AU : inviteUserByEmail()
+AU --> E : identitas akun
+E -> D : rpc("complete_registration_approval")
+D --> E : profil, enrollment, registrasi Approved
+E --> FE : hasil provisioning
+FE --> A : konfirmasi persetujuan
+@enduml

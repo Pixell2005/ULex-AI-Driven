@@ -1,0 +1,36 @@
+@startuml
+' Status: PARTIAL; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Memperbarui Level Student (UC20)
+
+actor Admin as A
+participant "Frontend React" as FE
+participant "Backend FastAPI" as B
+database "Supabase Database" as D
+
+A -> FE : review()
+FE -> B : review_recommendation()
+note over FE,B
+Wrapper reviewLevelRecommendation();
+POST /api/admin/recommendations/{id}/review
+end note
+B -> D : review_level_recommendation()
+note over D
+Approve: update CEFR dan status.
+Reject: status saja, CEFR tetap.
+Satu transaksi database.
+end note
+D --> B : keputusan dan CEFR tersimpan
+B --> FE : hasil review
+FE --> A : keputusan rekomendasi
+note over FE
+PARTIAL — hanya alur yang tersedia;
+batas implementasi dijelaskan pada README.
+end note
+@enduml

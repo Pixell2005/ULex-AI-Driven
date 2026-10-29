@@ -1,0 +1,30 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Mengunggah Materi PDF (UC10)
+
+actor Teacher as A
+participant "Frontend React" as FE
+participant "Backend FastAPI" as B
+participant "Supabase Storage" as ST
+database "Supabase Database" as D
+
+A -> FE : handleUpload()
+FE -> B : upload_material()
+note over B
+Teacher harus mengajar kelas tujuan;
+PDF divalidasi tanpa ekstraksi teks lesson.
+end note
+B -> ST : supabase_upload_object()
+ST --> B : PDF tersimpan
+B -> D : supabase_insert()
+D --> B : metadata materi
+B --> FE : hasil upload
+FE --> A : materi tersedia
+@enduml
