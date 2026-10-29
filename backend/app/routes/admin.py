@@ -121,7 +121,9 @@ def account_password_reset(role: AccountRole, target_id: UUID, request: Request,
 
 @router.put('/accounts/student/{target_id}/classes/{class_id}')
 def add_account_class(target_id: UUID, class_id: UUID, user=Depends(require_admin)):
-    account_target(target_id, 'student')
+    student = account_target(target_id, 'student')
+    if student.get('status') != 'Active':
+        raise HTTPException(409, 'Only Active Students can receive new enrollments.')
     try:
         cls = supabase_get_one('classes', {'id': str(class_id)}, 'id,status')
     except (RuntimeError, ValueError, httpx.HTTPError):

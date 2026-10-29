@@ -1,8 +1,8 @@
+import { listChapters, combineChapters } from "../../lib/chapters";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
 import { ChevronRight, BookOpen, FileText } from "lucide-react";
 import { useApp } from "../../context/AppContext";
-import { supabase } from "../../lib/supabase";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -23,65 +23,22 @@ export default function ChooseChapter() {
   const [chapters, setChapters] = useState<DbChapter[]>([]);
   // count of accessible materials per chapter id
   const [matCountByChapter, setMatCountByChapter] = useState<Record<string, number>>({});
+  const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!user?.id) return;
 
-    async function load() {
-      setLoading(true);
-
-      // 1. Get all chapters (global, not class-scoped)
-      const { data: chapRows, error: chapError } = await supabase
-        .from("chapters")
-        .select("id, number, title, description, sort_order")
-        .order("sort_order");
-
-      if (chapError || !chapRows) {
-        console.error("ULex ChooseChapter: request event");
-        setLoading(false);
-        return;
-      }
-      setChapters(chapRows);
-
-      // 2. Get the student's enrolled class ids
-      const { data: enrollments, error: enrollError } = await supabase
-        .from("class_students")
-        .select("class_id")
-        .eq("student_id", user!.id);
-
-      if (enrollError || !enrollments || enrollments.length === 0) {
-        // No enrollments → no accessible materials (counts all 0)
-        setMatCountByChapter({});
-        setLoading(false);
-        return;
-      }
-
-      const classIds = enrollments.map((e) => e.class_id);
-
-      // 3. Get chapter_id for all accessible materials (class_id in student's enrolled classes)
-      //    Only select chapter_id — we just need the count per chapter.
-      const { data: matRows, error: matError } = await supabase
-        .from("materials")
-        .select("chapter_id")
-        .in("class_id", classIds);
-
-      if (matError || !matRows) {
-        console.error("ULex ChooseChapter: request event");
-        setLoading(false);
-        return;
-      }
-
-      // Aggregate count by chapter_id
-      const counts: Record<string, number> = {};
-      for (const row of matRows) {
-        counts[row.chapter_id] = (counts[row.chapter_id] ?? 0) + 1;
-      }
-      setMatCountByChapter(counts);
-      setLoading(false);
-    }
-
-    load();
+    let active = true;
+    setLoading(true); setLoadError(""); setChapters([]); setMatCountByChapter({});
+    listChapters().then(rows => {
+      if (!active) return;
+      const combined = combineChapters(rows);
+      setChapters(combined);
+      setMatCountByChapter(Object.fromEntries(combined.map(c => [c.id, c.material_count])));
+    }).catch(() => { if (active) setLoadError("Could not load chapters. Please refresh."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [user?.id]);
 
   // ── Render ───────────────────────────────────────────────────────────────────
@@ -106,11 +63,10 @@ export default function ChooseChapter() {
             </div>
           ))}
         </div>
-      ) : chapters.length === 0 ? (
+      ) : loadError ? <p role="alert">{loadError}</p> : chapters.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
           <BookOpen size={40} className="text-gray-200 mx-auto mb-3" />
-          <p className="font-600 text-gray-500">No chapters available yet.</p>
-          <p className="text-sm text-gray-400 mt-1">Chapters will appear here once they are created.</p>
+          <p className="font-600 text-gray-500">No chapters available yet. Your teacher has not added any chapters.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -1,7 +1,7 @@
 import { userError } from "../../lib/errors";
 import AccountManagement from "../../components/admin/AccountManagement";
 import { readAdminRows, type AdminClassRow } from "../../lib/admin-data";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { BookUser, Plus, Check, X, Mail, Phone, RefreshCw } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 
@@ -164,11 +164,23 @@ function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
 
 export default function Teachers() {
   const [selected, setSelected] = useState<TeacherProfile | null>(null);
+  const closeTeacherButton = useRef<HTMLButtonElement>(null);
+  const [loadingTaught, setLoadingTaught] = useState(false);
+  useEffect(() => {
+    if (!selected) return;
+    const previous = document.activeElement as HTMLElement | null;
+    closeTeacherButton.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); setSelected(null); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); previous?.focus(); };
+  }, [selected?.id]);
   const [taught, setTaught] = useState<AdminClassRow[]>([]);
   const [classError, setClassError] = useState("");
   useEffect(() => {
-    let active = true; setTaught([]); setClassError("");
-    if (selected) readAdminRows<AdminClassRow>("classes", "id,name,teacher_id,status", { teacher_id: selected.id }).then(rows => { if (active) setTaught(rows); }).catch(() => { if (active) setClassError("Could not load taught classes."); });
+    let active = true; setTaught([]); setClassError(""); setLoadingTaught(!!selected);
+    if (selected) readAdminRows<AdminClassRow>("classes", "id,name,teacher_id,status", { teacher_id: selected.id }).then(rows => { if (active) setTaught(rows); }).catch(() => { if (active) setClassError("Could not load taught classes."); }).finally(() => { if (active) setLoadingTaught(false); });
     return () => { active = false; };
   }, [selected?.id]);
   const [teachers, setTeachers] = useState<TeacherProfile[]>([]);
@@ -270,6 +282,7 @@ export default function Teachers() {
                   <th className="text-left px-5 py-3.5 font-600 text-gray-500">Teacher</th>
                   <th className="text-left px-5 py-3.5 font-600 text-gray-500">Phone</th>
                   <th className="text-left px-5 py-3.5 font-600 text-gray-500">Status</th>
+                  <th className="text-right px-5 py-3.5 font-600 text-gray-500">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -305,6 +318,12 @@ export default function Teachers() {
                       }`}>
                         {t.status}
                       </span>
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      <button aria-label={"Manage teacher " + t.name} onClick={() => setSelected(t)}
+                        className="text-xs font-600 text-brand-600 border border-brand-200 rounded-lg px-3 py-1.5 hover:bg-brand-50">
+                        Manage
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -345,13 +364,50 @@ export default function Teachers() {
         </>
       )}
 
-      {selected && <div className="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4">
-        <div role="dialog" aria-label="Teacher account" className="bg-white rounded-2xl p-5 w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-4">
-          <button className="text-sm text-gray-500" onClick={() => setSelected(null)}>Close Teacher Account</button>
-          <h2 className="font-700">{selected.name}</h2><p className="text-sm text-gray-500">{selected.email} · {selected.status}</p>
-          <h3 className="text-sm font-700">Taught Classes</h3>
-          <p className="text-sm text-gray-500">{classError || taught.map(c => c.name).join(", ") || "No taught classes."}</p>
-          <AccountManagement key={selected.id} account={selected} role="teacher" onChanged={() => { setSelected(null); loadTeachers(); }} />
+      {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-sm p-3 sm:p-6">
+        <div role="dialog" aria-modal="true" aria-label="Teacher account"
+          className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <div className="flex flex-shrink-0 items-center justify-between gap-4 border-b border-gray-100 px-5 py-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><BookUser size={20} /></div>
+              <div><h2 className="font-700 text-gray-900">Teacher Account</h2><p className="text-xs text-gray-500">Profile and account access</p></div>
+            </div>
+            <button ref={closeTeacherButton} type="button" aria-label="Close Teacher Account" title="Close"
+              onClick={() => setSelected(null)}
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+              <X size={20} /><span className="sr-only">Close Teacher Account</span>
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+            <div className="mb-5 rounded-xl border border-brand-100 bg-brand-50/50 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-lg font-700 text-gray-900">{selected.name}</h3>
+                  <p className="mt-1 break-all text-sm text-gray-500">{selected.email}</p>
+                </div>
+                <span className={"rounded-full px-2.5 py-1 text-xs font-600 " + (selected.status === "Active" ? "bg-success-bg text-success" : "bg-gray-100 text-gray-600")}>{selected.status}</span>
+              </div>
+              <div className="mt-4 border-t border-brand-100 pt-3">
+                <h4 className="mb-2 text-xs font-600 uppercase tracking-wide text-gray-500">Taught Classes</h4>
+                {loadingTaught ? <p className="text-sm text-gray-500">Loading classes…</p> :
+                  classError ? <p role="alert" className="text-sm text-danger">{classError}</p> :
+                  taught.length ? <div className="flex flex-wrap gap-2">{taught.map(cls => <span key={cls.id} className="rounded-lg border border-brand-100 bg-white px-2.5 py-1 text-xs font-500 text-brand-700">{cls.name}</span>)}</div> :
+                  <p className="text-sm text-gray-500">No taught classes.</p>}
+              </div>
+            </div>
+            <div className="mb-5 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 text-xs leading-relaxed text-gray-500">
+              Deactivation preserves assigned Classes, materials and History. Reassign Classes separately if needed.
+            </div>
+            <div className="[&>section]:border-0 [&>section]:p-0 [&>section]:shadow-none">
+              <AccountManagement key={selected.id} account={selected} role="teacher" onChanged={() => { setSelected(null); loadTeachers(); }} />
+            </div>
+          </div>
+          <div className="flex flex-shrink-0 justify-end border-t border-gray-100 bg-gray-50 px-5 py-4 sm:px-6">
+            <button type="button" onClick={() => setSelected(null)}
+              className="rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-600 text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+              Close
+            </button>
+          </div>
         </div>
       </div>}
       {createModalOpen && (

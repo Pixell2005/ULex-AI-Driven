@@ -126,6 +126,16 @@ class AccountTests(unittest.TestCase):
             self.assertEqual(write.call_args.args[1], 'class_students')
             if method == 'delete': self.assertEqual(write.call_args.args[2], {'student_id': f'eq.{OTHER}', 'class_id': f'eq.{MATERIAL}'})
 
+    def test_inactive_student_cannot_be_enrolled(self):
+        with patch('app.routes.admin.supabase_get_one', return_value={**PROFILE, 'status':'Needs Attention'}), patch('app.routes.admin.account_write') as write:
+            response=self.client.put(BASE + f'/classes/{MATERIAL}')
+        self.assertEqual(response.status_code,409);write.assert_not_called()
+
+    def test_wrong_role_student_target_cannot_be_enrolled(self):
+        with patch('app.routes.admin.supabase_get_one', return_value={**PROFILE, 'role':'teacher'}), patch('app.routes.admin.account_write') as write:
+            response=self.client.put(BASE + f'/classes/{MATERIAL}')
+        self.assertEqual(response.status_code,403);write.assert_not_called()
+
     def test_class_nonexistent_or_inactive_no_write(self):
         for cls, status in ((None, 404), ({'id': MATERIAL, 'status': 'Archived'}, 409)):
             with patch('app.routes.admin.supabase_get_one', side_effect=[PROFILE, cls]), patch('app.routes.admin.account_write') as write:

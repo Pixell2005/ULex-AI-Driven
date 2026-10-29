@@ -125,3 +125,33 @@ it("failed class assignment retains current enrollment and never removes it auto
   expect(api.enrollment).toHaveBeenCalledTimes(1); expect(changed).not.toHaveBeenCalled();
   db.classes.pop();
 });
+
+it("explicit desktop Manage action opens Teacher edit and deactivate controls", async () => {
+  await mount(<Teachers />); await click("Manage");
+  expect(host.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe("Teacher account");
+  expect(host.textContent).toContain("Edit Profile"); expect(host.textContent).toContain("Deactivate Teacher");
+  expect(host.textContent).toContain("Deactivation preserves assigned Classes");
+  await click("Close Teacher Account"); expect(api.status).not.toHaveBeenCalled(); expect(api.edit).not.toHaveBeenCalled();
+});
+it("Manage Teacher deactivation confirms and reloads the changed status without deletion", async () => {
+  api.status.mockImplementation(async (_role,id,status) => {
+    db.teachers=db.teachers.map(t=>t.id===id?{...t,status}:t);return {success:true};
+  });
+  await mount(<Teachers />); await click("Manage"); await click("Deactivate Teacher");
+  expect(api.status).not.toHaveBeenCalled(); await click("Confirm");
+  expect(api.status).toHaveBeenCalledExactlyOnceWith("teacher","teacher","Needs Attention");
+  expect(host.textContent).toContain("Needs Attention"); expect(db.teachers).toHaveLength(1);
+});
+
+it("Teacher dialog Close button exits without saving profile or changing access", async () => {
+  await mount(<Teachers />); await click("Manage"); await click("Edit Profile"); await fill("Name","Unsaved name");
+  await click("Close"); expect(host.querySelector('[aria-label="Teacher account"]')).toBeNull();
+  expect(api.edit).not.toHaveBeenCalled();expect(api.status).not.toHaveBeenCalled();
+});
+it("Teacher dialog has visible header close and Escape returns to teacher list", async () => {
+  await mount(<Teachers />); await click("Manage");
+  expect(host.querySelector('button[aria-label="Close Teacher Account"]')).not.toBeNull();
+  expect(document.activeElement).toBe(host.querySelector('button[aria-label="Close Teacher Account"]'));
+  await act(async()=>document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true})));
+  expect(host.querySelector('[aria-label="Teacher account"]')).toBeNull();expect(api.edit).not.toHaveBeenCalled();
+});
