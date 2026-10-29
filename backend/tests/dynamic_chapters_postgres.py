@@ -1,0 +1,186 @@
+"""Real PostgreSQL offline integration tests. Never connects to an existing database.
+
+Creates a new synthetic cluster under this worktree's .local-tests, using installed
+PostgreSQL binaries (no install). Starts/stops only that cluster, not ULex servers.
+Run: python backend/tests/dynamic_chapters_postgres.py --pg-bin <PostgreSQL/bin>
+"""
+import argparse, concurrent.futures, json, os, socket, subprocess, uuid
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[2]
+parser=argparse.ArgumentParser();parser.add_argument('--pg-bin',required=True)
+args=parser.parse_args();BIN=Path(args.pg_bin)
+OUT=ROOT/'.local-tests'/('pg-'+uuid.uuid4().hex[:10]);OUT.mkdir(parents=True)
+assert OUT.resolve().is_relative_to(ROOT.resolve())
+with socket.socket() as s:s.bind(('127.0.0.1',0));PORT=s.getsockname()[1]
+ENV={k:v for k,v in os.environ.items() if not k.startswith('PG')}
+ENV['PGCLIENTENCODING']='UTF8'
+FLAGS=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
+def run(exe,*args,input=None,check=True):
+    # Windows postmaster can retain inherited pipe handles after pg_ctl exits.
+    # File redirection avoids communicate() waiting for the server lifetime.
+    if exe == 'pg_ctl':
+        with (OUT/'pg-ctl.log').open('a',encoding='utf-8') as log:
+            p=subprocess.run([str(BIN/exe),*map(str,args)],stdout=log,stderr=log,
+                             env=ENV,creationflags=FLAGS,timeout=65)
+        if check and p.returncode:raise AssertionError((OUT/'pg-ctl.log').read_text())
+        return p
+    p=subprocess.run([str(BIN/exe),*map(str,args)],input=input,text=True,encoding='utf-8',
+                     capture_output=True,env=ENV,creationflags=FLAGS)
+    if check and p.returncode:raise AssertionError(p.stderr or p.stdout)
+    return p
+def sql(text,ok=True):
+    return run('psql','-X','-w','-q','-A','-t','-v','ON_ERROR_STOP=1','-h','127.0.0.1','-p',PORT,
+               '-U','ulex_offline','-d','postgres',input=text,check=ok)
+def uid(n):return f'10000000-0000-0000-0000-{n:012d}'
+def cls(n):return f'20000000-0000-0000-0000-{n:012d}'
+def ch(n):return f'30000000-0000-0000-0000-{n:012d}'
+def mat(n):return f'40000000-0000-0000-0000-{n:012d}'
+def as_user(n,text):return f"SET ROLE authenticated; SET request.jwt.claim.sub='{uid(n)}'; "+text
+def rows(n,class_id=None):
+    arg=f"'{class_id}'" if class_id else 'NULL'
+    value=sql(as_user(n,f"SELECT coalesce(json_agg(x),'[]') FROM public.list_class_chapters({arg}) x;")).stdout.strip()
+    return json.loads(value)
+passed=[]
+def test(name,condition):
+    assert condition,name;passed.append(name);print('PASS '+name,flush=True)
+started=False
+try:
+    run('initdb','-D',OUT/'data','-U','ulex_offline','-A','trust','--encoding=UTF8','--locale=C')
+    run('pg_ctl','-D',OUT/'data','-l',OUT/'postgres.log','-o',f'-h 127.0.0.1 -p {PORT}','-w','start')
+    started=True
+    sql("CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS; CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY); CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$; GRANT USAGE ON SCHEMA auth,public TO authenticated,anon,service_role;")
+    for name in ('001_initial_schema.sql','002_rls_security.sql'):
+        sql((ROOT/'supabase/migrations'/name).read_text(encoding='utf-8'))
+    # Local Storage catalog adapter only; no Storage API or external objects.
+    sql("CREATE SCHEMA storage; CREATE TABLE storage.buckets(id text PRIMARY KEY,public boolean); CREATE TABLE storage.objects(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),bucket_id text,name text); ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY; INSERT INTO storage.buckets VALUES('materials',false); INSERT INTO storage.objects(bucket_id,name) VALUES('materials','fixture/old.pdf');")
+    for name in ('004_phase16e2a_storage_and_rls.sql','005_phase16e2b_consistency.sql',
+                 '006_critical_reliability.sql','007_material_delete_reconciliation.sql'):
+        sql((ROOT/'supabase/migrations'/name).read_text(encoding='utf-8'))
+    sql("GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;")
+    for n,role in ((1,'teacher'),(2,'teacher'),(3,'student'),(4,'student'),(5,'admin'),(6,'teacher')):
+        sql(f"INSERT INTO auth.users VALUES('{uid(n)}'); INSERT INTO public.profiles(id,name,email,role,status) VALUES('{uid(n)}','Fixture {n}','fixture{n}@offline.invalid','{role}','{'Needs Attention' if n==6 else 'Active'}');")
+    for n,teacher in ((1,1),(2,2)):
+        sql(f"INSERT INTO public.classes(id,name,teacher_id) VALUES('{cls(n)}','Class fixture {n}','{uid(teacher)}');")
+    sql(f"INSERT INTO public.class_students(class_id,student_id) VALUES('{cls(1)}','{uid(3)}'),('{cls(2)}','{uid(4)}');")
+    for n in (1,2,3):sql(f"INSERT INTO public.chapters(id,number,title,sort_order) VALUES('{ch(n)}','{n}','Legacy {n}',{n});")
+    for n,c,k,t in ((1,1,1,1),(2,1,2,1),(3,2,1,2)):
+        sql(f"INSERT INTO public.materials(id,chapter_id,class_id,title,file_name,file_url,added_by) VALUES('{mat(n)}','{ch(k)}','{cls(c)}','{'Daily Testing' if n==2 else 'Material Test'}','fixture.pdf','{c}/fixture-{n}.pdf','{uid(t)}');")
+    sql(f"INSERT INTO public.practice_sessions(id,student_id,material_id,skill,score) VALUES('50000000-0000-0000-0000-000000000001','{uid(3)}','{mat(1)}','reading',60);")
+    sql("INSERT INTO public.exercise_questions(session_id,skill,question_index,question_text) VALUES('50000000-0000-0000-0000-000000000001','reading',0,'Offline historical question');")
+    snapshot=lambda:sql("SELECT json_build_object('chapters',(SELECT json_agg(c ORDER BY id) FROM public.chapters c),'materials',(SELECT json_agg(m ORDER BY id) FROM public.materials m),'sessions',(SELECT json_agg(s ORDER BY id) FROM public.practice_sessions s),'questions',(SELECT json_agg(q ORDER BY id) FROM public.exercise_questions q),'objects',(SELECT json_agg(o ORDER BY id) FROM storage.objects o));").stdout
+    sql(f"UPDATE public.classes SET name='Class Test' WHERE id='{cls(1)}';")
+    before=snapshot()
+    fingerprint_sql=(ROOT/'docs/dynamic-chapters-preservation-fingerprints.sql').read_text(encoding='utf-8-sig')
+    fingerprint_before=sql(fingerprint_sql).stdout
+    baseline_pairs=sql("SELECT json_agg(p ORDER BY class_id,chapter_id) FROM (SELECT DISTINCT class_id,chapter_id FROM public.materials) p;").stdout
+    # Deliberately reproduce broad deployed ACL/default-grant/policy risks.
+    sql("GRANT ALL ON public.chapters TO PUBLIC,anon,authenticated; GRANT INSERT(id),UPDATE(title),REFERENCES(id),SELECT(title) ON public.chapters TO anon,authenticated; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO PUBLIC,anon,authenticated; CREATE POLICY chapters_extra_global ON public.chapters FOR SELECT TO authenticated USING(true);")
+    migration=(ROOT/'supabase/migrations/010_dynamic_class_chapters.sql').read_text(encoding='utf-8')
+    sql("CREATE ROLE chapter_danger_parent; GRANT TRUNCATE ON public.chapters TO chapter_danger_parent; GRANT chapter_danger_parent TO authenticated;")
+    failed=sql(migration,ok=False)
+    test('inherited dangerous ACL blocks migration atomically',failed.returncode!=0 and 'Inherited browser table privilege remains' in failed.stderr and sql("SELECT to_regclass('public.class_chapters') IS NULL AND NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname='ulex_chapter_private');").stdout.strip()=='t' and snapshot()==before)
+    sql("REVOKE TRUNCATE ON public.chapters FROM chapter_danger_parent;")
+    sql(migration)
+    test('before/after preservation SQL confirms exact original rows and Storage metadata',sql(fingerprint_sql).stdout==fingerprint_before)
+    postcheck=(ROOT/'docs/dynamic-chapters-postmigration-check.sql').read_text(encoding='utf-8-sig')
+    test('read-only postmigration SQL executes on hardened schema',sql(postcheck).returncode==0)
+    test('ALL three original Class-Chapter pairs preserved exactly',sql("SELECT json_agg(p ORDER BY class_id,chapter_id) FROM (SELECT class_id,chapter_id FROM public.class_chapters) p;").stdout==baseline_pairs)
+    for role in ('anon','authenticated'):
+        for table in ('chapters','class_chapters'):
+            rights=['INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER','MAINTAIN']
+            test(role+' has no dangerous table privilege on '+table,all(sql(f"SELECT has_table_privilege('{role}','public.{table}','{right}');").stdout.strip()=='f' for right in rights))
+            test(role+' has no mutating/reference column grants on '+table,all(sql(f"SELECT has_any_column_privilege('{role}','public.{table}','{right}');").stdout.strip()=='f' for right in ('INSERT','UPDATE','REFERENCES')))
+    test('authenticated keeps SELECT while anon has no chapter SELECT',sql("SELECT has_table_privilege('authenticated','public.chapters','SELECT') AND has_table_privilege('authenticated','public.class_chapters','SELECT') AND NOT has_any_column_privilege('anon','public.chapters','SELECT') AND NOT has_any_column_privilege('anon','public.class_chapters','SELECT');").stdout.strip()=='t')
+    test('private helper absent from public API namespace',sql("SELECT to_regprocedure('public.can_access_chapter_class(uuid)') IS NULL AND to_regprocedure('ulex_chapter_private.can_access_chapter_class(uuid)') IS NOT NULL;").stdout.strip()=='t')
+    test('browser cannot create private schema objects',sql("SELECT NOT has_schema_privilege('anon','ulex_chapter_private','CREATE') AND NOT has_schema_privilege('authenticated','ulex_chapter_private','CREATE');").stdout.strip()=='t')
+    test('new routines have empty pinned search_path',sql("SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE ((n.nspname='public' AND p.proname IN ('list_class_chapters','create_class_chapter')) OR (n.nspname='ulex_chapter_private' AND p.proname='can_access_chapter_class')) AND array_to_string(p.proconfig,',')='search_path=\"\"';").stdout.strip()=='3')
+    test('extra global permissive policy cannot expose foreign mapping',rows(3,cls(2))==[])
+    test('shared UUID exposes only enrolled association',sql(as_user(3,f"SELECT count(*) FROM public.class_chapters WHERE class_id='{cls(2)}' AND chapter_id='{ch(1)}';")).stdout.strip()=='0' and rows(3,cls(1))[0]['material_count']==1)
+    test('anon cannot invoke private helper',sql(f"SET ROLE anon; SELECT ulex_chapter_private.can_access_chapter_class('{cls(1)}');",ok=False).returncode!=0)
+    test('browser material writes remain blocked by actual 004',sql(as_user(1,f"INSERT INTO public.materials(chapter_id,class_id,title,file_name,file_url,added_by) VALUES('{ch(1)}','{cls(1)}','Forbidden browser upload','x.pdf','offline.pdf','{uid(1)}');"),ok=False).returncode!=0)
+    # Fake objects cannot shadow fully qualified tables or pg_catalog builtins.
+    sql("CREATE FUNCTION public.btrim(text) RETURNS text LANGUAGE sql AS $$ SELECT 'SHADOWED'::text $$;")
+
+    test('migration preserves chapters/materials/sessions/questions/Storage metadata exactly',snapshot()==before)
+    test('legacy Class Test maps only chapters 1/2; unused global chapter not added', [r['id'] for r in rows(1,cls(1))]==[ch(1),ch(2)])
+    test('shared legacy chapter remains accessible in both original Classes', [r['id'] for r in rows(2,cls(2))]==[ch(1)])
+    sql(as_user(5,f"INSERT INTO public.classes(id,name,teacher_id) VALUES('{cls(3)}','New Class','{uid(1)}');"))
+    test('Admin creates new Class with ZERO chapters', rows(1,cls(3))==[])
+    for title in ('First','Second'):
+        sql(as_user(1,f"SELECT public.create_class_chapter('{cls(3)}','{title}');"))
+    test('Teacher creates first and second with consistent ordering',[r['sort_order'] for r in rows(1,cls(3))]==[1,2])
+    test('empty chapters have zero materials', all(r['material_count']==0 for r in rows(1,cls(3))))
+    # Separate psql sessions: exercises actual row locks, not an in-memory mutex.
+    def create(i):return sql(as_user(1,f"SELECT public.create_class_chapter('{cls(3)}','Concurrent {i}');")).stdout
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:created=list(pool.map(create,range(8)))
+    test('8 concurrent sessions have no duplicate IDs or ordering',len(set(created))==8 and [r['sort_order'] for r in rows(1,cls(3))]==list(range(1,11)))
+    test('Class supports MORE THAN SIX persisted chapters',len(rows(1,cls(3)))==10)
+    # A concurrent deactivation must wait for the SHARE profile lock, then fail on
+    # a short lock_timeout rather than altering authorization mid-transaction.
+    import time
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        holder=pool.submit(sql,as_user(1,f"BEGIN; SELECT public.create_class_chapter('{cls(3)}','Profile lock task'); SELECT pg_sleep(2); COMMIT;"))
+        locked=False
+        for _ in range(80):
+            if sql(f"SELECT count(*) FROM pg_locks WHERE relation='public.profiles'::regclass AND mode='RowShareLock' AND granted;").stdout.strip()!='0':
+                locked=True;break
+            time.sleep(.025)
+        assert locked,'test holder did not acquire profile lock'
+        blocked=sql(f"SET lock_timeout='150ms'; UPDATE public.profiles SET status='Needs Attention' WHERE id='{uid(1)}';",ok=False)
+        test('Teacher profile stays Active during atomic creation',blocked.returncode!=0 and 'lock timeout' in blocked.stderr)
+        holder.result()
+
+    sql(as_user(2,f"SET search_path=public,pg_catalog; CREATE TEMP TABLE chapters(id uuid,number text,title text,sort_order integer); SELECT public.create_class_chapter('{cls(2)}','  Foreign only  ');"))
+    test('definer ignores hostile caller search_path and temp table',sql("SELECT count(*) FROM public.chapters WHERE title='Foreign only';").stdout.strip()=='1')
+    test('extra global policy cannot expose foreign-only Chapter UUID',sql(as_user(3,"SELECT count(*) FROM public.chapters WHERE title='Foreign only';")).stdout.strip()=='0')
+
+    for actor,label in ((2,'other Teacher'),(3,'Student'),(5,'Admin'),(6,'inactive Teacher')):
+        failure=sql(as_user(actor,f"SELECT public.create_class_chapter('{cls(3)}','Forbidden');"),ok=False)
+        test(label+' cannot create chapter in assigned Teacher Class',failure.returncode!=0)
+    test('Student sees only enrolled Class chapters',[r['id'] for r in rows(3)]==[ch(1),ch(2)])
+    test('Teacher cannot list another Teacher Class',rows(2,cls(1))==[])
+    test('Student cannot list foreign Class',rows(3,cls(2))==[])
+    test('direct global chapter SELECT is scoped by RLS',sql(as_user(3,'SELECT count(*) FROM public.chapters;')).stdout.strip()=='2')
+    for actor in (1,3):
+        test(f'actor {actor} cannot bypass RPC via direct chapter insert',sql(as_user(actor,"INSERT INTO public.chapters(number,title,sort_order) VALUES('99','Forbidden',99);"),ok=False).returncode!=0)
+        test(f'actor {actor} cannot insert arbitrary Class mapping',sql(as_user(actor,f"INSERT INTO public.class_chapters VALUES('{cls(3)}','{ch(3)}',99);"),ok=False).returncode!=0)
+    first_id=rows(1,cls(3))[0]['id']
+    failure=sql(f"SET ROLE service_role; INSERT INTO public.materials(chapter_id,class_id,title,file_name,file_url,added_by) VALUES('{first_id}','{cls(1)}','Wrong Class','x.pdf','offline.pdf','{uid(1)}');",ok=False)
+    test('database rejects material/chapter Class mismatch despite valid Teacher ownership',failure.returncode!=0 and 'materials_class_chapter_fk' in failure.stderr)
+    sql(f"SET ROLE service_role; INSERT INTO public.materials(chapter_id,class_id,title,file_name,file_url,added_by) VALUES('{ch(1)}','{cls(1)}','Second PDF','two.pdf','offline-two.pdf','{uid(1)}');")
+    test('multiple PDFs in one chapter counted accurately',rows(3,cls(1))[0]['material_count']==2)
+    test('Student material SELECT excludes other Class',sql(as_user(3,f"SELECT count(*) FROM public.materials WHERE class_id='{cls(2)}';")).stdout.strip()=='0')
+    sql(f"INSERT INTO public.class_students(class_id,student_id) VALUES('{cls(3)}','{uid(3)}');")
+    test('Student sees newly created chapters after enrollment',[r['id'] for r in rows(3,cls(3))]==[r['id'] for r in rows(1,cls(3))])
+    test('anonymous cannot call list/create RPC',sql(f"SET ROLE anon; SELECT public.list_class_chapters('{cls(3)}');",ok=False).returncode!=0 and sql(f"SET ROLE anon; SELECT public.create_class_chapter('{cls(3)}','x');",ok=False).returncode!=0)
+    for title in ("''","repeat('a',201)",'NULL'):
+        test('invalid title '+title+' rejected',sql(as_user(1,f"SELECT public.create_class_chapter('{cls(3)}',{title});"),ok=False).returncode!=0)
+    # 011 removes only empty associations; fixtures are disposable, never live.
+    sql((ROOT/'supabase/migrations/011_delete_empty_class_chapter.sql').read_text(encoding='utf-8'))
+    for actor,label in ((2,'foreign Teacher'),(3,'Student'),(5,'Admin'),(6,'inactive Teacher')):
+        test(label+' cannot delete chapter association',sql(as_user(actor,f"SELECT public.delete_class_chapter('{cls(3)}','{rows(1,cls(3))[0]['id']}');"),ok=False).returncode!=0)
+    test('anon cannot execute delete RPC',sql(f"SET ROLE anon; SELECT public.delete_class_chapter('{cls(1)}','{ch(1)}');",ok=False).returncode!=0)
+    pre_delete=snapshot()
+    test('nonempty historical Chapter cannot be deleted',sql(as_user(1,f"SELECT public.delete_class_chapter('{cls(1)}','{ch(1)}');"),ok=False).returncode!=0 and snapshot()==pre_delete)
+    # The second Class keeps the shared Chapter/material when an empty association is removed.
+    sql(f"INSERT INTO public.class_chapters VALUES('{cls(3)}','{ch(1)}',99);")
+    sql(as_user(1,f"SELECT public.delete_class_chapter('{cls(3)}','{ch(1)}');"))
+    test('empty shared mapping deletion preserves all original canonical rows/materials/History/Storage',snapshot()==pre_delete and len(rows(2,cls(2)))>=1)
+    empty_id=rows(1,cls(3))[0]['id']
+    canonical_before=sql(f"SELECT count(*) FROM public.chapters WHERE id='{empty_id}';").stdout
+    sql(as_user(1,f"SELECT public.delete_class_chapter('{cls(3)}','{empty_id}');"))
+    test('valid empty chapter disappears only from its Class mapping',all(row['id']!=empty_id for row in rows(1,cls(3))) and sql(f"SELECT count(*) FROM public.chapters WHERE id='{empty_id}';").stdout==canonical_before and snapshot()==pre_delete)
+    test('second deletion fails honestly without touching other data',sql(as_user(1,f"SELECT public.delete_class_chapter('{cls(3)}','{empty_id}');"),ok=False).returncode!=0 and snapshot()==pre_delete)
+    # Pending material is also a blocker, even though active-only count RPC hides it.
+    pending_id=rows(1,cls(3))[0]['id']
+    sql(f"INSERT INTO public.materials(chapter_id,class_id,title,file_name,file_url,added_by,deletion_state) VALUES('{pending_id}','{cls(3)}','Pending fixture','x.pdf','offline-pending.pdf','{uid(1)}','pending_delete');")
+    test('pending-delete material blocks chapter removal in database',sql(as_user(1,f"SELECT public.delete_class_chapter('{cls(3)}','{pending_id}');"),ok=False).returncode!=0)
+    test('delete RPC uses empty search_path',sql("SELECT array_to_string(proconfig,',') FROM pg_proc WHERE oid='public.delete_class_chapter(uuid,uuid)'::regprocedure;").stdout.strip()=='search_path=""')
+    result={'pass':True,'tests_passed':len(passed),'delete_migration_011_tested':True,'tests':passed,'database':'temporary local PostgreSQL, synthetic fixtures only','schema_fixture':'actual 001/002/004/005/006/007 + synthetic Storage catalog; actual hardened 010; hostile ACL/default grants/policy fixture','concurrency_sessions':8,'private_helper_schema':'ulex_chapter_private','postmigration_sql_executed_offline':True,'preservation_fingerprints_equal':True,'live_supabase_operations':0}
+    (ROOT/'.local-tests/postgres-result.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
+    print('POSTGRES_PASS '+str(len(passed)),flush=True)
+finally:
+    if started:
+        run('pg_ctl','-D',OUT/'data','-m','fast','-w','stop')
+        print('OWN_TEMPORARY_CLUSTER_STOPPED',flush=True)

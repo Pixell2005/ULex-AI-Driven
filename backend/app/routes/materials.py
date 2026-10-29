@@ -93,8 +93,8 @@ async def upload_material(
 ):
     try:
         _require_teacher_class(user, str(class_id))
-        if not supabase_get_one("chapters", {"id": str(chapter_id)}, "id"):
-            raise HTTPException(422, "Unknown chapter.")
+        if not supabase_get_one("class_chapters", {"class_id": str(class_id), "chapter_id": str(chapter_id)}, "chapter_id"):
+            raise HTTPException(422, "Chapter does not belong to this class.")
         if not title.strip():
             raise HTTPException(422, "Title is required.")
         content = await file.read(20 * 1024 * 1024 + 1)

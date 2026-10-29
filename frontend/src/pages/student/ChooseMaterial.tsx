@@ -1,3 +1,4 @@
+import { listChapters } from "../../lib/chapters";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router";
 import { FileText, ChevronRight, HardDrive, ArrowLeft } from "lucide-react";
@@ -40,26 +41,22 @@ export default function ChooseMaterial() {
   const [chapter, setChapter] = useState<DbChapter | null>(null);
   const [mats, setMats] = useState<DbMaterial[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     if (!user?.id || !chapterId) return;
 
+    let active = true;
     async function load() {
-      setLoading(true);
+      setLoading(true); setNotFound(false); setLoadError(""); setChapter(null); setMats([]);
+      try {
 
       // 1. Fetch the specific chapter
-      const { data: ch, error: chError } = await supabase
-        .from("chapters")
-        .select("id, number, title, description")
-        .eq("id", chapterId!)
-        .maybeSingle();
-
-      if (chError || !ch) {
-        setNotFound(true);
-        setLoading(false);
-        return;
-      }
+      const chapterRows = await listChapters();
+      if (!active) return;
+      const ch = chapterRows.find(row => row.id === chapterId);
+      if (!ch) { setNotFound(true); setLoading(false); return; }
       setChapter(ch);
 
       // 2. Get the student's enrolled class ids
@@ -68,7 +65,9 @@ export default function ChooseMaterial() {
         .select("class_id")
         .eq("student_id", user!.id);
 
-      if (enrollError || !enrollments || enrollments.length === 0) {
+      if (!active) return;
+      if (enrollError) throw new Error("enrollments");
+      if (!enrollments || enrollments.length === 0) {
         // Not enrolled in any class → no accessible materials
         setMats([]);
         setLoading(false);
@@ -87,20 +86,21 @@ export default function ChooseMaterial() {
         .in("class_id", classIds)
         .order("created_at");
 
-      if (matError) {
-        console.error("ULex ChooseMaterial: request event");
-        setMats([]);
-      } else {
-        setMats(matRows ?? []);
-      }
+      if (!active) return;
+      if (matError) throw new Error("materials");
+      setMats(matRows ?? []);
 
       setLoading(false);
+      } catch { if (!active) return; setLoadError("Could not load chapter or materials. Please refresh."); setLoading(false); }
     }
 
     load();
+    return () => { active = false; };
   }, [user?.id, chapterId]);
 
   // ── Not found state ─────────────────────────────────────────────────────────
+
+  if (loadError) return <p role="alert" className="p-8 text-danger">{loadError}</p>;
 
   if (!loading && notFound) {
     return (
@@ -168,7 +168,7 @@ export default function ChooseMaterial() {
               <FileText size={40} className="text-gray-200 mx-auto mb-3" />
               <p className="font-600 text-gray-500">No materials yet</p>
               <p className="text-sm text-gray-400 mt-1">
-                Your teacher hasn't uploaded materials for this chapter yet.
+                No materials available in this chapter.
               </p>
             </div>
           ) : (

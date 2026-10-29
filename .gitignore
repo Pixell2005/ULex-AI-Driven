@@ -1,3 +1,6 @@
+# Isolated offline database/test output
+/.local-tests/
+
 # Environment / secrets
 .env
 .env.*

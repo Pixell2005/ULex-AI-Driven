@@ -1,3 +1,4 @@
+import { listChapters, combineChapters } from "../../lib/chapters";
 import { averageScore, hasScore } from "../../lib/scores";
 import { useNavigate, useLocation } from "react-router";
 import { useState, useEffect, useRef } from "react";
@@ -73,6 +74,7 @@ export default function StudentDashboard() {
 
   // ── Real data state ─────────────────────────────────────────────────────────
 
+  const [chapterError, setChapterError] = useState("");
   const [chapters, setChapters] = useState<DbChapter[]>([]);
   const [matCounts, setMatCounts] = useState<Record<string, number>>({});
   const [recent, setRecent] = useState<RecentSession[]>([]);
@@ -85,33 +87,11 @@ export default function StudentDashboard() {
     async function load() {
       setLoading(true);
 
-      // 1. Chapters
-      const { data: chapRows } = await supabase
-        .from("chapters")
-        .select("id, number, title, description, sort_order")
-        .order("sort_order");
-
-      if (chapRows) setChapters(chapRows);
-
-      // 2. Material counts per chapter (for enrolled classes)
-      const { data: enrollments } = await supabase
-        .from("class_students")
-        .select("class_id")
-        .eq("student_id", user!.id);
-
-      if (enrollments && enrollments.length > 0) {
-        const classIds = enrollments.map((e) => e.class_id);
-        const { data: matRows } = await supabase
-          .from("materials")
-          .select("chapter_id")
-          .in("class_id", classIds);
-
-        if (matRows) {
-          const counts: Record<string, number> = {};
-          for (const r of matRows) counts[r.chapter_id] = (counts[r.chapter_id] ?? 0) + 1;
-          setMatCounts(counts);
-        }
-      }
+      try {
+        const rows = combineChapters(await listChapters());
+        setChapters(rows); setMatCounts(Object.fromEntries(rows.map(c => [c.id, c.material_count])));
+        setChapterError("");
+      } catch { setChapters([]); setMatCounts({}); setChapterError("Could not load chapters. Please refresh."); }
 
       // 3. Completed practice sessions (score IS NOT NULL)
       const { data: sessionRows } = await supabase
@@ -220,6 +200,8 @@ export default function StudentDashboard() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {chapterError && <p role="alert">{chapterError}</p>}
+            {!chapterError && chapters.length === 0 && <p>No chapters available yet. Your teacher has not added any chapters.</p>}
             {recentChapters.map((ch) => {
               const mats = matCounts[ch.id] ?? 0;
               return (
