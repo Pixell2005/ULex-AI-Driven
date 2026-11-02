@@ -163,7 +163,15 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(response.status_code,409);ai.assert_not_called();insert.assert_not_called()
     def evaluate(self,answers,skill='reading',rows=None,raw=None):
         rows=rows if rows is not None else [{'question_index':i,'options':['A','B','C','D'],'correct_index':0} for i in range(5)]
-        with patch('app.routes.evaluate.supabase_get_one',return_value={'id':SESSION,'student_id':USER,'skill':skill,'question_count':len(rows)}),patch('app.routes.evaluate.supabase_select',return_value=rows) as read,patch('app.routes.evaluate.supabase_update_one',return_value={'id':SESSION}) as update:
+        # get_one is also used for canonical action lookup and post-write reload.
+        # A legacy session has no native action; PATCH returns the durable row.
+        session={'id':SESSION,'student_id':USER,'skill':skill,'question_count':len(rows),'score':None,'answers':{}}
+        def get_one(table=None,filters=None,columns=None,**kwargs):
+            return copy.deepcopy(session) if table=='practice_sessions' else None
+        def commit(*,table,filters,data):
+            if any(session.get(k)!=v for k,v in filters.items()):return None
+            session.update(copy.deepcopy(data));return copy.deepcopy(session)
+        with patch('app.routes.evaluate.supabase_get_one',side_effect=get_one),patch('app.routes.evaluate.supabase_select',return_value=rows) as read,patch('app.routes.evaluate.supabase_update_one',side_effect=commit) as update:
             response=self.client.post('/api/ai/evaluate',content=raw,headers={'content-type':'application/json'}) if raw else self.client.post('/api/ai/evaluate',json={'session_id':SESSION,'answers':answers})
         return response,read,update
     def test_four_of_five_is_eighty_and_same_session_updated(self):

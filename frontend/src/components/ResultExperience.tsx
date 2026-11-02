@@ -1,5 +1,5 @@
 import type { EvaluateResponse } from "../lib/backend";
-import { resultExperience, performance } from "../lib/resultExperience";
+import { resultExperience, performance, reviewAudioAvailable } from "../lib/resultExperience";
 import LearningReview from "./LearningReview";
 import { ArrowRight, CheckCircle2, BookOpen } from "lucide-react";
 import "./result-experience.css";
@@ -40,7 +40,7 @@ export default function ResultExperience({ data, onNavigate }: { data: EvaluateR
     </section>}
     {model.review?.version !== 5 && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <section className="bg-success-bg border border-success/20 rounded-2xl p-4"><h2 className="text-sm font-700 text-success mb-2">What went well</h2><ul className="space-y-2 text-sm text-gray-700">{model.well.map((s,i) => <li key={i}>{s}</li>)}</ul></section>
-      <section className="bg-warning-bg border border-warning/20 rounded-2xl p-4"><h2 className="text-sm font-700 text-warning mb-2">Needs more practice</h2><ul className="space-y-2 text-sm text-gray-700">{(model.priorities.length ? model.priorities : ["Detailed priorities are unavailable for this saved attempt."]).map((s,i) => <li key={i}>{s}</li>)}</ul></section>
+      <section className="bg-warning-bg border border-warning/20 rounded-2xl p-4"><h2 className="text-sm font-700 text-warning mb-2">{model.rows?.every(q => q.is_correct) ? "Next practice" : "Needs more practice"}</h2><ul className="space-y-2 text-sm text-gray-700">{(model.priorities.length ? model.priorities : ["Detailed priorities are unavailable for this saved attempt."]).map((s,i) => <li key={i}>{s}</li>)}</ul></section>
     </div>}
     {model.review?.version !== 5 && <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
       <h2 className="flex gap-2 items-center font-700 text-gray-900 mb-3"><BookOpen size={18} aria-hidden="true" />Learning feedback</h2>
@@ -49,7 +49,7 @@ export default function ResultExperience({ data, onNavigate }: { data: EvaluateR
     </section>}
     {data.skill === "listening" && <ListeningSavedContext key={data.session_id} data={data} />}
     {data.skill === "reading" && <ReadingSavedContext data={data} />}
-    <LearningReview review={model.review} />
+    <LearningReview review={model.review} skill={data.skill} audioReviewAvailable={reviewAudioAvailable(data)} />
     <nav aria-label="Next practice actions" className="space-y-3">
       <button onClick={() => onNavigate("/student/practice")} className="w-full bg-brand-600 text-white py-3 px-4 rounded-xl font-700 text-sm hover:bg-brand-700 transition-colors flex items-center justify-center gap-2">Try Another Practice <ArrowRight size={16} /></button>
       <button onClick={() => onNavigate("/student/history")} className="w-full bg-gray-100 text-gray-700 py-3 px-4 rounded-xl font-600 text-sm hover:bg-gray-200 transition-colors">View History</button>

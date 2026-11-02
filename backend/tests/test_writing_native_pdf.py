@@ -42,7 +42,7 @@ IDENT = dict(owner_id=IDENTITY.user_id, material_id=MATERIAL, action_id=SESSION)
 
 def supported(count=1):
     return dict(verdict='SUPPORTED', reason='SUPPORTED', source_substantive=True, objective_supported=True, summary_supported=True,
-        answerable=True, cefr_suitable=True, english_suitable=True, context_supported=True, context_complete=True, student_answerable=True, category_correct=True, requirements=[dict(id=f'R{i+1}', verdict='SUPPORTED', student_answerable=True) for i in range(count)])
+        answerable=True, cefr_suitable=True, english_suitable=True, context_supported=True, context_complete=True, student_answerable=True, category_correct=True, word_policy_compatible=True, requirements=[dict(id=f'R{i+1}', verdict='SUPPORTED', student_answerable=True) for i in range(count)])
 
 
 def route(*, level='B1', candidate=CANDIDATE, verdict=None, invalid=0, wire=None, error=None,

@@ -1,7 +1,8 @@
+import UniversityLogo from "../../components/UniversityLogo";
 import { userError } from "../../lib/errors";
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router";
-import { Sparkles, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import type { Role } from "../../context/AppContext";
 
@@ -92,9 +93,7 @@ export default function Login() {
         {/* Logo */}
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-6">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: "rgba(255,255,255,0.2)" }}>
-              <Sparkles size={18} className="text-white" />
-            </div>
+            <UniversityLogo className="h-12 w-12" />
             <span className="text-2xl font-800 text-white tracking-tight">ULex</span>
           </Link>
           <h1 className="text-2xl font-800 text-white mb-1.5">Welcome back</h1>

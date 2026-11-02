@@ -6,6 +6,7 @@ import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 import uuid
+from datetime import datetime, timezone
 from fastapi import HTTPException
 from app.core.config import settings
 
@@ -101,6 +102,9 @@ def failure(error, stage):
 
 def _emit(trace):
     global _logger
+    if 'speaking_provider_calls' in trace:
+        from app.core.speaking_evaluation_provider_diagnostics import project
+        trace={**trace,'speaking_provider_calls':project(trace['speaking_provider_calls'])}
     if _logger is None:
         OUTPUT.parent.mkdir(parents=True,exist_ok=True)
         logger=logging.getLogger('ulex.evaluation.metadata');logger.propagate=False;logger.setLevel(logging.INFO)
@@ -114,7 +118,13 @@ def traced(function):
         try:enabled=settings.GENERATION_DIAGNOSTICS and settings.APP_ENV.strip().lower() in {'development','test'}
         except Exception:enabled=False
         if not enabled:return await function(*args,**kwargs)
-        trace={'version':1,'request_id':str(uuid.uuid4()),'stages':[], 'provider_started':False,'provider_returned':False,'persistence_reached':False,'persistence_succeeded':False}
+        trace={'version':1,'request_id':str(uuid.uuid4()),'timestamp_utc':datetime.now(timezone.utc).isoformat(),
+               'stages':[], 'provider_started':False,'provider_returned':False,'persistence_reached':False,'persistence_succeeded':False}
+        try:
+            body=kwargs.get('body',args[0] if args else None)
+            session_id=getattr(body,'session_id',None)
+            if type(session_id) is str:trace['session_id']=str(uuid.UUID(session_id))
+        except (ValueError,TypeError,AttributeError):pass
         token=_current.set(trace);observe(stage='EVALUATE_REQUEST')
         try:
             result=await function(*args,**kwargs);trace['http_status']=200;return result
@@ -123,7 +133,9 @@ def traced(function):
         except Exception:
             trace['http_status']=500;raise
         finally:
-            try:_emit(trace)
+            try:
+                trace['completed_at_utc']=datetime.now(timezone.utc).isoformat()
+                _emit(trace)
             except Exception:pass
             finally:_current.reset(token)
     return wrapper

@@ -250,13 +250,20 @@ class RouteAudit(unittest.TestCase):
 
     def test_completed_session_replay_overwrites_score_after_key_release(self):
         row = {'id': SESSION, 'student_id': USER, 'skill': 'reading', 'score': None, 'question_count': 5}
-        def write(**kwargs): row.update(kwargs['data']); return dict(row)
-        with patch('app.routes.evaluate.supabase_get_one', side_effect=lambda **k: dict(row)), patch('app.routes.evaluate.supabase_select', return_value=ROWS), patch('app.routes.evaluate.supabase_update_one', side_effect=write) as update:
+        def write(**kwargs):
+            if any(row.get(k)!=v for k,v in kwargs['filters'].items()):return None
+            row.update(kwargs['data']);return copy.deepcopy(row)
+        def read(table=None,filters=None,columns=None,**kwargs):
+            return copy.deepcopy(row) if table=='practice_sessions' else None
+        with patch('app.routes.evaluate.supabase_get_one', side_effect=read), patch('app.routes.evaluate.supabase_select', return_value=ROWS), patch('app.routes.evaluate.supabase_update_one', side_effect=write) as update:
             first = self.client.post('/api/ai/evaluate', json={'session_id': SESSION, 'answers': {str(i): 1 for i in range(5)}})
             self.assertEqual(first.json()['score'], 0)
             self.assertTrue(first.json()['review']['question_reviews'][0]['correct_answer'])
+            same = self.client.post('/api/ai/evaluate', json={'session_id': SESSION, 'answers': {str(i): 1 for i in range(5)}})
+            self.assertEqual(same.status_code,200);self.assertEqual(same.json(),first.json())
             second = self.client.post('/api/ai/evaluate', json={'session_id': SESSION, 'answers': {str(i): 0 for i in range(5)}})
         self.assertEqual(second.status_code, 409); self.assertEqual(row['score'], 0)
+        self.assertEqual(update.call_count,1)
         self.assertIsNone(update.call_args.kwargs['filters']['score'])
         observe('evaluation/replay_after_key_release', 'PASS', {'first_score': 0, 'replayed_score': 0, 'writes': update.call_count}, 'SECURITY')
 

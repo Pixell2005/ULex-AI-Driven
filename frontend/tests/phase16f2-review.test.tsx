@@ -42,7 +42,7 @@ async function mount(element: React.ReactNode, entry: any = "/test") {
   await act(async () => root.render(<RouterProvider router={router} />));
 }
 it("all five objective reviews include both correct and wrong explanations and evidence", async () => {
-  await mount(<LearningReview review={objective} />);
+  await mount(<LearningReview review={objective} skill="listening" audioReviewAvailable />);
   expect(host.querySelectorAll("article")).toHaveLength(5); expect(host.textContent).toContain("3 of 5 correct");
   expect(host.textContent).toContain("Your answer: 6:00 AM"); expect(host.textContent).toContain("Correct answer: 5:30 AM");
   expect(host.querySelectorAll("blockquote")).toHaveLength(5); expect(host.textContent).toContain("Replay the relevant audio");

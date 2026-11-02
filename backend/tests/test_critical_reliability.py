@@ -27,7 +27,10 @@ class CompletionTests(unittest.TestCase):
         self.stack=ExitStack(); self.addCleanup(self.stack.close)
         self.stack.enter_context(patch('app.core.authorization.supabase_get_one',return_value=ACTIVE))
         self.row={'id':SESSION,'student_id':USER,'skill':'reading','question_count':5,'score':None}
-        self.read=self.stack.enter_context(patch('app.routes.evaluate.supabase_get_one',side_effect=lambda *a,**k:dict(self.row)))
+        # A session fixture must not impersonate a canonical generation action.
+        def read(table=None,filters=None,columns=None,**kwargs):
+            return copy.deepcopy(self.row) if table=='practice_sessions' else None
+        self.read=self.stack.enter_context(patch('app.routes.evaluate.supabase_get_one',side_effect=read))
         self.stack.enter_context(patch('app.routes.evaluate.supabase_select',return_value=ROWS))
         self.write=self.stack.enter_context(patch('app.routes.evaluate.supabase_update_one',side_effect=self.commit))
     def tearDown(self):

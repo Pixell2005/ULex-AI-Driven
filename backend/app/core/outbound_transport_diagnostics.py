@@ -49,12 +49,16 @@ def _context(operation):
         return None
     # Project only three independently validated fields. Never copy trace.data.
     data = trace.data
-    if data.get('skill') not in {'reading', 'listening'} or data.get('final_stage') != OPERATIONS[operation]:
+    # Native PDF downloads run inside the locator stage; legacy extraction
+    # keeps its existing stage. The operation span itself proves Storage I/O.
+    stages = {OPERATIONS[operation]}
+    if operation == 'SUPABASE_STORAGE_DOWNLOAD': stages.add('MATERIAL_LOCATOR')
+    if data.get('skill') not in {'reading', 'listening'} or data.get('final_stage') not in stages:
         return None
     if type(data.get('request_id')) is not str:
         return None
     identifier = str(uuid.UUID(data['request_id']))
-    return {'request_id': identifier, 'skill': data['skill'], 'stage': OPERATIONS[operation],
+    return {'request_id': identifier, 'skill': data['skill'], 'stage': data['final_stage'],
             'operation_category': operation, 'client_scope': 'PER_CALL_CONTEXT_MANAGER', 'attempt': 1}
 
 

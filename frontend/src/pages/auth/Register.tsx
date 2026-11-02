@@ -1,7 +1,8 @@
+import UniversityLogo from "../../components/UniversityLogo";
 import { useState, useRef, useCallback } from "react";
 import { supabase } from "../../lib/supabase";
 import { Link } from "react-router";
-import { Sparkles, CheckCircle2, Upload, X, ImageIcon, FileImage } from "lucide-react";
+import { CheckCircle2, Upload, X, ImageIcon, FileImage } from "lucide-react";
 
 export default function Register() {
   const [step, setStep] = useState(1);
@@ -129,9 +130,7 @@ export default function Register() {
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-6">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: "rgba(255,255,255,0.2)" }}>
-              <Sparkles size={18} className="text-white" />
-            </div>
+            <UniversityLogo className="h-12 w-12" />
             <span className="text-2xl font-800 text-white tracking-tight">ULex</span>
           </Link>
           <h1 className="text-2xl font-800 text-white mb-1.5">Create an account</h1>

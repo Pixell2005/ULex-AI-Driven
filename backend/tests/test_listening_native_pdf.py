@@ -108,7 +108,12 @@ class Harness:
             'content':[{'type':'output_text','text':json.dumps(self.data if is_generation else self.decision)}]}]})
     def generate(self): return self.browser.post('/api/ai/exercise',json={'material_id':MATERIAL,'action_id':ACTION,'skill':'listening','level':'C2'})
     def prepare(self,owner=OWNER): return self.browser.post('/api/ai/tts/session/'+SESSION,headers={'x-synthetic-owner':owner})
-    def evaluate(self,index=0,owner=OWNER): return self.browser.post('/api/ai/evaluate',json={'session_id':SESSION,'answers':{str(i):index for i in range(5)}},headers={'x-synthetic-owner':owner})
+    def evaluate(self,index=0,owner=OWNER):
+        # Fixture offset: zero selects the saved key; one selects a wrong option.
+        # Do not assume the correct answer remains at the provider's original A.
+        keys=[q['correct_index'] for q in (self.rows or self.data['questions'])]
+        return self.browser.post('/api/ai/evaluate',json={'session_id':SESSION,
+            'answers':{str(i):(key+index)%4 for i,key in enumerate(keys)}},headers={'x-synthetic-owner':owner})
 
 
 class FlowTests(unittest.TestCase):

@@ -11,8 +11,10 @@ from typing import Any, Dict
 from app.core import generation_diagnostics as diag
 from app.services import writing_task as task
 from app.services.exercise_design import ExerciseData, LEVELS, difficulty_band
-from app.services.writing_policy import POLICY, instruction, bind_task
+from app.services.writing_policy import POLICY, instruction, NATIVE_POLICY_REVIEW
 from app.services.writing_models import model as writing_model, private_request
+from app.services.generation_format import unnumbered_requirements
+from app.services.generation_pedagogy import policy, instructions as pedagogical_instructions
 
 MAX_BYTES = 20 * 1024 * 1024
 MAX_CALLS = 3
@@ -23,7 +25,7 @@ REASONS = ('SUPPORTED', 'OBJECTIVE_UNSUPPORTED', 'REQUIREMENT_UNSUPPORTED',
            'CONTEXT_UNSUPPORTED', 'CONTEXT_INCOMPLETE', 'STUDENT_UNANSWERABLE', 'CATEGORY_INVALID')
 VERIFIER_FLAGS = ('source_substantive', 'objective_supported', 'summary_supported', 'answerable',
                   'cefr_suitable', 'english_suitable', 'context_supported', 'context_complete',
-                  'student_answerable', 'category_correct')
+                  'student_answerable', 'category_correct', 'word_policy_compatible')
 
 class NativeInvalid(ValueError):
     pass
@@ -125,12 +127,13 @@ def candidate(value, content, level, identity):
     rows = value['requirements']
     if type(rows) is not list or not 1 <= len(rows) <= 4:
         raise NativeInvalid('Invalid Writing PDF requirements.')
-    rows = [{'id': f'R{i+1}', 'text': task.text(text, 200), 'kind': 'SEMANTIC'} for i, text in enumerate(rows)]
-    if any(re.match(r'^\s*\d+[.)]\s*', row['text']) for row in rows):
+    rows = [{'id': f'R{i+1}', 'text': task.text(text, 200), 'kind': 'SEMANTIC'} for i, text in enumerate(unnumbered_requirements(rows))]
+    if any(re.match(r'^\s*\d+[.)]\s+', row['text']) for row in rows):
         raise NativeInvalid('Writing requirements must not include list numbering.')
     summary = task.text(value['source_summary'], 1200)
     question = task.render(objective, rows)
-    bind_task({'question': question}, level)
+    # The mandatory independent review checks task-embedded length rules.
+    # A lexical count of "words" cannot distinguish objects from response length.
     envelope = task.validate({'version': 3, 'category': value['category'], 'context': value['context'],
         **{key: task.identifier(identity[key]) for key in ('action_id', 'owner_id', 'material_id')},
         'level': level, 'task_type': 'OPEN_RESPONSE', 'objective': objective, 'requirements': rows,
@@ -251,6 +254,9 @@ async def generate(content, level, identity, recent=None, scores=None):
         'without the routines visible must fail even if the PDF contains them. category_correct must reject source dependencies '
         'mislabelled SELF_CONTAINED. For genuine self-contained personal/hypothetical tasks null context is valid and context checks '
         'mean no passage is needed. Do not assume personal experience. Never repair the proposed task or its claims during verification.')
+    primary+=pedagogical_instructions('writing')
+    verifier+=NATIVE_POLICY_REVIEW+pedagogical_instructions('writing',verifier=True)
+    pedagogy=policy('writing',level)
     calls = 0
     try:
         for attempt in (1, 2):
@@ -260,7 +266,7 @@ async def generate(content, level, identity, recent=None, scores=None):
             try:
                 value = await request(client, content, primary,
                     {'skill': 'writing', 'cefr': level, 'difficulty': difficulty_band(scores or []),
-                     'recent_questions': [q[:1000] for q in (recent or [])[:5]]}, TASK_SCHEMA, 'ulex_writing_pdf_task_v1', 4000)
+                     'recent_questions': [q[:1000] for q in (recent or [])[:5]],'pedagogy':pedagogy}, TASK_SCHEMA, 'ulex_writing_pdf_task_v1', 4000)
                 envelope = candidate(value, content, level, identity)
                 break
             except (ValueError, TypeError, KeyError, IndexError):
@@ -274,7 +280,7 @@ async def generate(content, level, identity, recent=None, scores=None):
         calls += 1
         diag.begin_attempt(calls); diag.provider(started=True); diag.stage('SEMANTIC_VERIFIER')
         observe('SEMANTIC_VERIFIER')
-        verdict = await request(client, content, verifier, {'cefr': level, 'student_visible_task': task.public(envelope),
+        verdict = await request(client, content, verifier, {'cefr': level, 'level_rule': LEVELS[level][0], 'pedagogy':pedagogy,'student_visible_task': task.public(envelope),
             'source_summary': envelope['source']['summary']},
             verdict_schema(len(envelope['requirements'])), 'ulex_writing_pdf_support_v1', 3000)
         require_supported(verdict, len(envelope['requirements']))

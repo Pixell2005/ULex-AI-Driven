@@ -12,7 +12,7 @@ from app.core import deep_generation_diagnostics as deep
 STAGES = frozenset('REQUEST_RECEIVED REQUEST_VALIDATION MATERIAL_VALIDATION MATERIAL_LOAD AUTHORIZATION PROFILE_VALIDATION ACTION_RECOVERY HISTORY_LOAD MATERIAL_LOCATOR PDF_EXTRACTION EMPTY_SOURCE SOURCE_WINDOW PROVIDER_SETUP PROVIDER_CALL PROVIDER_ENVELOPE CANDIDATE_PARSE CANDIDATE_VALIDATION FINAL_SET_VALIDATION SEMANTIC_VERIFIER HISTORY_PREFERENCE PERSISTENCE SUCCESS'.split())
 CATEGORIES = frozenset('READING_PASSAGE_NOT_SUITABLE READING_TASK_INSTRUCTION_QUESTION INVALID_STRUCTURE INVALID_REFERENCE PROVIDER_CONTRACT_FAILURE INVALID_QUESTION_COUNT INVALID_OPTIONS INVALID_CORRECT_INDEX EVIDENCE_NOT_IN_SOURCE EVIDENCE_NOT_IN_PASSAGE ANSWER_NOT_SUPPORTED NEGATION_MISMATCH QUESTION_NOT_RELEVANT BLUEPRINT_MISMATCH DIFFICULTY_MISMATCH DUPLICATE_WITHIN_SET MALFORMED_PROVIDER_ENVELOPE OTHER_VALIDATION_FAILURE'.split())
 REFERENCE_REASONS = frozenset('REFERENCE_MISSING REFERENCE_MALFORMED REFERENCE_DUPLICATE REFERENCE_UNKNOWN REFERENCE_NON_ADJACENT REFERENCE_TYPE_NOT_ALLOWED REFERENCE_EXPLICIT_QUOTE_CONFLICT REFERENCE_CARDINALITY_INVALID'.split())
-CODES = frozenset('request_validation material_unreadable material_insufficient material_unavailable generation_invalid generation_unavailable practice_unavailable practice_unconfirmed http_rejected unexpected_failure'.split())
+CODES = frozenset('request_validation material_unreadable material_insufficient material_unavailable generation_invalid generation_unavailable practice_unavailable practice_unconfirmed generation_coordination_unavailable generation_in_progress generation_recovery_required generation_claim_lost generation_deadline http_rejected unexpected_failure'.split())
 ANSWER_REASONS = frozenset('ANSWER_ENTITY_MISMATCH ANSWER_NUMBER_MISMATCH ANSWER_POLARITY_MISMATCH ANSWER_ANCHOR_MISSING ANSWER_LEXICAL_SUPPORT_LOW'.split())
 _current = ContextVar('generation_trace', default=None)
 OUTPUT = Path(__file__).resolve().parents[2] / '.diagnostics' / 'generation.jsonl'
@@ -33,6 +33,7 @@ SPEAKING_REASONS = frozenset('ACCEPTED UNGROUNDED NON_ENGLISH CEFR_MISMATCH NOT_
 SPEAKING_STAGES = frozenset('SPEAKING_SOURCE_SELECTION SPEAKING_GENERATION SPEAKING_GENERATION_ENVELOPE SPEAKING_GENERATION_JSON SPEAKING_LOCAL_VALIDATION SPEAKING_SEMANTIC_VERIFIER SPEAKING_CANDIDATE_ACCEPTED SPEAKING_ALTERNATIVE SPEAKING_NO_VALID_CANDIDATE'.split())
 STAGES = STAGES | SPEAKING_STAGES
 STAGES = STAGES | {'SPEAKING_EVIDENCE_VALID','SPEAKING_TASK_PREPARATION','SPEAKING_TASK_VALID'}
+STAGES = STAGES | frozenset('RESPONSE_ENVELOPE JSON_PARSE TOP_LEVEL_FIELDS SNAPSHOT_FIELDS CANONICAL_BINDING SCRIPT_CONTENT SCRIPT_FORMAT QUESTIONS EVIDENCE KEY BLUEPRINT VERIFIER_CONTRACT VERIFIER_VERDICT SNAPSHOT_ENCODE'.split())
 
 
 def speaking_observe(event, **facts):
@@ -198,6 +199,9 @@ def _speaking_event(event, facts):
 
 
 def _emit(data):
+    if type(data) is dict and data.get('skill')=='listening' and 'listening_native' in data:
+        from app.core.listening_metadata import project
+        data={**data,'listening_native':project(data['listening_native'])}
     global _logger
     with _lock:
         if _logger is None:

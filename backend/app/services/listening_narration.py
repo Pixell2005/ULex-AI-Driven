@@ -17,11 +17,8 @@ class Chunk:
 
 
 def narration_chunks(script):
-    from app.services.listening_source import _complete_runs, validate_script
-    validate_script(script)
-    runs=_complete_runs(script)
-    if any(dialogue for _,dialogue in runs): raise ValueError('Narration requires prose.')
-    units=runs[0][0]
+    from app.services.listening_spoken import narration_units
+    units=narration_units(script)
     paragraphs=[]; paragraph=[]
     for start,end in units:
         if paragraph and re.search(r'\n\s*\n',script[paragraph[-1][1]:start]):

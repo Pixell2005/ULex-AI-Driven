@@ -38,9 +38,9 @@ const guidance: Record<Focus, [string, string]> = {
   Implication: ["Use the clues to identify a cautious implication without adding assumptions.", "Check whether the conclusion goes beyond what the passage supports."],
   "Question review": ["Identify what the question asks, then compare each option with the source.", "Explain your choice using the source before looking at the other options."],
 };
-export function questionFeedback(q: Question, listening = false) {
+export function questionFeedback(q: Question, listening = false, audioReviewAvailable = false, transcriptAvailable = true) {
   const focus = reviewFocus(q);
-  const source = listening ? "transcript" : "passage";
+  const source = listening ? (transcriptAvailable ? "transcript" : "task context") : "passage";
   const tip = guidance[focus][(q.question_index + (q.is_correct ? 0 : 1)) % 2].replace(/\b(passage|text|source)\b/g, source);
   // A literal quote is context, not proof of semantic entailment. Do not invent
   // a rejection reason for a distractor or a causal/inference relationship.
@@ -58,7 +58,13 @@ export function questionFeedback(q: Question, listening = false) {
   };
   const context = q.evidence?.toLocaleLowerCase().includes(q.correct_answer.toLocaleLowerCase()) ? ` The quoted context contains “${q.correct_answer}”. Check its role in that sentence against the question.` : "";
   return { focus, explanation: `${q.is_correct ? `You correctly chose “${q.correct_answer}”.` : `The correct choice is “${q.correct_answer}”; you chose “${q.selected_answer}”.`} ${task[focus]}${context}`,
-    tip: listening ? `${tip} Replay the relevant audio to check what you heard.` : tip };
+    tip: listening && audioReviewAvailable ? `${tip} Replay the relevant audio to check what you heard.` : tip };
+}
+
+export function reviewAudioAvailable(data: EvaluateResponse) {
+  const c = data.listening_context;
+  return data.skill === "listening" && c?.version === 1 && c.audio_review_available === true
+    && typeof c.objective === "string" && ["A1", "A2", "B1", "B2", "C1", "C2"].includes(c.level);
 }
 
 export function resultExperience(data: EvaluateResponse) {
@@ -77,7 +83,7 @@ export function resultExperience(data: EvaluateResponse) {
     well = correct.length ? [`You answered ${correct.length} question${correct.length === 1 ? "" : "s"} correctly: ${correct.map(q => `Question ${q.question_index + 1}`).join(", ")}.`, ...breakdown.filter(g => g.correct && g.name !== "Question review").slice(0, 2).map(g => `${g.correct} of ${g.total} correct on questions with a ${g.name.toLowerCase()} focus.`)] : [`You completed ${rows.length === 1 ? "the question" : `all ${rows.length} questions`}. This gives you a clear starting point for your next practice.`];
     const missed = rows.filter(q => !q.is_correct);
     const focuses = Array.from(new Set(missed.map(reviewFocus))).slice(0, 3);
-    priorities = focuses.map(f => guidance[f][0].replace(/\b(passage|text|source)\b/g, data.skill === "listening" ? "transcript" : "passage"));
+    priorities = focuses.map(f => guidance[f][0].replace(/\b(passage|text|source)\b/g, data.skill === "listening" ? (review?.transcript ? "transcript" : "task context") : "passage"));
     if (!missed.length) priorities = ["All answers were correct on this practice. In your next practice, explain each choice using the source."];
     const successfulFocus = breakdown.filter(g => g.correct && g.name !== "Question review").map(g => g.name.toLowerCase()).join(", ");
     summary = `${band.message} You answered ${correct.length} of ${rows.length} questions correctly. ${successfulFocus ? `Your correct answers included questions with a ${successfulFocus} focus. ` : ""}${missed.length ? `Review ${missed.slice(0, 3).map(q => `Question ${q.question_index + 1}`).join(", ")} first. ${priorities[0]}` : "Review why each answer works, then try another practice for a new challenge."}`;
@@ -89,7 +95,7 @@ export function resultExperience(data: EvaluateResponse) {
     if (!priorities.length) priorities = ["Review the criterion feedback and apply its advice to your next response."];
     summary = `${band.message} ${data.skill === "speaking" ? "This evaluation covers the content and language of your transcript only." : "This evaluation covers your written response."} ${priorities[0]}`;
     if (data.skill === "writing" && [3, 4].includes(review.version)) {
-      well = review.criteria_reviews.filter(c => c.evidence_from_student_answer).map(c => `Your words: “${c.evidence_from_student_answer}”`).slice(0, 2);
+      well = review.criteria_reviews.filter(c => !c.issue && c.score >= 60).map(c => `${c.criterion}: ${c.what_was_good}`).slice(0, 2);
       if (!well.length) well = ["Your submitted writing is available in the review."];
       priorities = review.criteria_reviews.filter(c => c.issue).map(c => c.guidance ?? c.practice_tip).slice(0, 3);
       summary = `AI relevance assessment: ${review.assessment!.relevance.status.replace(/_/g, " ")}. These are model judgments, not independently verified facts.`;
@@ -99,6 +105,22 @@ export function resultExperience(data: EvaluateResponse) {
     if (!well.length) well = ["This practice is complete. Detailed question or criterion results are unavailable for this saved attempt."];
     priorities = data.improvements?.slice(0, 3) ?? [];
     summary = data.feedback || `${band.message} Open another practice when you are ready.`;
+    if (objective) {
+      // Preserve historical storage, but do not re-present known mixed-skill
+      // templates or infer particular errors from an aggregate score alone.
+      well = ["This practice is complete. Detailed answer outcomes are unavailable for this saved attempt."];
+      priorities = [data.skill === "reading"
+        ? "In your next Reading practice, compare each option with evidence in the passage."
+        : "In your next Listening practice, listen for evidence before choosing an option."];
+      const canned = /good comprehension|review the passage or replay the audio/i;
+      const savedStrengths = (data.strengths ?? []).filter(s => !canned.test(s)
+        && !(data.skill === "reading" && /\b(audio|replay|transcript|pronunciation)\b/i.test(s)));
+      if (data.score >= 60 && savedStrengths.length) well = savedStrengths.map(s => `Saved feedback: ${s}`);
+      const wrongReadingMedia = data.skill === "reading" && /\b(audio|replay|transcript|pronunciation)\b/i.test(data.feedback ?? "");
+      summary = data.feedback?.trim() && !canned.test(data.feedback) && !wrongReadingMedia
+        ? data.feedback
+        : `Saved ${data.skill} score: ${data.score}%. Detailed answers could not be confirmed; question-specific strengths and errors are unavailable.`;
+    }
     if (data.skill === "writing" && ([3, 4, 5].includes(data.review?.version ?? 0) || data.review?.ai_assessment)) {
       well = []; priorities = []; summary = "Detailed Writing assessment could not be confirmed. Please reload the saved result.";
     }

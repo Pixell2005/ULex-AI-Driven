@@ -4,6 +4,9 @@ from app.core.config import settings
 from app.core import generation_diagnostics as diagnostics
 from app.services import openai_service as provider
 from app.core import evaluation_diagnostics as evaluation_diag
+from app.core import speaking_evaluation_provider_diagnostics as provider_diag
+
+FEEDBACK_VERIFIER_MAX_COMPLETION_TOKENS=1600
 
 class FeedbackVerifierUnavailable(RuntimeError):
     """Fixed functional classification; never carry a provider/exception body."""
@@ -68,6 +71,8 @@ def strict_json(content):
 
 async def request(client,messages,*,tokens=2000,temperature=0,call_kind='GENERATION'):
     feedback=call_kind=='FEEDBACK_VERIFIER'
+    role='feedback_verifier' if feedback else 'evaluation' if call_kind=='EVALUATION' else None
+    if role:provider_diag.started(role,tokens)
     if feedback:evaluation_diag.observe(verifier_started=True)
     diagnostics.speaking_observe('provider_start',kind=call_kind)
     try:
@@ -78,7 +83,9 @@ async def request(client,messages,*,tokens=2000,temperature=0,call_kind='GENERAT
                       feedback_response_format() if feedback else evaluation_response_format() if call_kind=='EVALUATION' else {'type':'json_object'}),tokens)
         diagnostics.speaking_observe('provider_return',kind=call_kind)
         if feedback:evaluation_diag.observe(verifier_returned=True)
+        if role:provider_diag.returned(role,response)
     except Exception as error:
+        if role:provider_diag.transport_failed(role)
         diagnostics.speaking_observe('provider_error',kind=call_kind)
         if call_kind=='TASK_VERIFIER':diagnostics.speaking_observe('verifier_transport')
         provider._provider_failure('speaking_provider',error)
@@ -275,7 +282,8 @@ async def _verify(client,kind,payload,*,task_rejection=None,feedback_rejection=N
             'For B1 require focused productive communication, not mandatory copying of an exact phrase or a list of unrelated questions. '
             'Use the existing independent checks and fixed negative reasons for observed failures; uncertainty still rejects.')
         diagnostics.speaking_observe('semantic_start')
-    try:data=await request(client,[{'role':'system','content':system},{'role':'user','content':json.dumps(payload)}],tokens=600,call_kind='TASK_VERIFIER' if kind=='task' else 'FEEDBACK_VERIFIER')
+    completion_tokens=FEEDBACK_VERIFIER_MAX_COMPLETION_TOKENS if kind=='feedback' else 600
+    try:data=await request(client,[{'role':'system','content':system},{'role':'user','content':json.dumps(payload)}],tokens=completion_tokens,call_kind='TASK_VERIFIER' if kind=='task' else 'FEEDBACK_VERIFIER')
     except ValueError:
         if kind=='task':diagnostics.speaking_observe('semantic_result',result='INVALID')
         raise RuntimeError('Speaking semantic verification is unavailable.') from None

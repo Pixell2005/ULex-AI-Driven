@@ -10,6 +10,8 @@ from app.services.speaking_semantics import CEFR
 from app.services.speaking_task import MODES, FORMS, REQUIRED, MAX_CONTEXT
 from app.services.exercise_design import ExerciseData,difficulty_band
 from app.core import generation_diagnostics as diag
+from app.services.generation_format import unnumbered_requirements
+from app.services.generation_pedagogy import policy, instructions as pedagogical_instructions
 
 MAX_CALLS = 4
 VERIFICATION = 'MODEL_REVIEWED_PDF_NOT_EXACT_TEXT'
@@ -38,7 +40,9 @@ def note(checkpoint, reason=None, **facts):
 
 
 def text(value, limit):
-    if type(value) is not str or not value.strip() or len(value)>limit or any(ord(c)<32 and c not in '\n\t' for c in value):
+    if (type(value) is not str or not value.strip() or len(value)>limit
+            or any(ord(c)<32 and c not in '\n\t\r' for c in value)
+            or '\r' in value.replace('\r\n','')):
         raise ValueError('Invalid Speaking task contract.')
     return value
 
@@ -77,8 +81,8 @@ def candidate(data, content, level, identity):
     import re
     if type(data) is not dict or set(data)!=set(TASK_SCHEMA['properties']):raise ValueError('Invalid Speaking generator fields.')
     if type(data['requirements']) is not list:raise ValueError('Invalid Speaking requirements.')
-    rows=[{'id':f'R{i+1}','text':text(r,200)} for i,r in enumerate(data['requirements'])]
-    if any(re.match(r'^\s*\d+[.)]\s*',r['text']) for r in rows):raise ValueError('Speaking requirements must not include numbering.')
+    rows=[{'id':f'R{i+1}','text':text(r,200)} for i,r in enumerate(unnumbered_requirements(data['requirements']))]
+    if any(re.match(r'^\s*\d+[.)]\s+',r['text']) for r in rows):raise ValueError('Speaking requirements must not include numbering.')
     instruction=text(data['instruction'],390)
     if data['task_mode'] in PERSONAL:instruction+=' '+OPTION
     value={'version':3,**identity,'level':level,'task':render(text(data['objective'],400),rows),
@@ -165,13 +169,16 @@ async def generate(content, level, identity, recent=None, scores=None):
         'Personal details/experience must be optional. Judge actual CEFR, simple English instructions, one productive spoken recording, no interactive partner reply, '
         'and transcript-assessable requirements. A roleplay must provide role/audience/situation/goal and be feasible solo. '
         'Reject unsupported, uncertain, incomplete, trivia-only or writing-only tasks. No flag is automatically true. Never repair the candidate.')
+    generator+=pedagogical_instructions('speaking')
+    verifier+=pedagogical_instructions('speaking',verifier=True)
+    pedagogy=policy('speaking',level)
     calls=0
     try:
         for attempt in (1,2):
             calls+=1;diag.begin_attempt(calls);diag.provider(started=True);diag.stage('PROVIDER_CALL');note('GENERATOR')
             try:
                 data=await request(client,content,generator,{'cefr':level,'difficulty_band':difficulty_band(scores or []),
-                    'recent_questions':[(q[:1000]) for q in (recent or [])[:5]]},TASK_SCHEMA,'generation')
+                    'recent_questions':[(q[:1000]) for q in (recent or [])[:5]],'pedagogy':pedagogy},TASK_SCHEMA,'generation')
                 snapshot=candidate(data,content,level,identity)
             except (ValueError,TypeError,KeyError,IndexError):
                 if attempt==2:raise ValueError('Speaking task could not be validated.') from None
@@ -179,7 +186,7 @@ async def generate(content, level, identity, recent=None, scores=None):
                 continue
             if calls>=MAX_CALLS:break
             calls+=1;diag.begin_attempt(calls);diag.provider(started=True);diag.stage('SEMANTIC_VERIFIER');note('SEMANTIC_VERIFIER')
-            data=await request(client,content,verifier,{'cefr':level,'student_view':public(snapshot)},verdict_schema(len(snapshot['requirements'])),'verifier')
+            data=await request(client,content,verifier,{'cefr':level,'level_rule':CEFR[level],'pedagogy':pedagogy,'student_view':public(snapshot)},verdict_schema(len(snapshot['requirements'])),'verifier')
             if require_supported(data,len(snapshot['requirements'])):
                 note('ACCEPTED','SUPPORTED');result=ExerciseData(snapshot['task'],snapshot['instruction'],None,None,None,None);result.speaking_provenance=snapshot;return result
             if attempt==1:generator+=' Previous candidate failed semantic review. Propose a narrower grounded and answerable task; do not invent missing facts.'

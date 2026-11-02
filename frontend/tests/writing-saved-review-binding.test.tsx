@@ -85,8 +85,9 @@ for(const mismatch of ["session","skill"] as const) it(`Writing hides breakdown 
  await mount();expect(host.textContent).not.toContain("Score Breakdown");expect(host.textContent).not.toContain("97%");
 });
 
-for(const skill of ["reading","listening"] as const) it(`${skill} retains its existing raw metadata breakdown behavior`,async()=>{
+for(const skill of ["reading","listening"] as const) it(`${skill} does not reinterpret a raw Writing criterion as a comprehension score`,async()=>{
  api.row={...row("A",skill),score_breakdown:{content:97}};
  transport.mockImplementation(async()=>response({...saved(),skill,review:null}));
- await mount();expect(host.textContent).toContain("Score Breakdown");expect(host.textContent).toContain("97%");
+ await mount();expect(host.textContent).not.toContain("Score Breakdown");expect(host.textContent).not.toContain("97%");
+ expect(host.textContent).toContain("70%");
 });

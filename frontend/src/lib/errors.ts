@@ -17,6 +17,10 @@ export function safeError(error: unknown, status?: number): UserSafeError {
   const value = error as { message?: unknown; code?: unknown; detail?: unknown } | null;
   status ??= typeof (value as any)?.status === "number" ? (value as any).status : undefined;
   const detail = value?.detail;
+  const backendCode = typeof (detail as any)?.code === "string" ? (detail as any).code : value?.code;
+  if (status === 409 && backendCode === "generation_in_progress") return new UserSafeError("VALIDATION", status, "This exercise is already being prepared. Wait, then retry this same practice.");
+  if (status === 409 && backendCode === "generation_recovery_required") return new UserSafeError("VALIDATION", status, "This attempt cannot safely generate again. Check History, or return to Practice and explicitly start a new exercise.");
+  if ((status === 503 || status === 504) && ["generation_coordination_unavailable", "generation_claim_lost", "generation_deadline"].includes(backendCode as string)) return new UserSafeError("TEMPORARY_SERVICE", status, "This attempt stopped safely. Check History, then retry the same practice to check its status. A new exercise must be started explicitly.");
   const message = typeof detail === "string" ? detail : typeof (detail as any)?.message === "string" ? (detail as any).message : typeof value?.message === "string" ? value.message : "";
   if (/writing assessment could not be completed reliably/i.test(message)) return new UserSafeError("TEMPORARY_SERVICE", status, "Your Writing evaluation could not be completed reliably. Your text is still here; please retry when you are ready.");
   if (/level.*(?:assign|missing)|cefr.*(?:assign|missing)/i.test(message)) return new UserSafeError("ACTION_REQUIRED", status);

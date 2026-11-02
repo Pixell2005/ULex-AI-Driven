@@ -1,10 +1,10 @@
+import UniversityLogo from "../UniversityLogo";
 import { useState } from "react";
 import { Outlet, NavLink, useNavigate } from "react-router";
 import {
   LayoutDashboard, BookOpen, ClipboardList, User,
   FileText, Users, BarChart2, Star, UserPlus, GraduationCap,
   BookUser, School, Layers, Menu, X, LogOut, ChevronRight,
-  Sparkles,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 
@@ -70,10 +70,9 @@ export default function AppShell() {
     <div className="flex flex-col h-full">
       {/* Logo */}
       <div className="px-5 pt-6 pb-5 flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center flex-shrink-0">
-          <Sparkles size={16} className="text-white" />
-        </div>
-        <span className="text-lg font-800 text-white tracking-tight">ULex</span>
+        <UniversityLogo className="h-12 w-12 drop-shadow-sm" />
+        <div><span className="text-lg font-800 text-white tracking-tight">ULex</span>
+          <p className="mt-0.5 text-[10px] font-500 tracking-wide text-white/60">Universitas Klabat</p></div>
       </div>
 
       {/* Role badge */}
@@ -167,9 +166,7 @@ export default function AppShell() {
             <Menu size={22} />
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-white/15 flex items-center justify-center">
-              <Sparkles size={12} className="text-white" />
-            </div>
+            <UniversityLogo className="h-8 w-8" />
             <span className="font-800 text-white">ULex</span>
           </div>
           <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-700">

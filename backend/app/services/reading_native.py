@@ -6,7 +6,6 @@ Visible passage and semantic review metadata retain migration 008 contracts.
 import base64
 import json
 import uuid
-import re
 from typing import Any, Dict
 
 from app.core.config import settings
@@ -16,6 +15,8 @@ from app.services.exercise_design import LEVELS, ExerciseData, ExerciseQuestion,
 from app.services.writing_pdf import validate_pdf, obj, string
 from app.services.listening_native import private_transport, digest, strict
 from app.services import semantic_review_contract as review_contract
+from app.services.generation_format import canonical_candidate
+from app.services.generation_pedagogy import policy, instructions as pedagogical_instructions
 
 PREFIX='ULEX_READING_NATIVE_V1:'
 BINDING_KEY='_ulex_reading_native_v1'
@@ -40,7 +41,9 @@ def model(role):
 
 
 def text(value,limit):
-    if type(value) is not str or not value.strip() or len(value)>limit or any(ord(c)<32 and c not in '\n\t' for c in value):
+    if (type(value) is not str or not value.strip() or len(value)>limit
+            or any(ord(c)<32 and c not in '\n\t\r' for c in value)
+            or '\r' in value.replace('\r\n','')):
         raise ValueError('Invalid Reading content.')
     return value
 
@@ -79,15 +82,9 @@ def validate(value,*,approved=True):
         for q,metadata in zip(value['questions'],value['reviews']):
             review_contract.stored(metadata,value['passage'],q['correct_index'])
             if metadata['question_type']!=q['type']: raise ValueError('Reading review type mismatch.')
-            # Match migration 008's additional textual schema predicates before RPC.
-            why=metadata['correct_explanation'];kind=q['type']
-            patterns={'main_idea':r'overall|whole|main|together|several|throughout|central',
-                'cause_effect':r'because|leads?|results?|therefore|if |when |caus|so |condition',
-                'inference':r'suggest|infer|clue|\bmay\b|likely','implication':r'suggest|infer|clue|\bmay\b|likely'}
-            if kind in patterns and not re.search(patterns[kind],why,re.I):
-                observe('rejection',code='VOCABULARY_STYLE_GATE' if kind=='vocabulary' else 'TYPE_STYLE_GATE')
-                raise ValueError('Reading explanation does not match its type.')
-            if kind in ('inference','implication') and re.search(r'passage (directly )?(states|says)',why,re.I):raise ValueError('Reading inference is not a direct statement.')
+            # Meaning/type is checked by the mandatory Semantic Verifier.
+            # The shared contract and SQL 009 enforce structure/status/provenance,
+            # not preferred English keywords (historical SQL 008 did).
     return value
 
 
@@ -216,26 +213,37 @@ async def generate(content,level,identity,recent=None,scores=None):
         'Check question type, CEFR, clarity, duplicates, Reading suitability and all source/visible-answerability obligations. '
         'Write concise public teaching explanations for the accepted answer and each option, never private reasoning or scratchpads. '
         'Do not repair candidates. Reject UNCERTAIN rather than filling evidence gaps. '+review_contract.INSTRUCTIONS)
+    prompt+=pedagogical_instructions('reading')
+    verifier+=pedagogical_instructions('reading',verifier=True)
+    pedagogy=policy('reading',level)
+    feedback=None
     try:
         for attempt in (1,2):
             diag.begin_attempt(attempt)
             observe('attempt')
             try:
                 candidate=await request(client,content,'generation',prompt,{'level':level,'level_rule':LEVELS[level][0],
-                    'allowed_types':LEVELS[level][1],'difficulty_band':difficulty_band(scores or []),'recent_questions':(recent or [])[:20]},SCHEMA)
+                    'allowed_types':LEVELS[level][1],'difficulty_band':difficulty_band(scores or []),'recent_questions':(recent or [])[:20],
+                    'previous_rejection':feedback,'pedagogy':pedagogy},SCHEMA)
                 if type(candidate) is not dict or set(candidate)!=set(SCHEMA['properties']):
                     observe('schema',status='FAIL')
                     raise ValueError('Invalid Reading candidate.')
                 observe('schema',status='PASS')
+                candidate=canonical_candidate(candidate,'passage')
                 value=validate({'version':1,**identity,'level':level,'source':{'kind':'NATIVE_PDF','sha256':digest(content),'byte_count':len(content)},**candidate},approved=False)
-                value=verified(value,await request(client,content,'verifier',verifier,{'level':level,'candidate':candidate},VERDICT))
-                if value is None:continue
+                decision=await request(client,content,'verifier',verifier,{'level':level,'level_rule':LEVELS[level][0],
+                    'allowed_types':LEVELS[level][1],'pedagogy':pedagogy,'candidate':candidate},VERDICT)
+                value=verified(value,decision)
+                if value is None:
+                    feedback={'code':'VERIFIER_REJECTED','failed_checks':[k for k in CHECKS if decision[k] is False]}
+                    continue
                 result=ExerciseData('',encode(value),None,None,value['passage'],None)
                 result.questions=[ExerciseQuestion(q['question'],q['options'],q['correct_index'],q['type'],'standard',{'quote':q['evidence']},m) for q,m in zip(value['questions'],value['reviews'])]
                 observe('accepted')
                 return result
             except (ValueError,TypeError,KeyError) as exc:
-                observe('rejection',code=reason(exc))
+                feedback={'code':reason(exc)}
+                observe('rejection',code=feedback['code'])
                 continue
         raise ValueError('No grounded, student-answerable Reading task could be prepared.')
     finally:await close_client(client)

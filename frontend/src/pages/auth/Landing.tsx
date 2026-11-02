@@ -1,3 +1,4 @@
+import UniversityLogo from "../../components/UniversityLogo";
 import { Link } from "react-router";
 import { Sparkles, BookOpen, Mic, PenLine, Headphones, ArrowRight, GraduationCap, Users, Brain } from "lucide-react";
 
@@ -22,9 +23,7 @@ export default function Landing() {
       <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-gray-100" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center">
-              <Sparkles size={16} className="text-white" />
-            </div>
+            <UniversityLogo className="h-12 w-12" />
             <span className="text-lg font-bold text-gray-900 tracking-tight">ULex</span>
           </div>
           <div className="flex items-center gap-3">

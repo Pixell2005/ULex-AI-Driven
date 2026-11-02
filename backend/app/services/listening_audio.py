@@ -22,7 +22,11 @@ MAX_SECONDS = 300
 PAUSE_SAMPLES = RATE // 5
 VOICES = ('nova', 'onyx', 'alloy', 'echo', 'shimmer', 'fable')
 LABEL = re.compile(r"(?m)^[ \t]*([A-Z][A-Za-z'\-]{0,24}(?:[ \t]+[A-Z][A-Za-z'\-]{0,24}){0,2}|Speaker [0-9]{1,2}):(?=[ \t\r\n]|$)[ \t]*")
-SUSPECT = re.compile(r"(?m)^[ \t]*[A-Za-z][A-Za-z0-9 _'\-]{0,40}:(?=[ \t\r\n]|$)")
+# Potential labels follow the same bounded 1--3 name-token shape as LABEL,
+# including malformed casing/identifier punctuation. A whole prose clause is
+# not a speaker merely because it ends in a colon. Explicit Speaker markers
+# and overlong title-cased names remain suspicious even outside that shape.
+SUSPECT = re.compile(r"(?m)^[ \t]*(?:[A-Za-z][A-Za-z0-9_'\.\-]{0,24}(?:[ \t]+[A-Za-z0-9_'\.\-]{1,25}){0,2}|[Ss]peaker[^:\r\n]*|[A-Z][A-Za-z'\-]*(?:[ \t]+[A-Z][A-Za-z'\-]*){3,})[ \t]*:(?=[ \t\r\n]|$)")
 INLINE = re.compile(r"[ \t]+[A-Z][A-Za-z '\-]{0,24}:[ \t]+")
 
 

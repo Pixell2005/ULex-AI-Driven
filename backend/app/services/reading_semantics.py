@@ -197,7 +197,7 @@ def response_format(pool):
             properties['correct_answer_explanation'] = {'type': 'null'}
             properties['option_assessments'] = {**properties['option_assessments'], 'maxItems': 0}
         else:
-            properties['correct_answer_explanation'] = {'type': 'string', 'minLength': 1, 'maxLength': review_contract.CORRECT_LIMIT}
+            properties['correct_answer_explanation'] = {'type': 'string', 'minLength': 25, 'maxLength': review_contract.CORRECT_LIMIT}
             properties['option_assessments'] = {**properties['option_assessments'], 'minItems': 4}
             item = properties['option_assessments']['items']
             statuses = review_contract.ALLOWED[pool[indices[0]].question.question_type]

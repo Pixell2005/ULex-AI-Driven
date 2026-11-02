@@ -19,6 +19,7 @@ from app.services import reading_native, listening_native, writing_pdf, writing_
 from app.services.exercise_design import LEVELS as RULES
 from app.services.speaking_semantics import CEFR as SPEAKING_RULES
 from app.services.writing_policy import POLICY
+from app.services.generation_pedagogy import policy as pedagogical_policy, instructions as pedagogical_instructions
 from fixtures.cefr_native_materials import LEVELS, SOURCES, TEXTS, CHALLENGE, questions
 from test_reading_native_pdf import Harness as ReadingHarness
 from test_listening_native_pdf import Harness as ListeningHarness
@@ -27,7 +28,8 @@ from test_writing_native_pdf import route as writing_route, supported as writing
 from generation_test_support import safe_rpc
 
 SKILLS = ('reading', 'listening', 'speaking', 'writing')
-MODES = ('valid', 'unsupported', 'cefr_rejected', 'schema', 'bad_action', 'bad_profile', 'binding', 'wrong_key')
+MODES = ('valid', 'unsupported', 'cefr_rejected', 'schema', 'bad_action', 'bad_profile', 'binding', 'wrong_key',
+         'paraphrase', 'keyword_invalid', 'absent_evidence', 'uncertain', 'insufficient_source', 'ambiguous', 'crlf')
 PDFS = {name: synthetic_pdf(source) for name, source in SOURCES.items()}
 RESULTS = []
 
@@ -64,17 +66,27 @@ class MatrixTests(unittest.TestCase):
                 kwargs['json'] = body
             return previous(browser, url, *args, **kwargs)
 
-        expected = 200 if mode in ('valid', 'binding') else 409 if mode == 'bad_profile' else 422
+        expected = 200 if mode in ('valid', 'binding', 'paraphrase', 'crlf') else 409 if mode == 'bad_profile' else 422
         traces = []
         content = PDFS[topic]
+        if mode == 'insufficient_source':
+            content = synthetic_pdf('Course title. Author and publication metadata only.')
         if skill == 'writing':
             candidate = {'category': 'SOURCE_DEPENDENT', 'context': TEXTS[topic][level],
                          'objective': CHALLENGE[level][0], 'requirements': [CHALLENGE[level][1], 'Use only the supplied context for source facts.'],
                          'source_summary': SOURCES[topic]}
             decision = writing_verdict(2)
+            if mode == 'crlf': candidate['context'] = candidate['context'].replace('. ', '.\r\n', 1)
             if mode == 'unsupported': decision.update(verdict='UNSUPPORTED', reason='OBJECTIVE_UNSUPPORTED', objective_supported=False)
             if mode == 'cefr_rejected': decision.update(verdict='UNSUPPORTED', reason='CEFR_MISMATCH', cefr_suitable=False)
             if mode == 'schema': candidate.pop('objective')
+            if mode == 'paraphrase':
+                candidate['requirements'] = [f'{i+1}. {r}' for i, r in enumerate(candidate['requirements'])]
+            if mode in ('keyword_invalid', 'absent_evidence', 'insufficient_source', 'ambiguous'):
+                if mode == 'keyword_invalid': candidate['objective'] += ' Explain the main idea because clues suggest it.'
+                decision.update(verdict='UNSUPPORTED', reason='CONTEXT_UNSUPPORTED', context_supported=False)
+                if mode == 'insufficient_source': decision['source_substantive'] = False
+            if mode == 'uncertain': decision.update(verdict='UNCERTAIN', reason='UNCERTAIN')
             with patch.object(TestClient, 'post', post):
                 response, trace, packets, saved, downloads = writing_route(level='INVALID' if mode == 'bad_profile' else level,
                     candidate=candidate, verdict=decision, pdf=content)
@@ -91,12 +103,30 @@ class MatrixTests(unittest.TestCase):
             with harness(level) as h:
                 if skill in ('reading', 'listening'):
                     h.data, h.decision = objective(topic, level, skill == 'reading')
+                    if mode == 'crlf':
+                        field = 'passage' if skill == 'reading' else 'script'
+                        h.data[field] = h.data[field].replace('. ', '.\r\n', 1)
                     h.download = lambda bucket, path: content
                     # __enter__ bound the download mock before this assignment.
                     with_download = patch('app.services.supabase_service.supabase_download_object', return_value=content)
                     if mode == 'unsupported': h.decision.update(verdict='UNSUPPORTED', pdf_support=False)
                     if mode == 'cefr_rejected': h.decision.update(verdict='UNSUPPORTED', cefr_suitable=False)
                     if mode == 'schema': h.data.pop('objective')
+                    if mode == 'paraphrase':
+                        # Preserve every source token; alter only quote whitespace.
+                        for q in h.data['questions']:
+                            q['evidence'] = q['evidence'].replace(' ', '  ')
+                        if skill == 'reading':
+                            for q, row in zip(h.data['questions'], h.decision['questions']):
+                                row['correct_answer_explanation'] = q['options'][q['correct_index']].rstrip('.') + '; this matches the described relationship.'
+                    if mode == 'absent_evidence': h.data['questions'][0]['evidence'] = 'An absent rocket crossed a violet ocean.'
+                    if mode in ('keyword_invalid', 'insufficient_source'):
+                        if mode == 'keyword_invalid': h.data['objective'] += ' Main idea because clues suggest meaning.'
+                        h.decision.update(verdict='UNSUPPORTED', pdf_support=False)
+                    if mode == 'ambiguous':
+                        h.decision.update(verdict='UNSUPPORTED')
+                        h.decision['unique_keys' if skill == 'reading' else 'no_ambiguity'] = False
+                    if mode == 'uncertain': h.decision.update(verdict='UNCERTAIN')
                     if mode == 'wrong_key':
                         h.data['questions'][0]['correct_index'] = 1
                         if skill == 'listening': h.decision.update(verdict='UNSUPPORTED', keys_supported=False)
@@ -104,6 +134,7 @@ class MatrixTests(unittest.TestCase):
                     h.pdf = content
                     h.candidate.update(objective=CHALLENGE[level][0], requirements=[CHALLENGE[level][1], 'Use only the visible context for source facts.'],
                                        public_context=TEXTS[topic][level])
+                    if mode == 'crlf': h.candidate['public_context'] = h.candidate['public_context'].replace('. ', '.\r\n', 1)
                     with_download = patch('app.services.supabase_service.supabase_download_object', return_value=content)
                     if mode in ('unsupported', 'cefr_rejected'):
                         row = speaking_verdict(2)
@@ -111,6 +142,16 @@ class MatrixTests(unittest.TestCase):
                         row['cefr_suitable' if mode == 'cefr_rejected' else 'objective_supported'] = False
                         h.verdicts = [copy.deepcopy(row), copy.deepcopy(row)]
                     if mode == 'schema': h.candidate.pop('objective')
+                    if mode == 'paraphrase':
+                        h.candidate['requirements'] = [f'{i+1}) {r}' for i, r in enumerate(h.candidate['requirements'])]
+                    if mode in ('keyword_invalid', 'absent_evidence', 'insufficient_source', 'ambiguous', 'uncertain'):
+                        if mode == 'keyword_invalid': h.candidate['objective'] += ' Explain the main idea because clues suggest it.'
+                        row = speaking_verdict(2)
+                        row.update(verdict='UNCERTAIN' if mode == 'uncertain' else 'UNSUPPORTED',
+                                   reason='UNCERTAIN' if mode == 'uncertain' else 'UNSUPPORTED')
+                        row['context_supported'] = False
+                        if mode == 'insufficient_source': row['source_substantive'] = False
+                        h.verdicts = [copy.deepcopy(row), copy.deepcopy(row)]
                 if mode == 'bad_profile': h.level = 'INVALID'
                 with with_download, patch.object(TestClient, 'post', post), patch.object(diagnostics, '_emit', side_effect=lambda d: traces.append(copy.deepcopy(d))):
                     response = h.generate()
@@ -134,6 +175,17 @@ class MatrixTests(unittest.TestCase):
         if expected == 200:
             self.assertEqual(response.json()['level'], level)
             self.assertEqual(len(packets), 2)
+            if mode == 'crlf':
+                # The mandatory reviewer must see the original line endings,
+                # not a silently normalized replacement.
+                supplied = json.loads(packets[1]['input'][0]['content'][1]['text'])
+                def strings(value):
+                    if isinstance(value, str): yield value
+                    elif isinstance(value, dict):
+                        for row in value.values(): yield from strings(row)
+                    elif isinstance(value, list):
+                        for row in value: yield from strings(row)
+                self.assertTrue(any('\r\n' in row for row in strings(supplied)))
         for packet in packets:
             self.assertEqual(packet['model'], 'gpt-5.5')
             self.assertFalse(packet['store'])
@@ -141,8 +193,15 @@ class MatrixTests(unittest.TestCase):
             self.assertEqual(file['type'], 'input_file')
             self.assertEqual(base64.b64decode(file['file_data'].split(',', 1)[1]), content)
             supplied = json.loads(packet_text['text'])
+            self.assertEqual(supplied['pedagogy'], pedagogical_policy(skill, level))
             self.assertEqual(supplied.get('cefr', supplied.get('level')), level)
-            if 'level_rule' in supplied: self.assertEqual(supplied['level_rule'], RULES[level][0])
+            if 'level_rule' in supplied:
+                self.assertEqual(supplied['level_rule'], SPEAKING_RULES[level] if skill == 'speaking' else RULES[level][0])
+            role = packet['text']['format']['name']
+            is_verifier = 'support' in role or 'verifier' in role
+            self.assertIn(pedagogical_instructions(skill, verifier=is_verifier), packet['instructions'])
+            if 'support' in role or 'verifier' in role:
+                self.assertIn('level_rule', supplied)
         if expected == 200:
             self.assertFalse(trace.get('durable_action_found'))
             self.assertTrue(trace['persistence_reached'])

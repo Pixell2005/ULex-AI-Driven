@@ -92,8 +92,15 @@ class MeaningContractTests(unittest.TestCase):
     def test_matrix_schema_prompt_and_generic_guards_preserved(self):
         r=Path(__file__).resolve().parents[2]
         original={};exec(json.loads((r/'docs/reading-semantic-review-meaning-baseline.json').read_text())['original_contract_source'],original)
-        self.assertEqual(contract.ALLOWED,original['ALLOWED']);self.assertEqual(contract.INSTRUCTIONS,original['INSTRUCTIONS'])
-        self.assertEqual(contract.fields(),original['fields']())
+        self.assertEqual(contract.ALLOWED,original['ALLOWED'])
+        expected_prompt=original['INSTRUCTIONS'].replace('Correct explanation <= 240','Correct explanation 25-240').replace('Each option explanation <= 180','Each option explanation 25-180').replace(
+            "INFERENCE/IMPLICATION: name supporting clues, use 'suggests', 'may' or 'can be inferred';\nnever present the inferred conclusion as directly stated. Explain insufficient clues",
+            'INFERENCE/IMPLICATION: identify the support and express appropriate uncertainty;\nno particular keyword is required. Never present the inferred conclusion as directly stated. Explain insufficient clues')
+        self.assertEqual(contract.INSTRUCTIONS,expected_prompt)
+        expected_fields=original['fields']()
+        expected_fields['correct_answer_explanation']['minLength']=25
+        expected_fields['option_assessments']['items']['properties']['explanation']['minLength']=25
+        self.assertEqual(contract.fields(),expected_fields)
         import ast
         before=ast.parse(json.loads((r/'docs/reading-semantic-review-meaning-baseline.json').read_text())['original_contract_source'])
         after=ast.parse((r/'backend/app/services/semantic_review_contract.py').read_text())

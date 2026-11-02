@@ -5,7 +5,15 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
-ALLOWED = frozenset({
+GENERATION_COORDINATION_MESSAGES = {
+    'generation_coordination_unavailable': 'Practice coordination could not be confirmed. Check History, then retry this same practice.',
+    'generation_in_progress': 'This exercise is already being prepared. Wait, then retry this same practice.',
+    'generation_recovery_required': 'This attempt cannot safely generate again. Check History, or return to Practice and explicitly start a new exercise.',
+    'generation_claim_lost': 'This attempt stopped because its ownership could not be confirmed. Check History before retrying.',
+    'generation_deadline': 'This attempt stopped at its time limit. Check History; this attempt will not generate again automatically.',
+}
+
+ALLOWED = frozenset(GENERATION_COORDINATION_MESSAGES.values()) | frozenset({
     'Writing assessment could not be completed reliably. Please retry.',
     'Recording is empty. Please record again.',
     'This recording format is not supported.',
@@ -124,7 +132,7 @@ ALLOWED = frozenset({
     'session_id must be a valid UUID.',
 })
 
-ALLOWED_CODES = frozenset(['generation_invalid', 'generation_unavailable', 'material_insufficient', 'material_unavailable', 'material_unreadable', 'practice_unavailable', 'practice_unconfirmed'])
+ALLOWED_CODES = frozenset(GENERATION_COORDINATION_MESSAGES) | frozenset(['generation_invalid', 'generation_unavailable', 'material_insufficient', 'material_unavailable', 'material_unreadable', 'practice_unavailable', 'practice_unconfirmed'])
 
 def message_for(status):
     if status in (401, 403): return "You do not have permission to access this resource."

@@ -1,7 +1,8 @@
+import UniversityLogo from "../../components/UniversityLogo";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { supabase } from "../../lib/supabase";
-import { Sparkles, Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -31,9 +32,7 @@ export default function ForgotPassword() {
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-6">
-            <div className="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center">
-              <Sparkles size={18} className="text-white" />
-            </div>
+            <UniversityLogo className="h-12 w-12" />
             <span className="text-2xl font-800 text-gray-900 tracking-tight">ULex</span>
           </Link>
         </div>

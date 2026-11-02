@@ -125,8 +125,15 @@ class ReviewObservabilityTests(unittest.TestCase):
                 return self.generic_visit(node)
         new=WithoutObservation().visit(new);new.name='validate'
         self.assertEqual(ast.dump(old,include_attributes=False),ast.dump(new,include_attributes=False))
-        self.assertEqual(contract.ALLOWED,original['ALLOWED']);self.assertEqual(contract.INSTRUCTIONS,original['INSTRUCTIONS'])
-        self.assertEqual(contract.fields(),original['fields']())
+        self.assertEqual(contract.ALLOWED,original['ALLOWED'])
+        expected_prompt=original['INSTRUCTIONS'].replace('Correct explanation <= 240','Correct explanation 25-240').replace('Each option explanation <= 180','Each option explanation 25-180').replace(
+            "INFERENCE/IMPLICATION: name supporting clues, use 'suggests', 'may' or 'can be inferred';\nnever present the inferred conclusion as directly stated. Explain insufficient clues",
+            'INFERENCE/IMPLICATION: identify the support and express appropriate uncertainty;\nno particular keyword is required. Never present the inferred conclusion as directly stated. Explain insufficient clues')
+        self.assertEqual(contract.INSTRUCTIONS,expected_prompt)
+        expected_fields=original['fields']()
+        expected_fields['correct_answer_explanation']['minLength']=25
+        expected_fields['option_assessments']['items']['properties']['explanation']['minLength']=25
+        self.assertEqual(contract.fields(),expected_fields)
         self.assertEqual(set(contract.TYPES),facts.TYPES);self.assertEqual(set(contract.STATUSES),facts.STATUSES)
         def outcome(call,kind,data):
             try:return ('OK',call(kind,0,data['correct_answer_explanation'],data['option_assessments']))

@@ -64,12 +64,13 @@ class EvaluateResponse(BaseModel):
 
 # ── Objective scoring helpers ──────────────────────────────────────────────────
 
-def _score_objective(correct_count: int, total: int) -> EvaluationResult:
+def _score_objective(correct_count: int, total: int, *, skill: str, outcomes: list,
+                     audio_available=False, transcript_available=False) -> EvaluationResult:
+    from app.services.objective_feedback import feedback
     score = round(correct_count / total * 100)
+    messages = feedback(skill, outcomes, audio_available=audio_available, transcript_available=transcript_available)
     return EvaluationResult(
-        score=score, feedback=f'You answered {correct_count} of {total} questions correctly.',
-        strengths=['Good comprehension.'] if correct_count else [],
-        improvements=['Review the passage or replay the audio and focus on the question details.'] if correct_count < total else [],
+        score=score, **messages,
         score_breakdown={'comprehension': score},
     )
 
@@ -144,6 +145,10 @@ def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUse
     elif skill=='speaking':
         safe=_speaking_projection(row)
         review=safe['review']
+    elif skill in ('reading', 'listening'):
+        from app.services.objective_feedback import saved_projection
+        safe=saved_projection(row, review, audio_available=skill=='listening' and listening_context is not None
+                              and listening_context.get('audio_review_available') is True)
     return EvaluateResponse(success=True, session_id=body.session_id, skill=skill, score=row['score'],
         feedback=safe.get('feedback',row.get('feedback') or ''), strengths=safe.get('strengths',row.get('strengths')), improvements=safe.get('improvements',row.get('improvements')),
         score_breakdown=safe.get('score_breakdown',row.get('score_breakdown')), review=review if str(row['student_id']) == user.user_id else None,
@@ -315,7 +320,14 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         body.answers = selections  # Persist only the validated complete answer map.
         if session_row.get('score') is not None:
             return _completed_response(session_row, body, _user, question_rows)
-        evaluation = _score_objective(correct_count, total)
+        task = reading_task if skill == 'reading' else listening_task
+        outcomes = [{'correct': selections[str(i)] == q['correct_index'],
+                     'type': task['questions'][i]['type'] if task is not None else None}
+                    for i, q in enumerate(question_rows)]
+        evaluation = _score_objective(correct_count, total, skill=skill, outcomes=outcomes,
+            audio_available=skill == 'listening' and task is not None,
+            transcript_available=skill == 'listening' and (task is not None or
+                isinstance(question_rows[0].get('reading_passage'), str) and bool(question_rows[0]['reading_passage'].strip())))
 
     else:
         # Writing — OpenAI subjective evaluation
@@ -503,6 +515,11 @@ async def get_session_review(session_id: str, user: AuthenticatedUser = Depends(
             review = stored_review(review) if row['skill'] != 'writing' else None
         result = {k: row.get(k) for k in ('skill', 'score', 'feedback', 'strengths', 'improvements', 'score_breakdown')}
         result['feedback'] = row.get('feedback') or ''  # Historical NULL feedback keeps its score.
+        if row['skill'] in ('reading', 'listening'):
+            from app.services.objective_feedback import saved_projection
+            result.update(saved_projection(row, review,
+                audio_available=row['skill']=='listening' and listening_context is not None
+                and listening_context.get('audio_review_available') is True))
         if row['skill']=='listening' and listening_context is not None: result['listening_context']=listening_context
         if row['skill']=='reading' and reading_context is not None: result['reading_context']=reading_context
         if row['skill']=='writing':

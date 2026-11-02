@@ -26,8 +26,8 @@ and exactly four option_assessments (option_index, assessment, explanation).
 For rejected candidates use correct_answer_explanation=null and option_assessments=[].
 Only concise USER-FACING English pedagogical justification, not reasoning steps,
 hidden reasoning, chain-of-thought, scratchpads, deliberation or verbose analysis.
-Correct explanation <= {CORRECT_LIMIT} characters, typically 1-2 short sentences.
-Each option explanation <= {OPTION_LIMIT} characters; use the supplied authoritative
+Correct explanation 25-{CORRECT_LIMIT} characters, typically 1-2 short sentences.
+Each option explanation 25-{OPTION_LIMIT} characters; use the supplied authoritative
 context only. Explain the specific fact/meaning, not just the option's correctness.
 Assess every option; exactly the proposed key is SUPPORTED, all distractors have
 their own specific explanation. Never fabricate evidence or unsupported facts.
@@ -39,8 +39,8 @@ VOCABULARY: explain meaning in this context, not an unrelated dictionary definit
 MAIN_IDEA: explain overall/whole-passage coverage versus a single detail. A mentioned
 detail is PARTIAL_OR_TOO_NARROW, not 'not mentioned'; distinguish excessive breadth.
 CAUSE_EFFECT: name cause/condition and effect/outcome, preserving actor and direction.
-INFERENCE/IMPLICATION: name supporting clues, use 'suggests', 'may' or 'can be inferred';
-never present the inferred conclusion as directly stated. Explain insufficient clues
+INFERENCE/IMPLICATION: identify the support and express appropriate uncertainty;
+no particular keyword is required. Never present the inferred conclusion as directly stated. Explain insufficient clues
 for each wrong conclusion without claiming certainty or inventing motives.
 SEQUENCE/PURPOSE/INTERPRETATION: explain the supported order, purpose or interpretation.
 Allowed assessment statuses by question type:
@@ -60,11 +60,11 @@ def fail(reason, subreason=None, rule=None, relationship=None):
 
 
 def fields():
-    return {'correct_answer_explanation': {'type': ['string', 'null'], 'maxLength': CORRECT_LIMIT},
+    return {'correct_answer_explanation': {'type': ['string', 'null'], 'minLength': 25, 'maxLength': CORRECT_LIMIT},
             'option_assessments': {'type': 'array', 'minItems': 0, 'maxItems': 4, 'items': {
                 'type': 'object', 'properties': {'option_index': {'type': 'integer', 'minimum': 0, 'maximum': 3},
                     'assessment': {'type': 'string', 'enum': list(STATUSES)},
-                    'explanation': {'type': 'string', 'minLength': 1, 'maxLength': OPTION_LIMIT}},
+                    'explanation': {'type': 'string', 'minLength': 25, 'maxLength': OPTION_LIMIT}},
                 'required': ['option_index', 'assessment', 'explanation'], 'additionalProperties': False}}}
 
 

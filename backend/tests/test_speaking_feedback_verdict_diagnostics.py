@@ -195,7 +195,11 @@ class RouteTests(unittest.TestCase):
     def test_no_private_feedback_transcript_source_or_identifiers_in_trace(self):
         response,fixture,_,_=self.run_case([negative(),negative('UNCERTAIN',tuple(semantic.FEEDBACK_CHECKS))])
         self.assertEqual(response.status_code,422)
-        trace=json.dumps(fixture.traces)
+        traces=copy.deepcopy(fixture.traces)
+        for item in traces:
+            self.assertEqual(item.pop('session_id'),str(fixture.fixture.row['id']))
+        # Only the explicitly authorized root correlation ID is exempt.
+        trace=json.dumps(traces)
         data=fixtures.feedback()
         private=[fixtures.SOURCE,fixtures.TRANSCRIPT,fixtures.TASK['question'],data['feedback'],
                  data['improved_version'],*data['strengths'],*data['improvements'],

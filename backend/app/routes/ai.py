@@ -210,6 +210,24 @@ async def generate_exercise_endpoint(
 
     context = {'p_action': str(body.action_id), 'p_owner': _user.user_id,
                'p_material': body.material_id, 'p_skill': body.skill, 'p_level': level}
+    if settings.GENERATION_SINGLE_FLIGHT_ENABLED:
+        from app.services.generation_singleflight import guard
+        async with guard(context,row) as claim:
+            if claim.response is not None:
+                try:
+                    diagnostics.note(cefr=level,recovery_checked=True)
+                    diagnostics.stage('ACTION_RECOVERY')
+                    if body.skill=='speaking' and profile.get('role')=='student':
+                        lifecycle.before_generation(_user.user_id,body.material_id,str(body.action_id),claim.response)
+                    diagnostics.note(durable_action_found=True)
+                    return ExerciseResponse(**public_response(claim.response))
+                except (ValueError,RuntimeError):
+                    raise HTTPException(502, {'code':'practice_unavailable','message':'Could not prepare your practice. Retry this practice action.'}) from None
+            return await _generate_authorized(body,_user,profile,row,level,context,claim)
+    return await _generate_authorized(body,_user,profile,row,level,context)
+
+
+async def _generate_authorized(body,_user,profile,row,level,context,claim=None):
     try:
         diagnostics.note(cefr=level, recovery_checked=True)
         diagnostics.stage('ACTION_RECOVERY')
@@ -246,6 +264,8 @@ async def generate_exercise_endpoint(
 
     # Generate only from the authorized canonical native PDF. No local-text fallback.
     try:
+        if claim is not None:
+            await claim.start_provider()
         if body.skill == 'writing':
             from app.services.writing_pdf import generate as generate_writing_pdf
             exercise = await generate_writing_pdf(pdf_bytes, level,
@@ -301,8 +321,9 @@ async def generate_exercise_endpoint(
         if body.skill == 'writing':
             from app.services.writing_task import encode as encode_writing_task
             instruction=encode_writing_task(exercise.writing_envelope)
-        saved = generation_rpc('persist_generated_practice', {**context, 'p_instruction': instruction,
-            'p_questions': questions, 'p_passage': exercise.passage if body.skill == 'reading' else exercise.script})
+        packet={**context, 'p_instruction': instruction,'p_questions': questions,
+            'p_passage': exercise.passage if body.skill == 'reading' else exercise.script}
+        saved = await claim.persist(packet) if claim is not None else generation_rpc('persist_generated_practice',packet)
         if saved is None:
             raise RuntimeError('Unconfirmed practice')
         diagnostics.note(persistence_succeeded=True)

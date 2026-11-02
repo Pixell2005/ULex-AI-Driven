@@ -120,8 +120,11 @@ class FieldRoleTests(unittest.TestCase):
         repair=call.await_args_list[2].kwargs['messages'][-1]['content']
         for fixed in [feedback.SCORE_CALIBRATION_REPAIR,feedback.SEMANTIC_STRUCTURE_REPAIR,semantic.FEEDBACK_FIELD_ROLE_CONTRACT]:
             self.assertIn(fixed,repair)
+        traces=copy.deepcopy(test.fixture.traces)
+        for item in traces:
+            self.assertEqual(item.pop('session_id'),str(test.fixture.fixture.row['id']))
         for private in [contract.LEARNER,contract.MODEL,data['feedback'],test.fixture.snapshot['task'],test.fixture.fixture.row['id']]:
-            self.assertNotIn(private,repair);self.assertNotIn(private,json.dumps(test.fixture.traces))
+            self.assertNotIn(private,repair);self.assertNotIn(private,json.dumps(traces))
         self.assertNotIn('feedback_verifier_reason_code',test.fixture.traces[-1]['attempts'][1])
 
     def test_positive_only_and_acoustic_prohibition_unchanged(self):

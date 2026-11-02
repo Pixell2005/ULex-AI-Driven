@@ -7,7 +7,7 @@ import WritingReviewV4 from "./WritingReviewV4";
 import WritingReviewAIFirst from "./WritingReviewAIFirst";
 import WritingReviewV3 from "./WritingReviewV3";
 
-export default function LearningReview({ review }: { review?: Review | null }) {
+export default function LearningReview({ review, skill, audioReviewAvailable = false }: { review?: Review | null; skill?: string; audioReviewAvailable?: boolean }) {
   const [showTranscript, setShowTranscript] = useState(false);
   if (!validReview(review)) return null;
   if (review.version === 5) return <WritingReviewAIFirst review={review} />;
@@ -19,7 +19,7 @@ export default function LearningReview({ review }: { review?: Review | null }) {
       <p className="text-sm text-gray-500">{review.correct_count} of {review.total_questions} correct</p>
       <p className="text-xs text-gray-500">Open a correct answer to explore it. Missed answers are open so you can start there.</p>
       {review.question_reviews.map(q => {
-        const feedback = questionFeedback(q, Boolean(review.transcript));
+        const feedback = questionFeedback(q, skill ? skill === "listening" : Boolean(review.transcript), audioReviewAvailable, Boolean(review.transcript));
         return <article key={q.question_index} className="result-review rounded-xl border border-gray-200 p-4 space-y-3 text-sm text-gray-700">
           <div className="flex flex-wrap justify-between gap-2"><h3 className="font-700 text-gray-900">Question {q.question_index + 1}</h3>
             <span className={`font-700 ${q.is_correct ? "text-success" : "text-danger"}`}>{q.is_correct ? "✓ Correct" : "✗ Incorrect"}</span></div>

@@ -1,5 +1,6 @@
 """Exact source normalization for old audits, and cold-cache legacy fixtures."""
 from final_stabilization_test_support import without_final_stabilization
+from spoken_label_test_support import without_label_shape
 import hashlib
 import json
 from pathlib import Path
@@ -9,6 +10,7 @@ NAME='backend/app/services/listening_audio.py'
 
 
 def without_tts_reuse(name,data):
+    data=without_label_shape(name,data)
     data=without_final_stabilization(name,data)
     if name.replace('\\','/')!=NAME:return data
     approved=json.loads((ROOT/'docs/tts-reuse-approved-hashes.json').read_text())

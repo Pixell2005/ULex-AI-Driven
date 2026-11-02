@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     GENERATION_DIAGNOSTICS: bool = True  # additionally gated to development/test
     GENERATION_DEEP_DIAGNOSTICS: bool = False  # sensitive local excerpts; never production
+    # Requires reviewed migration 012 and a coordinated ALL-worker rollout.
+    # No fallback to unclaimed work if enabled but its RPCs are unavailable.
+    GENERATION_SINGLE_FLIGHT_ENABLED: bool = False
     API_HOST: str = "0.0.0.0"
     API_PORT: int = 8000
 
@@ -51,6 +54,8 @@ class Settings(BaseSettings):
     READING_VERIFIER_MODEL: str = "gpt-5.5"
     READING_EVALUATION_MODEL: str = "gpt-5.5"
     LISTENING_GENERATION_MODEL: str = "gpt-5.5"
+    # Opt-in request-local pilot. Never enabled by client input or automatic fallback.
+    LISTENING_HYBRID_PILOT: bool = False
     LISTENING_VERIFIER_MODEL: str = "gpt-5.5"
     # Objective MCQs are graded locally; reserved for explicitly semantic answers.
     LISTENING_EVALUATION_MODEL: str = "gpt-5.5"

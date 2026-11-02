@@ -176,13 +176,20 @@ class DeepDiagnosticTests(unittest.TestCase):
         finally:deep.finish(token)
 
     def test_generation_http_prompt_call_count_and_persistence_parity(self):
-        for data in [output(),rejected_pool()]:
+        # The route now downloads native PDF bytes, not a local text window.
+        # Keep legacy selector parity tests below, but exercise the current
+        # route with the actual native SDK mock and its mandatory reviewer.
+        from test_reading_native_pdf import Harness
+        for rejected in (False,True):
             outcomes=[]
             for enabled in [False,True]:
-                with patch.object(settings,'GENERATION_DEEP_DIAGNOSTICS',enabled),patch('app.services.openai_service.uuid.uuid4',return_value=uuid.UUID(int=123)):
-                    response,trace,create,rpc=metadata_tests.DiagnosticTests().route(response=completion(data))
-                outcomes.append((response.status_code,response.json(),create.call_args_list,rpc.call_args_list,
-                                 trace[0]['window_start'],trace[0]['window_end']))
+                with patch.object(settings,'GENERATION_DEEP_DIAGNOSTICS',enabled),Harness() as harness:
+                    if rejected:harness.decision.update(verdict='UNSUPPORTED',pdf_support=False)
+                    response=harness.generate()
+                    self.assertEqual(response.status_code,422 if rejected else 200)
+                    self.assertEqual(len(harness.calls),4 if rejected else 2)
+                    self.assertEqual(harness.row is None,rejected)
+                    outcomes.append((response.status_code,response.json(),harness.calls,harness.row))
             self.assertEqual(outcomes[0],outcomes[1])
 
     def test_all_calibration_candidate_decisions_unchanged(self):

@@ -1,3 +1,4 @@
+import { currentLevelSessions } from "../../lib/level-progress";
 import { listChapters, combineChapters } from "../../lib/chapters";
 import { averageScore, hasScore } from "../../lib/scores";
 import { useNavigate, useLocation } from "react-router";
@@ -79,33 +80,45 @@ export default function StudentDashboard() {
   const [matCounts, setMatCounts] = useState<Record<string, number>>({});
   const [recent, setRecent] = useState<RecentSession[]>([]);
   const [progress, setProgress] = useState<ProgressData>({ overall: null, skills: {}, trend: [] });
+  const [progressLevel, setProgressLevel] = useState<string | undefined>(undefined);
+  const [levelSessionCount, setLevelSessionCount] = useState(0);
+  const [progressError, setProgressError] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!user?.id) return;
 
+    let active = true;
     async function load() {
-      setLoading(true);
+      setLoading(true); setProgressError(""); setRecent([]);
+      setProgress({ overall: 0, skills: {}, trend: [] }); setLevelSessionCount(0);
 
       try {
         const rows = combineChapters(await listChapters());
+        if (!active) return;
         setChapters(rows); setMatCounts(Object.fromEntries(rows.map(c => [c.id, c.material_count])));
         setChapterError("");
-      } catch { setChapters([]); setMatCounts({}); setChapterError("Could not load chapters. Please refresh."); }
+      } catch { if (!active) return; setChapters([]); setMatCounts({}); setChapterError("Could not load chapters. Please refresh."); }
 
       // 3. Completed practice sessions (score IS NOT NULL)
-      const { data: sessionRows } = await supabase
+      const { data: sessionRows, error: sessionError } = await supabase
         .from("practice_sessions")
-        .select("id, skill, score, created_at, material_id")
+        .select("id, skill, score, created_at, material_id, cefr_level_at_session")
         .eq("student_id", user!.id)
         .not("score", "is", null)
         .order("created_at", { ascending: false });
 
+      if (!active) return;
+      if (sessionError) { setProgressError("Could not load progress. Please refresh."); setLoading(false); return; }
       const sessions = (sessionRows ?? []).filter(hasScore);
+      const levelSessions = currentLevelSessions(sessions, user?.level);
+      setProgressLevel(user?.level); setLevelSessionCount(levelSessions.length);
+      setProgress({ overall: 0, skills: {}, trend: [] });
       if (sessions.length > 0) {
         // Fetch material titles
         const matIds = [...new Set(sessions.map((s) => s.material_id))];
         const { data: matData } = await supabase.from("materials").select("id, title").in("id", matIds);
+        if (!active) return;
         const matMap: Record<string, string> = {};
         if (matData) for (const m of matData) matMap[m.id] = m.title;
 
@@ -123,15 +136,15 @@ export default function StudentDashboard() {
         // Progress computation
         const avg = averageScore;
         const skillScores: Record<string, number[]> = { listening: [], speaking: [], reading: [], writing: [] };
-        for (const s of sessions) {
+        for (const s of levelSessions) {
           if (skillScores[s.skill]) skillScores[s.skill].push(s.score as number);
         }
         const skills: Record<string, number | null> = {};
         for (const k of Object.keys(skillScores)) skills[k] = avg(skillScores[k]);
-        const overall = avg(sessions.map((s) => s.score as number))!;
+        const overall = avg(levelSessions.map((s) => s.score as number)) ?? 0;
 
         // Weekly trend
-        const sorted = [...sessions].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+        const sorted = [...levelSessions].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
         const weekMap = new Map<string, Record<string, number[]>>();
         for (const r of sorted) {
           const d = new Date(r.created_at);
@@ -156,7 +169,11 @@ export default function StudentDashboard() {
     }
 
     load();
-  }, [user?.id]);
+    return () => { active = false; };
+  }, [user?.id, user?.level]);
+
+  const displayedProgress: ProgressData = progressLevel === user?.level ? progress : { overall: 0, skills: {}, trend: [] };
+  const displayedSessionCount = progressLevel === user?.level ? levelSessionCount : 0;
 
   const recentChapters = chapters.slice(0, 4);
 
@@ -244,15 +261,18 @@ export default function StudentDashboard() {
       </div>
 
       {/* ── Your Progress ─────────────────────────────────────── */}
-      <div ref={progressRef} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div ref={progressRef} data-testid="current-level-progress" className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+
+        {progressError && <p role="alert" className="px-5 pt-5 text-sm text-danger">{progressError}</p>}
+        {!loading && !progressError && displayedSessionCount === 0 && <p className="px-5 pt-5 text-sm text-gray-500">No completed practice at {user?.level ?? "your current level"} yet. Previous results remain in History.</p>}
 
         {/* Compact header — always visible */}
         <div className="p-5">
           <div className="flex items-center justify-between mb-5">
             <div>
-              <h2 className="text-base font-700 text-gray-900">Your Progress</h2>
+              <h2 className="text-base font-700 text-gray-900">Your Progress <span className="ml-2 rounded-full bg-brand-50 px-2 py-1 text-xs font-600 text-brand-700">{user?.level ?? "Not assigned"}</span></h2>
               <p className="text-xs text-gray-400 mt-0.5">
-                Overall: <span className="font-800 text-gray-700">{progress.overall != null ? `${progress.overall}%` : "—"}</span>
+                Current level: <span className="font-800 text-gray-700">{progressError || loading ? "—" : displayedProgress.overall != null ? `${displayedProgress.overall}%` : "—"}</span>
               </p>
             </div>
             <button
@@ -273,7 +293,7 @@ export default function StudentDashboard() {
               {(() => {
                 const r2 = (80 - 14) / 2;
                 const circ2 = 2 * Math.PI * r2;
-                const off2 = circ2 - ((progress.overall ?? 0) / 100) * circ2;
+                const off2 = circ2 - ((displayedProgress.overall ?? 0) / 100) * circ2;
                 return (
                   <svg width={80} height={80} className="-rotate-90">
                     <circle cx={40} cy={40} r={r2} fill="none" stroke="#E2D9F0" strokeWidth={7} />
@@ -284,15 +304,15 @@ export default function StudentDashboard() {
                 );
               })()}
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-base font-800 text-gray-900">{progress.overall != null ? `${progress.overall}%` : "—"}</span>
+                <span className="text-base font-800 text-gray-900">{progressError || loading ? "—" : displayedProgress.overall != null ? `${displayedProgress.overall}%` : "—"}</span>
               </div>
             </div>
             <div>
               <p className="text-xs font-600 text-gray-400 uppercase tracking-wide mb-0.5">Overall Performance</p>
               <p className="text-xl font-800 text-gray-900">
-                {(progress.overall ?? -1) >= 80 ? "Excellent progress" : (progress.overall ?? -1) >= 65 ? "Good progress" : progress.overall != null ? "Keep practicing" : "No data yet"}
+                {(displayedProgress.overall ?? -1) >= 80 ? "Excellent progress" : (displayedProgress.overall ?? -1) >= 65 ? "Good progress" : displayedProgress.overall != null ? "Keep practicing" : "No data yet"}
               </p>
-              <p className="text-sm text-gray-500 mt-0.5">Based on your completed practice sessions.</p>
+              <p className="text-sm text-gray-500 mt-0.5">Based only on completed practice at your current CEFR level.</p>
             </div>
           </div>
         </div>
@@ -304,7 +324,7 @@ export default function StudentDashboard() {
             {/* 4 skill cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {skillConfig.map(({ key, label, color, bg, text }) => {
-                const val = progress.skills[key];
+                const val = displayedProgress.skills[key];
                 return (
                   <div key={key} className="bg-gray-50 rounded-2xl p-4">
                     <div className={`w-8 h-8 rounded-xl ${bg} flex items-center justify-center mb-3`}>
@@ -321,7 +341,7 @@ export default function StudentDashboard() {
             </div>
 
             {/* Performance Over Time chart */}
-            {progress.trend.length > 1 && (
+            {displayedProgress.trend.length > 1 && (
               <div className="bg-gray-50 rounded-2xl p-5">
                 <div className="flex items-center justify-between mb-5">
                   <div>
@@ -347,7 +367,7 @@ export default function StudentDashboard() {
                   </div>
                 </div>
                 <ResponsiveContainer width="100%" height={220}>
-                  <LineChart data={progress.trend} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+                  <LineChart data={displayedProgress.trend} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2D9F0" />
                     <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />

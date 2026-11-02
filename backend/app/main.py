@@ -58,3 +58,10 @@ async def controlled_failure(request, call_next):
 # Outermost scope starts before request validation; only metadata reaches disk.
 from app.core.generation_diagnostics import middleware as generation_diagnostics
 app.middleware('http')(generation_diagnostics)
+
+from app.core.runtime_attestation import emit_startup_attestation
+
+def startup_runtime_attestation():
+    emit_startup_attestation(app)
+
+app.add_event_handler('startup', startup_runtime_attestation)
