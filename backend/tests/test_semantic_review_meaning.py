@@ -106,6 +106,9 @@ class MeaningContractTests(unittest.TestCase):
         after=ast.parse((r/'backend/app/services/semantic_review_contract.py').read_text())
         a=next(n for n in before.body if isinstance(n,ast.FunctionDef) and n.name=='explanation')
         b=next(n for n in after.body if isinstance(n,ast.FunctionDef) and n.name=='explanation')
-        self.assertEqual(ast.dump(a),ast.dump(b))
+        # Narrow V1 changes the prohibited-text gate only. Keep missing/length
+        # checks, generic explanation rules and original return byte-equivalent.
+        self.assertEqual([ast.dump(n) for n in a.body[:2]], [ast.dump(n) for n in b.body[:2]])
+        self.assertEqual([ast.dump(n) for n in a.body[3:]], [ast.dump(n) for n in b.body[4:]])
 
 if __name__=='__main__':unittest.main()

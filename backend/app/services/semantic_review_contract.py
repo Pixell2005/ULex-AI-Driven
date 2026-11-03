@@ -68,10 +68,19 @@ def fields():
                 'required': ['option_index', 'assessment', 'explanation'], 'additionalProperties': False}}}
 
 
+# Narrow Reading disclosure policy. Historical trim/type/ID-boundary rules remain
+# unchanged; translate only the new disclosure detector's copy, never stored text.
+_REVIEW_RETAINED_PATTERN = 'correct_index|evidence[_ -]?ids?|reason[_ -]?code|stored (?:correct )?answer|scratchpad|chain.of.thought|hidden reasoning|reasoning steps|internal (?:analysis|deliberation|reasoning)|step \\d+|let me think|my reasoning|\\b[RSPE]\\d+\\b|https?://|jwt|[A-Z]+_[A-Z_]+'
+_REVIEW_DISCLOSURE_PATTERNS = ('(provider|verifier|model)[ \\t]*(=|:(?![ \\t]+(a|an|the)[ \\t]+[A-Za-z]{1,18}([ -][A-Za-z]{1,18}){2,}[.!?][ \\t]*$))', '(provider|verifier|model)[ _-]+(metadata|response|request|verdict|configuration)($|[^A-Za-z0-9_])', '(system|developer|internal)[ _-]+(prompt|instructions?)($|[^A-Za-z0-9_])', '(password|passwd|credential|secret|API[ _-]?key)[ \\t]*[:=]', '(access[ _-]?token|refresh[ _-]?token|service[ _-]?role[ _-]?key)[ \\t]*(:|=|is[ \\t])', 'Authorization[ \\t]*:[ \\t]*(Bearer|Basic)', '(^|[^A-Za-z0-9_])token[ \\t]*(=|:(?![ \\t]+(a|an|the)[ \\t]+[A-Za-z]{1,18}([ -][A-Za-z]{1,18}){2,}[.!?][ \\t]*$))', '(^|[^A-Za-z0-9_])sk-(proj-|svcacct-)?[A-Za-z0-9_-]{16,}', '(^|[^A-Za-z0-9_])sb_secret_[A-Za-z0-9_-]{16,}', 'eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}', 'internal (provider|verifier|model) (analysis|reasoning|deliberation)', '(provider|verifier|model|token)[ \\t]*:[^\\r\\n.!?]*(^|[^A-Za-z0-9_])(internal|private|backend|runtime|api|metadata|configuration|credential|credentials|secret|password|authentication|authorization|bearer|access|refresh|session)($|[^A-Za-z0-9_])', '(internal|private|backend|runtime|api|credential|authentication|authorization|access|refresh|session)[ _-]+(provider|verifier|model|token)[ \\t]*:')
+_REVIEW_DISCLOSURE_CASE_MAP = str.maketrans({'\u0130': 'I', '\u0131': 'i', '\u017f': 's', '\u212a': 'K'})
+
+
 def explanation(value, limit, missing):
     if not isinstance(value, str) or not value.strip(): fail(missing)
     if len(value) > limit: fail('SEMANTIC_REVIEW_EXPLANATION_TOO_LONG')
-    if re.search(r'correct_index|evidence[_ -]?ids?|reason[_ -]?code|stored (?:correct )?answer|provider|verifier|scratchpad|chain.of.thought|hidden reasoning|reasoning steps|internal (?:analysis|deliberation|reasoning)|step \d+|let me think|my reasoning|\b[RSPE]\d+\b|https?://|jwt|token|[A-Z]+_[A-Z_]+', value, re.I):
+    detector = value.translate(_REVIEW_DISCLOSURE_CASE_MAP)
+    if (re.search(_REVIEW_RETAINED_PATTERN, value, re.I)
+            or any(re.search(pattern, detector, re.I) for pattern in _REVIEW_DISCLOSURE_PATTERNS)):
         fail('SEMANTIC_REVIEW_PROHIBITED_TEXT')
     if len(value.strip()) < 25 or re.search(r'compare (?:your answer|the answer|.*options?|.*passage)|look for clues|read the passage again|identify what the question asks|^the correct (?:answer|choice) is|^you (?:correctly )?(?:chose|selected)|because .*\bis correct\b|\bis correct\.?$|\b(?:placeholder|todo|n/?a)\b', value, re.I):
         fail('SEMANTIC_REVIEW_GENERIC_EXPLANATION')
