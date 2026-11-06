@@ -20,7 +20,9 @@ it("valid revision 2 has a truthful summary instead of detailed-review-unavailab
   const before=JSON.stringify(data.review);
   await act(async()=>root.render(<ResultExperience data={data} onNavigate={()=>{}}/>));
   expect(host.textContent).toContain("What went well");expect(host.textContent).toContain("Next learning goal");
-  expect(host.textContent).toContain("From your score explanation");
+  expect(host.textContent).toContain("No separate strength was recorded");
+  expect(host.textContent).not.toContain("From your score explanation");
+  for(const row of Object.values(data.review.ai_assessment.criteria) as any[]) expect(host.textContent).toContain(row.explanation);
   expect(host.textContent).not.toContain("detailed review unavailable");
   expect(host.textContent).not.toContain("Detailed priorities are unavailable");
   expect(host.textContent).toContain("A skill to build — not an error");

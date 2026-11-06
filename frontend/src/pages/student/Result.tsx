@@ -57,5 +57,5 @@ export default function Result() {
 
   // ── Real result display ─────────────────────────────────────────────────────
 
-  return <ResultExperience key={sessionId} data={saved} onNavigate={navigate} />;
+  return <ResultExperience key={sessionId} data={saved} onNavigate={navigate} ownerId={userId} />;
 }

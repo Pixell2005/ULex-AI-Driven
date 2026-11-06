@@ -1,16 +1,16 @@
 import { validReview } from "../lib/review";
 import { useState } from "react";
-import type { LearningReview as Review } from "../lib/backend";
+import type { EvaluateResponse, LearningReview as Review } from "../lib/backend";
 import { questionFeedback } from "../lib/resultExperience";
 import "./result-experience.css";
 import WritingReviewV4 from "./WritingReviewV4";
 import WritingReviewAIFirst from "./WritingReviewAIFirst";
 import WritingReviewV3 from "./WritingReviewV3";
 
-export default function LearningReview({ review, skill, audioReviewAvailable = false }: { review?: Review | null; skill?: string; audioReviewAvailable?: boolean }) {
+export default function LearningReview({ review, skill, audioReviewAvailable = false, writingData, ownerId }: { review?: Review | null; skill?: string; audioReviewAvailable?: boolean; writingData?: EvaluateResponse; ownerId?: string }) {
   const [showTranscript, setShowTranscript] = useState(false);
   if (!validReview(review)) return null;
-  if (review.version === 5) return <WritingReviewAIFirst review={review} />;
+  if (review.version === 5) return <WritingReviewAIFirst review={review} data={writingData} ownerId={ownerId} />;
   if (review.version === 4) return <WritingReviewV4 review={review} />;
   if (review.version === 3) return <WritingReviewV3 review={review} />;
   return <div className="space-y-5">

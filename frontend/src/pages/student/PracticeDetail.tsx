@@ -371,7 +371,7 @@ export default function PracticeDetail() {
         </div>
       )}
 
-      {completed && <LearningReview key={id} review={review} />}
+      {completed && <LearningReview key={id} review={review} writingData={session.skill === "writing" && writingResult?.identity === identity ? writingResult.data : undefined} ownerId={user?.id} />}
       {completed && reviewError && <p role="status" className="text-sm text-gray-500">{reviewError}</p>}
       <button
         onClick={() => navigate("/student/practice")}

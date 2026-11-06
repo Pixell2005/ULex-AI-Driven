@@ -1,7 +1,8 @@
 import type { EvaluateResponse, LearningReview } from "./backend";
 import { validReview } from "./review";
+import { writingPerformance } from "./writing-band";
 
-// One scale for the headline, status, color, summary and rubric interpretation.
+// Existing scale for other skills. Writing uses its validated saved rubric below.
 export function performance(score: number) {
   if (score >= 90) return { label: "Excellent", heading: "Excellent work!", tone: "text-success", message: "A strong result on this practice." };
   if (score >= 75) return { label: "Strong", heading: "Strong work!", tone: "text-success", message: "You handled much of this practice successfully." };
@@ -68,7 +69,7 @@ export function reviewAudioAvailable(data: EvaluateResponse) {
 }
 
 export function resultExperience(data: EvaluateResponse) {
-  const band = performance(data.score);
+  const band = data.skill === "writing" ? writingPerformance(data) : performance(data.score);
   const review = validReview(data.review) ? data.review : null;
   const objective = data.skill === "reading" || data.skill === "listening";
   // Inconsistent historical details must not contradict the saved score.

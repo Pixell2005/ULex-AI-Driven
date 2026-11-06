@@ -229,6 +229,8 @@ export interface EvaluateResponse {
   improvements: string[] | null;
   score_breakdown: Record<string, number> | null;
   review?: LearningReview | null;
+  writing_corrections?: unknown;
+  writing_corrections_notice?: string | null;
   speaking_context?: import("./speaking-review").SpeakingReviewContext | null;
   listening_context?: { version: 1; objective: string; level: string; audio_review_available: boolean } | null;
   reading_context?: { version: 1; kind: "MODEL_PARAPHRASE"; objective: string; passage: string; level: string } | null;

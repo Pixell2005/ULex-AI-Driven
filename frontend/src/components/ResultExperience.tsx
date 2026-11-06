@@ -6,9 +6,10 @@ import "./result-experience.css";
 import SpeakingSavedResult from "./SpeakingSavedResult";
 import ListeningSavedContext from "./ListeningSavedContext";
 import ReadingSavedContext from "./ReadingSavedContext";
+import { writingBand } from "../lib/writing-band";
 
 // Presentation only: data must come from the owning Student's completed review.
-export default function ResultExperience({ data, onNavigate }: { data: EvaluateResponse; onNavigate: (path: string) => void }) {
+export default function ResultExperience({ data, onNavigate, ownerId }: { data: EvaluateResponse; onNavigate: (path: string) => void; ownerId?: string }) {
   if (data.skill === "speaking") return <SpeakingSavedResult data={data} onNavigate={onNavigate} />;
   const model = resultExperience(data);
   const label = data.skill.charAt(0).toUpperCase() + data.skill.slice(1);
@@ -36,7 +37,7 @@ export default function ResultExperience({ data, onNavigate }: { data: EvaluateR
     </section>}
     {criteria && <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
       <h2 className="font-700 text-gray-900">Criterion scores</h2>
-      {criteria.map(c => <div key={c.criterion} className="flex flex-wrap justify-between gap-2 text-sm"><span className="capitalize">{c.criterion}</span><span className={performance(c.score).tone}>{c.score}% · {performance(c.score).label}</span></div>)}
+      {criteria.map(c => <div key={c.criterion} className="flex flex-wrap justify-between gap-2 text-sm"><span className="capitalize">{c.criterion}</span><span className={performance(c.score).tone}>{c.score}% · {data.skill === "writing" ? writingBand(model.review, c.score)?.label ?? "Saved criterion score" : performance(c.score).label}</span></div>)}
     </section>}
     {model.review?.version !== 5 && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <section className="bg-success-bg border border-success/20 rounded-2xl p-4"><h2 className="text-sm font-700 text-success mb-2">What went well</h2><ul className="space-y-2 text-sm text-gray-700">{model.well.map((s,i) => <li key={i}>{s}</li>)}</ul></section>
@@ -49,7 +50,7 @@ export default function ResultExperience({ data, onNavigate }: { data: EvaluateR
     </section>}
     {data.skill === "listening" && <ListeningSavedContext key={data.session_id} data={data} />}
     {data.skill === "reading" && <ReadingSavedContext data={data} />}
-    <LearningReview review={model.review} skill={data.skill} audioReviewAvailable={reviewAudioAvailable(data)} />
+    <LearningReview review={model.review} skill={data.skill} audioReviewAvailable={reviewAudioAvailable(data)} writingData={data.skill === "writing" ? data : undefined} ownerId={ownerId} />
     <nav aria-label="Next practice actions" className="space-y-3">
       <button onClick={() => onNavigate("/student/practice")} className="w-full bg-brand-600 text-white py-3 px-4 rounded-xl font-700 text-sm hover:bg-brand-700 transition-colors flex items-center justify-center gap-2">Try Another Practice <ArrowRight size={16} /></button>
       <button onClick={() => onNavigate("/student/history")} className="w-full bg-gray-100 text-gray-700 py-3 px-4 rounded-xl font-600 text-sm hover:bg-gray-200 transition-colors">View History</button>

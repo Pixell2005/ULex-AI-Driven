@@ -12,7 +12,8 @@ const labels = ["Needs focused practice","Needs focused practice","Needs more pr
 for (const skill of ["reading","listening","writing","speaking"]) it.each(scores)(`${skill} score %i uses coherent header, strengths, priorities and summary`, async score => {
   const data = resultFixture(score, skill), model = resultExperience(data);
   await act(async () => root.render(<ResultExperience data={data} onNavigate={() => {}} />));
-  expect(model.band.label).toBe(labels[scores.indexOf(score)]);
+  // This fixture's legacy Writing review has no pinned academic rubric; do not infer a global band.
+  expect(model.band.label).toBe(skill === "writing" ? "Saved Writing score" : labels[scores.indexOf(score)]);
   expect(host.querySelector("h1")?.textContent).toBe(skill === "speaking" ? "Speaking Practice" : model.band.heading);
   expect(host.textContent).toContain(`${score}%`); expect(host.textContent).toContain(skill === "speaking" ? data.feedback : model.summary);
   expect(host.textContent?.replace('Pronunciation and acoustic fluency: not assessed. The four scores describe the words and ideas in the transcript.', "")).not.toMatch(/stored correct|evidence ID|correct_index|You improved|getting better/i);
