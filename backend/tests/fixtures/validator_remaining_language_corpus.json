@@ -1,0 +1,282 @@
+[
+  {
+    "id": "A1_english_0",
+    "kind": "english",
+    "level": "A1",
+    "text": "I go to school in the morning. I read a book and write in my notebook.",
+    "expected_format": true
+  },
+  {
+    "id": "A1_english_1",
+    "kind": "english",
+    "level": "A1",
+    "text": "My friend has a red bag and a blue book. We sit in the class and read together.",
+    "expected_format": true
+  },
+  {
+    "id": "A2_english_0",
+    "kind": "english",
+    "level": "A2",
+    "text": "The class visits a garden after the lesson. They look at the leaves and discuss how the plants get water.",
+    "expected_format": true
+  },
+  {
+    "id": "A2_english_1",
+    "kind": "english",
+    "level": "A2",
+    "text": "We planned our trip before we bought the tickets. The bus was late, so we waited at the station.",
+    "expected_format": true
+  },
+  {
+    "id": "B1_english_0",
+    "kind": "english",
+    "level": "B1",
+    "text": "The researchers compared two timetables before they asked the students about their journeys. The report explains why another trial would be useful.",
+    "expected_format": true
+  },
+  {
+    "id": "B1_english_1",
+    "kind": "english",
+    "level": "B1",
+    "text": "The students changed their study routine because they wanted more time for reading. They recorded what worked and discussed how they could improve it.",
+    "expected_format": true
+  },
+  {
+    "id": "B2_english_0",
+    "kind": "english",
+    "level": "B2",
+    "text": "The trial suggests a relationship between the timetable and reported waiting time, but it does not establish causation. The authors therefore recommend a further comparison before drawing a broader conclusion.",
+    "expected_format": true
+  },
+  {
+    "id": "B2_english_1",
+    "kind": "english",
+    "level": "B2",
+    "text": "Although the participants described a useful change, their accounts may not represent every student. The report distinguishes the observed pattern from the explanation that would require additional evidence.",
+    "expected_format": true
+  },
+  {
+    "id": "C1_english_0",
+    "kind": "english",
+    "level": "C1",
+    "text": "The interpretation depends on whether participation introduced a systematic difference between the groups. By acknowledging that limitation, the authors qualify the scope of their recommendation rather than withdrawing the observation itself.",
+    "expected_format": true
+  },
+  {
+    "id": "C1_english_1",
+    "kind": "english",
+    "level": "C1",
+    "text": "The apparent tension between the findings and the recommendation disappears when their different evidential roles are considered. An observed association can motivate further inquiry without licensing a claim about its cause.",
+    "expected_format": true
+  },
+  {
+    "id": "C2_english_0",
+    "kind": "english",
+    "level": "C2",
+    "text": "The qualification changes the force of the conclusion without contradicting the reported observation. Treating a provisional association as a universal benefit would erase the distinction between what the trial records and what its design can establish.",
+    "expected_format": true
+  },
+  {
+    "id": "C2_english_1",
+    "kind": "english",
+    "level": "C2",
+    "text": "The argument is persuasive only insofar as its recommendation remains conditional on evidence that the present comparison cannot supply. Its limitation is therefore part of the justification for further inquiry, rather than a decorative expression of caution.",
+    "expected_format": true
+  },
+  {
+    "id": "dense_0",
+    "kind": "english",
+    "level": "B1",
+    "text": "Photosynthetic organisms transform radiant energy into chemical reserves. Roots absorb dissolved minerals through specialized membranes. Seasonal drought reduces growth, whereas sustained moisture supports development. Careful irrigation therefore improves crop resilience without eliminating environmental uncertainty.",
+    "expected_format": true
+  },
+  {
+    "id": "dense_1",
+    "kind": "english",
+    "level": "B2",
+    "text": "Controlled experiments isolate competing explanations through systematic manipulation. Independent replication strengthens empirical confidence without guaranteeing universal applicability. Methodological transparency enables critical scrutiny across disciplinary boundaries. Researchers consequently distinguish provisional support from conclusive demonstration.",
+    "expected_format": true
+  },
+  {
+    "id": "dense_2",
+    "kind": "english",
+    "level": "C1",
+    "text": "Distributed systems coordinate independent processes through explicit protocols. Concurrent updates require consistent ownership, durable state, careful recovery, and bounded resource consumption. Transactional boundaries prevent partial persistence without guaranteeing external request cancellation. Operational monitoring therefore distinguishes successful completion from uncertain outcomes.",
+    "expected_format": true
+  },
+  {
+    "id": "dense_3",
+    "kind": "english",
+    "level": "C2",
+    "text": "Statistical estimates summarize observed variation under specified assumptions. Sampling procedures influence representativeness, whereas measurement procedures influence recorded precision. Unobserved confounding complicates causal interpretation without invalidating descriptive associations. Transparent reporting supports cautious comparison across independent investigations.",
+    "expected_format": true
+  },
+  {
+    "id": "dense_4",
+    "kind": "english",
+    "level": "C1",
+    "text": "Coral ecosystems sustain complex biological interactions across changing coastal environments. Elevated temperatures disrupt symbiotic relationships through prolonged physiological stress. Local conservation reduces avoidable damage without eliminating global climatic pressures. Scientific monitoring therefore supports adaptive management under persistent uncertainty.",
+    "expected_format": true
+  },
+  {
+    "id": "dense_5",
+    "kind": "english",
+    "level": "C2",
+    "text": "Archival interpretation reconstructs historical relationships through incomplete documentary evidence. Institutional records privilege particular perspectives without representing every participant. Comparative analysis exposes inconsistencies across independently preserved accounts. Responsible scholarship therefore separates documented events from plausible reconstruction.",
+    "expected_format": true
+  },
+  {
+    "id": "foreign_0",
+    "kind": "non_english",
+    "level": "C2",
+    "text": "Saya dan mereka pergi ke sekolah dengan teman kami untuk belajar. Mereka akan membaca sebuah buku dan belajar bersama setelah makan.",
+    "expected_format": false
+  },
+  {
+    "id": "foreign_1",
+    "kind": "non_english",
+    "level": "C2",
+    "text": "Los estudiantes van a la escuela para aprender con sus amigos. Ellos leen los libros y hablan con el profesor sobre las actividades de la clase.",
+    "expected_format": false
+  },
+  {
+    "id": "foreign_2",
+    "kind": "non_english",
+    "level": "C2",
+    "text": "Les etudiants arrivent dans la salle avec leurs livres pour apprendre ensemble. Nous discutons avec le professeur et nous lisons les textes pour la classe.",
+    "expected_format": false
+  },
+  {
+    "id": "foreign_3",
+    "kind": "non_english",
+    "level": "C2",
+    "text": "Os estudantes leem os livros com seus colegas para aprender juntos. Eles falam sobre uma atividade e depois trabalham com os amigos na sala.",
+    "expected_format": false
+  },
+  {
+    "id": "foreign_4",
+    "kind": "non_english",
+    "level": "C2",
+    "text": "Die Forscher untersuchen verschiedene Pflanzen unter vergleichbaren Bedingungen. Regelmaessige Beobachtungen verbessern wissenschaftliche Beschreibungen ohne allgemeine Schlussfolgerungen automatisch zu rechtfertigen. Weitere Untersuchungen erfordern sorgfaeltige Planung sowie unabhaengige Kontrollen.",
+    "expected_format": false
+  },
+  {
+    "id": "foreign_5",
+    "kind": "non_english",
+    "level": "C2",
+    "text": "Ang mga magaaral pumapasok arawaraw kasama kanilang kaibigan upang matuto. Nagbabasa sila maraming aklat pagkatapos nakikipagusap kanilang guro tungkol bagong aralin.",
+    "expected_format": false
+  },
+  {
+    "id": "mixed_0",
+    "kind": "mixed",
+    "level": "B2",
+    "text": "The class visits a garden after the lesson. They look at the leaves and discuss how the plants get water. Saya dan mereka pergi ke sekolah dengan teman kami untuk belajar. Mereka akan membaca sebuah buku dan belajar bersama setelah makan.",
+    "expected_format": false
+  },
+  {
+    "id": "mixed_1",
+    "kind": "mixed",
+    "level": "B2",
+    "text": "The class visits a garden after the lesson. They look at the leaves and discuss how the plants get water. Los estudiantes van a la escuela para aprender con sus amigos. Ellos leen los libros y hablan con el profesor sobre las actividades de la clase.",
+    "expected_format": false
+  },
+  {
+    "id": "mixed_2",
+    "kind": "mixed",
+    "level": "B2",
+    "text": "The class visits a garden after the lesson. They look at the leaves and discuss how the plants get water. Les etudiants arrivent dans la salle avec leurs livres pour apprendre ensemble. Nous discutons avec le professeur et nous lisons les textes pour la classe.",
+    "expected_format": false
+  },
+  {
+    "id": "nonce_0",
+    "kind": "gibberish",
+    "level": "C2",
+    "text": "The zorbaplex zorbbplex zorbcplex zorbdplex zorbeplex zorbfplex zorbgplex zorbhplex zorbiplex zorbjplex zorbkplex zorblplex zorbmplex zorbnplex zorboplex zorbpplex zorbqplex zorbrplex zorbsplex zorbtplex is  and zorbplex. Zarg quux blorf fizz zarg quux blorf fizz.",
+    "expected_format": false
+  },
+  {
+    "id": "nonce_1",
+    "kind": "gibberish",
+    "level": "C2",
+    "text": "The zorbbplex zorbcplex zorbdplex zorbeplex zorbfplex zorbgplex zorbhplex zorbiplex zorbjplex zorbkplex zorblplex zorbmplex zorbnplex zorboplex zorbpplex zorbqplex zorbrplex zorbsplex zorbtplex zorbuplex is zorbvplex zorbwplex zorbxplex zorbyplex zorbzplex zorbaplex and zorbplex. Zarg quux blorf fizz zarg quux blorf fizz.",
+    "expected_format": false
+  },
+  {
+    "id": "nonce_2",
+    "kind": "gibberish",
+    "level": "C2",
+    "text": "The zorbcplex zorbdplex zorbeplex zorbfplex zorbgplex zorbhplex zorbiplex zorbjplex zorbkplex zorblplex zorbmplex zorbnplex zorboplex zorbpplex zorbqplex zorbrplex zorbsplex zorbtplex zorbuplex zorbvplex is zorbwplex zorbxplex zorbyplex zorbzplex zorbaplex zorbbplex zorbcplex zorbdplex zorbeplex zorbfplex zorbgplex zorbhplex zorbiplex zorbjplex zorbkplex zorblplex zorbmplex zorbnplex zorboplex zorbpplex and zorbplex. Zarg quux blorf fizz zarg quux blorf fizz.",
+    "expected_format": false
+  },
+  {
+    "id": "nonce_3",
+    "kind": "gibberish",
+    "level": "C2",
+    "text": "The zorbdplex zorbeplex zorbfplex zorbgplex zorbhplex zorbiplex zorbjplex zorbkplex zorblplex zorbmplex zorbnplex zorboplex zorbpplex zorbqplex zorbrplex zorbsplex zorbtplex zorbuplex zorbvplex zorbwplex is zorbxplex zorbyplex zorbzplex zorbaplex zorbbplex zorbcplex zorbdplex zorbeplex zorbfplex zorbgplex zorbhplex zorbiplex zorbjplex zorbkplex zorblplex zorbmplex zorbnplex zorboplex zorbpplex zorbqplex zorbrplex zorbsplex zorbtplex zorbuplex zorbvplex zorbwplex zorbxplex zorbyplex zorbzplex zorbaplex zorbbplex zorbcplex zorbdplex zorbeplex zorbfplex zorbgplex zorbhplex zorbiplex zorbjplex zorbkplex and zorbplex. Zarg quux blorf fizz zarg quux blorf fizz.",
+    "expected_format": false
+  },
+  {
+    "id": "nonce_no_function",
+    "kind": "gibberish",
+    "level": "C1",
+    "text": "Zarg quux blorf fizz zarg quux blorf fizz. Zarg quux blorf fizz zarg quux blorf fizz.",
+    "expected_format": false
+  },
+  {
+    "id": "fragment_0",
+    "kind": "fragment",
+    "level": "B1",
+    "text": "The researchers compared two timetables before they asked the students about their journeys. The report explains why another trial would be useful. The researchers would",
+    "expected_format": false
+  },
+  {
+    "id": "fragment_1",
+    "kind": "fragment",
+    "level": "B1",
+    "text": "The researchers compared two timetables before they asked the students about their journeys. The report explains why another trial would be useful. The report suggests",
+    "expected_format": false
+  },
+  {
+    "id": "fragment_2",
+    "kind": "fragment",
+    "level": "B1",
+    "text": "The researchers compared two timetables before they asked the students about their journeys. The report explains why another trial would be useful. The experiment depends on",
+    "expected_format": false
+  },
+  {
+    "id": "missing_paragraph_end",
+    "kind": "fragment",
+    "level": "C2",
+    "text": "The interpretation depends on whether\n\nThe qualification changes the force of the conclusion without contradicting the reported observation. Treating a provisional association as a universal benefit would erase the distinction between what the trial records and what its design can establish.",
+    "expected_format": false
+  },
+  {
+    "id": "empty",
+    "kind": "malformed",
+    "level": "A1",
+    "text": "",
+    "expected_format": false
+  },
+  {
+    "id": "control",
+    "kind": "malformed",
+    "level": "A2",
+    "text": "The researchers compared two timetables before they asked the students about their journeys. The report explains why another trial would be useful.\u0000",
+    "expected_format": false
+  },
+  {
+    "id": "bad_dialogue",
+    "kind": "malformed",
+    "level": "B2",
+    "text": "Mary: The researchers compared two timetables before they asked the students about their journeys. The report explains why another trial would be useful.\nkevin: Yes, the class studied the report.",
+    "expected_format": false
+  },
+  {
+    "id": "heading",
+    "kind": "malformed",
+    "level": "B1",
+    "text": "Audio script\nThe researchers compared two timetables before they asked the students about their journeys. The report explains why another trial would be useful.",
+    "expected_format": false
+  }
+]
