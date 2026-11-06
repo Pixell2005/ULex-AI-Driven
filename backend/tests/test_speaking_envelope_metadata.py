@@ -29,7 +29,7 @@ class EnvelopeMetadataTests(unittest.TestCase):
             (NS(choices=[None]),'CHOICE_INVALID','FEEDBACK_VERIFIER_ENVELOPE_INVALID'),
             (NS(choices=[NS()]),'MESSAGE_MISSING','FEEDBACK_VERIFIER_ENVELOPE_INVALID'),
             (NS(choices=[NS(message=None)]),'MESSAGE_INVALID','FEEDBACK_VERIFIER_ENVELOPE_INVALID'),
-            (NS(choices=[NS(message=NS())]),'CONTENT_MISSING','FEEDBACK_VERIFIER_ENVELOPE_INVALID'),
+            (NS(choices=[NS(message=NS(),finish_reason='stop')]),'CONTENT_MISSING','FEEDBACK_VERIFIER_ENVELOPE_INVALID'),
             (envelope('{}',refusal='PRIVATE_REFUSAL'),'REFUSAL','FEEDBACK_VERIFIER_ENVELOPE_INVALID'),
             (envelope('{}',finish='length'),'FINISH_LENGTH','FEEDBACK_VERIFIER_ENVELOPE_INVALID'),
             (envelope('{}',finish='content_filter'),'FINISH_CONTENT_FILTER','FEEDBACK_VERIFIER_ENVELOPE_INVALID'),

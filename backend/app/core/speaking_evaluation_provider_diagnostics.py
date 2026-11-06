@@ -7,7 +7,7 @@ ROLES=frozenset(('evaluation','feedback_verifier'))
 STATES=frozenset(('ABSENT','NULL','INVALID','ZERO','VALID'))
 REASONS=frozenset(('NOT_RETURNED','RESPONSE_SHAPE_INVALID','CHOICES_MISSING','CHOICES_TYPE_INVALID',
     'CHOICES_EMPTY','CHOICE_INVALID','MESSAGE_MISSING','MESSAGE_INVALID','REFUSAL',
-    'FINISH_LENGTH','FINISH_CONTENT_FILTER','FINISH_REASON_INVALID','CONTENT_MISSING','CONTENT_NULL','CONTENT_TYPE_INVALID',
+    'FINISH_LENGTH','FINISH_CONTENT_FILTER','FINISH_REASON_INVALID','FINISH_REASON_ABSENT','FINISH_REASON_NULL','FINISH_NONFINAL','CONTENT_MISSING','CONTENT_NULL','CONTENT_TYPE_INVALID',
     'CONTENT_EMPTY','CONTENT_WHITESPACE','NO_REJECTION_OBSERVED','ENVELOPE_ACCESS_ERROR'))
 FINISH=frozenset(('stop','length','content_filter','tool_calls','function_call','OTHER'))
 USAGE=('input_tokens','output_tokens','total_tokens','reasoning_tokens')
@@ -37,7 +37,7 @@ def number(value):
     return {'state':'ZERO' if value==0 else 'VALID','value':value}
 
 
-def observation(response):
+def observation(response, *, strict_finish=False):
     usage=field(response,'usage')
     result={'usage':{name:number(field(usage,key)) for name,key in (
         ('input_tokens','prompt_tokens'),('output_tokens','completion_tokens'),('total_tokens','total_tokens'))}}
@@ -64,6 +64,9 @@ def observation(response):
                 elif finish is not MISSING and finish is not None and type(finish) is not str:reason='FINISH_REASON_INVALID'
                 elif finish=='length':reason='FINISH_LENGTH'
                 elif finish=='content_filter':reason='FINISH_CONTENT_FILTER'
+                elif strict_finish and finish is MISSING:reason='FINISH_REASON_ABSENT'
+                elif strict_finish and finish is None:reason='FINISH_REASON_NULL'
+                elif strict_finish and finish!='stop':reason='FINISH_NONFINAL'
                 else:
                     content=getattr(message,'content',MISSING)
                     reason=('CONTENT_MISSING' if content is MISSING else 'CONTENT_NULL' if content is None
@@ -94,7 +97,7 @@ def started(role,limit):
 @harmless
 def returned(role,response):
     call=current(role)
-    if call is not None:call.update(returned=True,returned_at_utc=now(),**observation(response))
+    if call is not None:call.update(returned=True,returned_at_utc=now(),**observation(response,strict_finish=role=='feedback_verifier'))
 
 
 @harmless

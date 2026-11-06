@@ -70,16 +70,40 @@ class ProviderContractTests(unittest.TestCase):
                     self.assertEqual(calls.await_count,3 if topup else 2)
 
     def test_invalid_matrix_isolated_and_no_persistence(self):
+        from test_reading_native_pdf import Harness
         selection=select_reading_passage(SOURCE,'B1')
         for name,row in invalid_rows():
             with self.subTest(shape=name):
                 data={'questions':[row], 'passage':SOURCE,'instruction':'Read.'}
                 self.assertEqual(candidate_pool(data,'reading','B1',SOURCE,'standard',reading_selection=selection)[2],[])
-                response,traces,create,rpc=diagnostic_tests.DiagnosticTests().route(response=completion({'questions':[row]}))
-                self.assertEqual(response.status_code,422)
-                self.assertEqual(response.json()['detail']['code'],'generation_invalid')
-                self.assertEqual(create.await_count,2);self.assertFalse(traces[0]['persistence_reached'])
-                self.assertEqual(rpc.call_count,1) # action recovery only, never persist
+                # Keep legacy pure-validator coverage above; exercise the actual
+                # native-PDF route below, with the corresponding wire shape.
+                with Harness() as harness:
+                    question=harness.data['questions'][0]
+                    if name.startswith(('option_count_','options_')) or name in ('empty_option','whitespace_option','typed_option'):
+                        question['options']=row['options']
+                    elif name=='duplicate_option':question['options']=['Blue','blue','Red','Green']
+                    elif name.startswith('key_'):question['correct_index']=row['correct_index']
+                    elif name=='missing_key':question.pop('correct_index')
+                    elif name=='evidence_null':question['evidence']=None
+                    elif name in ('evidence_string','evidence_empty'):question['evidence']='Absent evidence.'
+                    elif name.startswith('question_'):question['question']=row['question']
+                    elif name=='support_long':question['evidence']='x'*3001
+                    elif name=='support_empty':question['evidence']=' '
+                    elif name=='difficulty_invalid':question['difficulty']='unknown'
+                    elif name=='index_string':question['id']='0'
+                    elif name=='type_invalid':question['type']='unknown'
+                    else:self.fail('Unmapped native negative control: '+name)
+                    traces=[]
+                    with patch.object(diag,'_emit',side_effect=lambda record:traces.append(copy.deepcopy(record))):
+                        response=harness.generate()
+                    self.assertEqual(response.status_code,422)
+                    self.assertEqual(response.json()['detail']['code'],'generation_invalid')
+                    self.assertEqual(len(harness.calls),2)
+                    self.assertTrue(all('generation' in call['text']['format']['name'] for call in harness.calls))
+                    self.assertFalse(traces[-1]['persistence_reached'])
+                    self.assertIsNone(harness.row);self.assertIsNone(harness.action)
+                    self.assertEqual(harness.writes,0)
 
     def test_bad_options_precede_bad_reference_without_repair(self):
         row=local_output([0])['questions'][0];row['options']=row['options'][:3]

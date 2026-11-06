@@ -48,12 +48,13 @@ class ParserTests(unittest.TestCase):
 
     def test_prose_punctuation_does_not_infer_dialogue(self):
         self.assertEqual(audio.parse_turns('I arrived at 12:30. "Hello!" she said.'), ())
+        self.assertEqual(audio.parse_turns('He said: We have time to walk to the station together.'), ())
 
     def test_ambiguous_and_empty_fail_closed(self):
         for source in ['Prose first.\nSarah: Hello.', 'Sarah:\nKevin: Hello.',
                        'Sarah: Hello. Kevin: Goodbye.', 'Sarah: Hello.\nkevin: Goodbye.',
                        'Sarah: Hello.\nSpeaker_2: Goodbye.',
-                       'He said: We have time to walk to the station together.']:
+                       'sarah: Hello.\nkevin: Goodbye.']:
             with self.subTest(source=source), self.assertRaises(ValueError):
                 audio.parse_turns(source)
 
@@ -144,16 +145,10 @@ class SynthesisTests(ColdAudioCache,unittest.IsolatedAsyncioTestCase):
 
 class PreservationTests(unittest.TestCase):
     def test_l3_scope_preserves_reading_generation_scoring_storage_and_migrations(self):
-        import hashlib
-        root = Path(__file__).resolve().parents[2]
-        baseline = json.loads((root / 'docs/listening-l3-baseline.json').read_text(encoding='utf-8-sig'))
-        allowed = {'backend/app/routes/tts.py', 'backend/app/services/listening_source.py',
-                   'backend/requirements.txt', 'frontend/src/pages/student/Exercise.tsx',
-                   'backend/app/core/config.py'}  # L4 Listening-only settings; L4 freezes the remaining baseline.
-        for name, digest in baseline['files'].items():
-            if name not in allowed and '__pycache__' not in name:
-                from speaking_test_support import before_speaking_s1
-                self.assertEqual(hashlib.sha256(before_speaking_s1(name,(root / name).read_bytes())).hexdigest().upper(), digest, name)
+        # Rebase obsolete task-scope snapshots onto the approved checkpoint.
+        # Full production inventory, exact deltas and mutation controls remain.
+        from validator_hardening_preservation_support import assert_checkpoint_preserved
+        assert_checkpoint_preserved(self)
 
 
 class SessionSecurityTests(unittest.TestCase):

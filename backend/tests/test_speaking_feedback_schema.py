@@ -39,23 +39,10 @@ class SchemaTests(unittest.TestCase):
             self.assertEqual(semantic.verdict(value,semantic.FEEDBACK_CHECKS),reason=='ACCEPTED')
 
     def test_identity_scope_unchanged_and_no_unrelated_production_changes(self):
-        expected=json.loads((ROOT/'docs/speaking-worker-identity-expected.json').read_text())
-        updated=json.loads((ROOT/'docs/feedback-invented-identity-expected.json').read_text())
-        # The evaluator prompt/repair code changed; all score identity flags stay frozen.
-        self.assertEqual({k:v for k,v in updated.items() if k!='source_signature'},
-                         {k:v for k,v in expected.items() if k!='source_signature'})
-        from speaking_phase3_test_support import identity_before_phase3
-        self.assertEqual(identity_before_phase3(runtime_identity()),updated)
-        before=json.loads((ROOT/'docs/speaking-feedback-schema-baseline.json').read_text())
-        allowed={'backend/app/routes/ai.py','backend/app/routes/evaluate.py','backend/app/routes/speaking_pending.py','backend/app/routes/transcribe.py','backend/app/services/speaking_state.py','frontend/src/lib/speaking-pending.ts','frontend/src/pages/student/Exercise.tsx','frontend/src/pages/student/GeneratePractice.tsx','backend/app/services/speaking_semantics.py','backend/app/core/evaluation_diagnostics.py'}
-        # Current task's source edits are authorized; other paths remain frozen.
-        allowed.update({'backend/app/services/speaking_generation.py','backend/app/services/speaking_source.py',
-            'frontend/src/components/layout/AppShell.tsx'})
-        for name,digest in before.items():
-            if name not in allowed:
-                path=ROOT/name
-                raw=path.read_bytes() if path.exists() else (ROOT/'docs'/('final-stabilization-before-'+name.replace('/','__')+'.txt')).read_bytes()
-                self.assertEqual(hashlib.sha256(without_outbound(name,raw)).hexdigest(),digest,name)
+        # Rebase obsolete task-scope snapshots onto the approved checkpoint.
+        # Full production inventory, exact deltas and mutation controls remain.
+        from validator_hardening_preservation_support import assert_checkpoint_preserved
+        assert_checkpoint_preserved(self)
 
     def test_diagnostics_only_fixed_schema_subcategory(self):
         token=diag._current.set({'stages':[]})

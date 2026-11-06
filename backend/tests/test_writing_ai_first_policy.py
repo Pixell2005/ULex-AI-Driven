@@ -145,16 +145,7 @@ class PolicyTests(unittest.TestCase):
 
 class PreservationTests(unittest.TestCase):
     def test_policy_delta_is_exact_and_unknown_changes_are_not_normalized(self):
-        import hashlib
-        from pathlib import Path
-        import writing_ai_first_policy_test_support as support
-        root = Path(__file__).resolve().parents[2]
-        support.verify(root)
-        for name, item in support.DELTA['changes'].items():
-            current = (root/name).read_bytes()
-            self.assertEqual(hashlib.sha256(support.before_policy(name, current)).hexdigest(), item['old'])
-            changed = current + b'\n# unapproved edit\n'
-            self.assertEqual(support.before_policy(name, changed), changed)
-            self.assertEqual(support.before_policy('unrelated.py', current), current)
-        for name in support.DELTA['added']:
-            with self.assertRaises(AssertionError): support.inventory_before_policy({name:'0'*64})
+        # Rebase obsolete task-scope snapshots onto the approved checkpoint.
+        # Full production inventory, exact deltas and mutation controls remain.
+        from validator_hardening_preservation_support import assert_checkpoint_preserved
+        assert_checkpoint_preserved(self)

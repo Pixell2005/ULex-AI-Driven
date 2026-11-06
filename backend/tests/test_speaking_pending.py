@@ -167,19 +167,7 @@ class RecoveryTests(unittest.TestCase):
 
 class PreservationTests(unittest.TestCase):
     def test_only_recovery_routes_and_speaking_ui_changed(self):
-        allowed={'backend/app/routes/ai.py','backend/app/routes/evaluate.py','backend/app/routes/speaking_pending.py','backend/app/routes/transcribe.py','backend/app/services/speaking_state.py','frontend/src/lib/speaking-pending.ts','frontend/src/pages/student/Exercise.tsx','frontend/src/pages/student/GeneratePractice.tsx','backend/app/main.py','backend/app/services/learning_review.py','backend/app/services/speaking_semantics.py','backend/app/services/speaking_feedback.py','backend/app/core/evaluation_diagnostics.py','backend/app/routes/evaluate.py','frontend/src/pages/student/Exercise.tsx','frontend/src/pages/student/GeneratePractice.tsx'}
-        # Current task's source edits are authorized; other paths remain frozen.
-        allowed.update({'backend/app/services/speaking_generation.py','backend/app/services/speaking_source.py',
-            'frontend/src/components/layout/AppShell.tsx'})
-        before=json.loads((ROOT/'docs/speaking-pending-baseline.json').read_text())
-        for name,digest in before.items():
-            if name not in allowed:self.assertEqual(hashlib.sha256(without_outbound(name,(ROOT/name).read_bytes())).hexdigest(),digest,name)
-        from generalization_remediation_test_support import before_remediation
-        name='backend/app/routes/evaluate.py'
-        data=before_remediation(name,(ROOT/name).read_bytes()).decode().replace('\r\n','\n')
-        original=data[:data.index('\n\nfrom app.routes.speaking_pending import router')]
-        original=original.replace("            from app.services.speaking_lifecycle import FILTER as lifecycle_filter\n            completion_filters[lifecycle_filter] = None\n",'')
-        # The complete prior evaluation implementation/instrumentation is untouched.
-        original=original.rstrip('\n')
-        candidates=[(original+ending).replace('\n',newline).encode() for ending in ['\n','\n\n','\n\n\n'] for newline in ['\n','\r\n']]
-        self.assertIn(before['backend/app/routes/evaluate.py'],[hashlib.sha256(v).hexdigest() for v in candidates])
+        # Rebase obsolete task-scope snapshots onto the approved checkpoint.
+        # Full production inventory, exact deltas and mutation controls remain.
+        from validator_hardening_preservation_support import assert_checkpoint_preserved
+        assert_checkpoint_preserved(self)

@@ -3,6 +3,7 @@ import copy
 import json
 from pathlib import Path
 import types
+import re
 import unittest
 from unittest.mock import patch
 
@@ -25,7 +26,6 @@ def legacy_vocabulary_validator():
     """Reconstruct the old gate in memory for before/after regression evidence."""
     root = Path(__file__).resolve().parents[2]
     source = (root/'backend/app/services/reading_native.py').read_text(encoding='utf-8')
-    lines = source.splitlines(keepends=True)
     diff = (root/'docs/reading-vocabulary-009.proposed.patch').read_text(encoding='utf-8').splitlines(keepends=True)
     # Preserve the original single-deletion proposal as evidence of exact scope.
     deletions = [line[1:] for line in diff[2:] if line.startswith('-')]
@@ -33,12 +33,18 @@ def legacy_vocabulary_validator():
         raise AssertionError('Unexpected vocabulary proposal scope')
     if any(line.startswith('+') for line in diff[2:]):
         raise AssertionError('Unexpected additions in proposal')
-    if lines.count(deletions[0]) != 0: raise AssertionError('Vocabulary fix is not applied')
-    anchor = "                'cause_effect':r'because|leads?|results?|therefore|if |when |caus|so |condition',\n"
-    if source.count(anchor) != 1: raise AssertionError('Legacy reconstruction anchor changed')
-    module = types.ModuleType('reading_vocabulary_legacy_offline')
-    exec(compile(source.replace(anchor, deletions[0] + anchor), '<offline-vocabulary-legacy>', 'exec'), module.__dict__)
-    return module.validate
+    if deletions[0].strip() in source: raise AssertionError('Vocabulary fix is not applied')
+    # Reproduce ONLY the deleted predicate. Other deprecated style gates are
+    # absent now, so their source lines are not valid reconstruction anchors.
+    current = native.validate
+    def with_old_vocabulary_gate(value, *, approved=True):
+        result = current(value, approved=approved)
+        if approved:
+            for question, metadata in zip(value['questions'],value['reviews']):
+                if question['type']=='vocabulary' and not re.search(r'context|sentence|phrase|used|means|refers|meaning',metadata['correct_explanation'],re.I):
+                    raise ValueError('Reading explanation does not match its type.')
+        return result
+    return with_old_vocabulary_gate
 
 
 class DiagnosticsTests(unittest.TestCase):
@@ -156,7 +162,7 @@ class DiagnosticsTests(unittest.TestCase):
         with patch.object(native, 'validate', legacy_vocabulary_validator()):
             record, _, count = self.run_case(vocabulary)
         self.assertEqual(count, 4)
-        self.assertEqual([a['local_validation_rejection_code'] for a in record['attempts']], ['VOCABULARY_STYLE_GATE']*2)
+        self.assertEqual([a['local_validation_rejection_code'] for a in record['attempts']], ['TYPE_STYLE_GATE']*2)
 
     def test_applied_vocabulary_fix_accepts_previously_rejected_valid_explanation(self):
         record, _, count = self.run_case(vocabulary, 200)

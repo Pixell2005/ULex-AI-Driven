@@ -125,7 +125,11 @@ def parse_turns(script: str) -> tuple[Turn, ...]:
     labels = list(LABEL.finditer(script))
     suspects = list(SUSPECT.finditer(script))
     if not labels:
-        if suspects:
+        # With no valid turns, a mixed-case prose prefix is narration, not a
+        # malformed multi-word name. In dialogue mode EVERY suspect still has
+        # to be a valid label below; lowercase/numbered/empty turns stay closed.
+        narrative_prefix = re.compile(r"[A-Z][a-z]+(?:[ \t]+[a-z][A-Za-z'\-]*){1,2}\Z")
+        if any(not narrative_prefix.fullmatch(s.group().strip().rstrip(':').strip()) for s in suspects):
             raise ValueError('Ambiguous speaker labels.')
         return ()
     if len(labels) > MAX_TURNS or script[:labels[0].start()].strip() or len(suspects) != len(labels):

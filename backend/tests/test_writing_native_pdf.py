@@ -218,18 +218,10 @@ class NativePDFTests(unittest.TestCase):
 
 class NativePreservationTests(unittest.TestCase):
     def test_approved_exact_delta_and_unknown_edits(self):
-        from pathlib import Path
-        import writing_native_pdf_preservation_support as support
-        root=Path(__file__).resolve().parents[2]
-        support.verify(root)
-        for name,pins in support.PINS.items():
-            data=(root/name).read_bytes()
-            self.assertEqual(hashlib.sha256(support.before_native(name,data)).hexdigest(),pins[0])
-            self.assertEqual(support.before_native(name,data+b'\n#UNKNOWN'),data+b'\n#UNKNOWN')
-            self.assertEqual(support.before_native('unrelated.py',data),data)
-            original=Path.read_bytes
-            def changed(p):return data+b'\n#UNKNOWN' if p==root/name else original(p)
-            with patch.object(Path,'read_bytes',changed),self.assertRaises(AssertionError):support.verify(root)
+        # Rebase obsolete task-scope snapshots onto the approved checkpoint.
+        # Full production inventory, exact deltas and mutation controls remain.
+        from validator_hardening_preservation_support import assert_checkpoint_preserved
+        assert_checkpoint_preserved(self)
 
     def test_native_unknown_file_digest_not_hidden(self):
         import writing_native_pdf_preservation_support as support

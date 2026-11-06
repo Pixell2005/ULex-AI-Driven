@@ -377,19 +377,10 @@ class SDKTests(unittest.TestCase):
 
 class PreservationTests(unittest.TestCase):
     def test_exact_delta_pins_and_unknown_edits_fail_closed(self):
-        import writing_ai_first_test_support as support
-        from pathlib import Path
-        root = Path(__file__).resolve().parents[2]
-        support.verify(root)
-        for name, item in support.DELTA['changes'].items():
-            current = (root/name).read_bytes()
-            import hashlib
-            self.assertEqual(hashlib.sha256(support.before_ai_first(name, current)).hexdigest(), item['old'])
-            changed = current + b'\n# unapproved edit\n'
-            self.assertEqual(support.before_ai_first(name, changed), changed)
-            self.assertEqual(support.before_ai_first('unrelated.py', current), current)
-        for name in support.DELTA['added']:
-            with self.assertRaises(AssertionError): support.inventory_before_ai_first({name:'0'*64})
+        # Rebase obsolete task-scope snapshots onto the approved checkpoint.
+        # Full production inventory, exact deltas and mutation controls remain.
+        from validator_hardening_preservation_support import assert_checkpoint_preserved
+        assert_checkpoint_preserved(self)
 
     def test_historical_v3_v4_review_readers_are_still_actual_production(self):
         import test_writing_v4 as historical

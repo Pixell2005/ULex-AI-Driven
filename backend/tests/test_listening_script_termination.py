@@ -82,7 +82,7 @@ class TerminationTests(unittest.TestCase):
         for suffix in ('The next trial will establish whether','The next trial begins tomorrow',
                        'The next trial begins tomorrow…','The next trial begins tomorrow;','The next trial begins tomorrow:'):
             with self.subTest(suffix=suffix),self.assertRaises(spoken.ScriptInvalid) as error:
-                spoken.validate_script(REPORT+' '+suffix)
+                spoken.validate_generated_script(REPORT+' '+suffix)
             self.assertEqual(error.exception.script_parser_reason,'TRAILING_UNTERMINATED_TEXT')
         for opening,closing in CLOSERS:
             with self.subTest(closing=closing),self.assertRaises(spoken.ScriptInvalid):

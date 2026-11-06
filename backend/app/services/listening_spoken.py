@@ -13,7 +13,7 @@ REASONS = frozenset(('SCRIPT_TYPE', 'SCRIPT_LENGTH', 'SCRIPT_CONTROL_CHARACTER',
     'SCRIPT_METADATA_OR_LIST', 'SCRIPT_DIALOGUE_FORMAT', 'SCRIPT_INCOMPLETE_SENTENCE',
     'SCRIPT_SENTENCE_COUNT', 'SCRIPT_PARAGRAPH_LIMIT'))
 PARSER_REASONS = frozenset(('PENDING_AT_PARAGRAPH', 'PUNCTUATION_ONLY_UNIT', 'TRAILING_UNTERMINATED_TEXT'))
-_END = re.compile(r'(?:\.(?:[ \t]+\.){2,}|[.!?]+)')
+_END = re.compile(r'(?:\.(?:[ \t]+\.){2,}|[.!?]+|\u2026+)')
 LENGTH_BUCKETS = frozenset(('NOT_TEXT','BELOW_1000','FROM_1000_TO_1999','FROM_2000_TO_2799',
                           'NEAR_LIMIT_2800_2999','AT_LIMIT_3000','OVER_LIMIT'))
 ENDING_CATEGORIES = frozenset(('NOT_TEXT','EMPTY','ASCII_TERMINATOR','TERMINATOR_WITH_CLOSERS',
@@ -99,7 +99,7 @@ def _units(text):
             fragment = text[cursor:end]
             if following and fragment.count('(') > fragment.count(')'): continue
             if following and following[0].islower() and (
-                    any(c in '\"\'' or unicodedata.category(c)=='Pf' for c in terminal) or match[0].count('.') >= 3):
+                    any(c in '\"\'' or unicodedata.category(c)=='Pf' for c in terminal) or match[0].count('.') >= 3 or '\u2026' in match[0]):
                 continue  # quoted attribution or an ellipsis inside an utterance
             if not _words(fragment) and not re.search(r'[0-9]', fragment):
                 raise ScriptInvalid('SCRIPT_INCOMPLETE_SENTENCE', parser_reason='PUNCTUATION_ONLY_UNIT')
@@ -144,6 +144,24 @@ def inspect_script(script):
 
 def validate_script(script):
     inspect_script(script)
+
+
+def validate_generated_script(script):
+    """New Joint output must resolve pauses; saved readers retain old scripts.
+
+    An ellipsis is a pause, not evidence that a paragraph/turn is complete.
+    ASCII and Unicode forms have identical rules without rewriting either.
+    Grammar and meaning still require the mandatory PDF Semantic Verifier.
+    """
+    validate_script(script)
+    from app.services.listening_audio import parse_turns
+    turns = parse_turns(script)
+    pieces = [t.text for t in turns] if turns else re.split(r'\n\s*\n', script)
+    for piece in pieces:
+        tail = piece.rstrip()
+        while tail and _closing_punctuation(tail[-1]): tail = tail[:-1].rstrip()
+        if re.search(r'(?:\.{3,}|\.(?:[ \t]+\.){2,}|\u2026+)$', tail):
+            raise ScriptInvalid('SCRIPT_INCOMPLETE_SENTENCE', parser_reason='TRAILING_UNTERMINATED_TEXT')
 
 
 def narration_units(script):

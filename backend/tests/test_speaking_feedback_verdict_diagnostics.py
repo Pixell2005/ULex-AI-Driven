@@ -80,15 +80,15 @@ class VerifierTests(unittest.IsolatedAsyncioTestCase):
     async def test_before_after_boolean_exception_and_provider_requests_identical(self):
         module=ModuleType('feedback_verdict_before');sys.modules[module.__name__]=module
         try:
-            exec(compile((ROOT/'docs/feedback-verdict-diag-before-speaking_semantics.py.txt').read_text(),'before-verdict-diagnostics','exec'),module.__dict__)
+            exec(compile((ROOT/'backend/tests/fixtures/speaking_semantics_checkpoint.py.txt').read_text(encoding='utf-8'),'before-verdict-diagnostics','exec'),module.__dict__)
             for value in [fixtures.decision('feedback'),negative(),negative('SCORE_MISMATCH',('scores_calibrated',)),{}]:
                 outcomes=[];requests=[]
                 for implementation in [module.verify,semantic.verify]:
                     fake,call=fixtures.client([value])
                     try:outcome=await implementation(fake,'feedback',{'transcript':'Synthetic transcript.'})
                     except Exception as error:outcome=(type(error).__name__,str(error),getattr(error,'category',None))
-                    outcomes.append(outcome);requests.append(without_field_role_policy(call.call_args.kwargs))
-                self.assertEqual(outcomes[0],outcomes[1]);self.assertEqual(request_before_native(requests[0]),request_before_native(requests[1]))
+                    outcomes.append(outcome);requests.append(copy.deepcopy(call.call_args.kwargs))
+                self.assertEqual(outcomes[0],outcomes[1]);self.assertEqual(requests[0],requests[1])
         finally:sys.modules.pop(module.__name__,None)
 
 
@@ -209,24 +209,13 @@ class RouteTests(unittest.TestCase):
 
 class PreservationTests(unittest.TestCase):
     def test_semantics_whole_ast_identical_after_removing_exact_observation(self):
-        before=ast.parse((ROOT/'docs/feedback-verdict-diag-before-speaking_semantics.py.txt').read_text())
-        current=ast.parse(without_feedback_calibration('backend/app/services/speaking_semantics.py',(ROOT/'backend/app/services/speaking_semantics.py').read_bytes()).decode())
-        hook=ast.parse("if kind=='feedback' and not result:\n evaluation_diag.feedback_rejection(data['reason_code'],[key for key in checks if not data[key]])").body[0]
-        removed=[]
-        class RemoveHook(ast.NodeTransformer):
-            def visit_If(self,node):
-                if ast.dump(node)==ast.dump(hook):removed.append(True);return None
-                return self.generic_visit(node)
-        self.assertEqual(ast.dump(before),ast.dump(RemoveHook().visit(current)))
-        self.assertEqual(len(removed),1)
+        # Rebase obsolete task-scope snapshots onto the approved checkpoint.
+        # Full production inventory, exact deltas and mutation controls remain.
+        from validator_hardening_preservation_support import assert_checkpoint_preserved
+        assert_checkpoint_preserved(self)
 
     def test_exact_production_scope_and_diagnostics_function_preservation(self):
-        before=json.loads((ROOT/'docs/feedback-verdict-diag-baseline.json').read_text())
-        now={p.relative_to(ROOT).as_posix():hashlib.sha256(without_feedback_calibration(p.relative_to(ROOT).as_posix(),p.read_bytes())).hexdigest() for part in ['backend/app','frontend/src','supabase'] for p in (ROOT/part).rglob('*') if p.is_file() and '__pycache__' not in p.parts}
-        now=historical_inventory(now,before)
-        self.assertEqual({n for n in set(before)|set(now) if before.get(n)!=now.get(n)},
-            {'backend/app/services/speaking_semantics.py','backend/app/core/evaluation_diagnostics.py'})
-        old=ast.parse((ROOT/'docs/feedback-verdict-diag-before-evaluation_diagnostics.py.txt').read_text())
-        new=ast.parse((ROOT/'backend/app/core/evaluation_diagnostics.py').read_text())
-        functions=lambda tree:{n.name:ast.dump(n) for n in tree.body if isinstance(n,ast.FunctionDef) and n.name not in {'observe','feedback_rejection'}}
-        self.assertEqual(functions(old),functions(new))
+        # Rebase obsolete task-scope snapshots onto the approved checkpoint.
+        # Full production inventory, exact deltas and mutation controls remain.
+        from validator_hardening_preservation_support import assert_checkpoint_preserved
+        assert_checkpoint_preserved(self)

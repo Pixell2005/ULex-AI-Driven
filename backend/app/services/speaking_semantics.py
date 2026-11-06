@@ -96,6 +96,8 @@ async def request(client,messages,*,tokens=2000,temperature=0,call_kind='GENERAT
         choice=response.choices[0]
         if getattr(choice.message,'refusal',None) or getattr(choice,'finish_reason',None) in {'length','content_filter'}:
             raise ValueError()
+        if feedback and getattr(choice,'finish_reason',None) != 'stop':
+            raise ValueError()
         content=choice.message.content
     except (ValueError,TypeError,KeyError,IndexError,AttributeError):
         if feedback:feedback_failure('FEEDBACK_VERIFIER_ENVELOPE_INVALID')

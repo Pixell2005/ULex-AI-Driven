@@ -58,7 +58,8 @@ class FormatRegressionTests(unittest.TestCase):
                             options[0], options[key] = options[key], options[0]
                     self.assertEqual(h.generate().status_code, 200)
                     if Harness is ListeningHarness: self.assertEqual(h.prepare().status_code, 200)
-                    response = h.evaluate(key) if Harness is ListeningHarness else h.evaluate(index=key)
+                    # Harness index is an offset from each canonical saved key.
+                    response = h.evaluate(index=0)
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual(response.json()['score'], 100)
                     self.assertEqual(len(h.calls), 2)

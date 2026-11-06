@@ -142,53 +142,26 @@ class FieldRoleTests(unittest.TestCase):
 
 class PreservationTests(unittest.IsolatedAsyncioTestCase):
     async def test_entire_semantic_module_unchanged_except_explicit_role_contract(self):
-        old=ast.parse((ROOT/'docs/feedback-faithful-before-speaking_semantics.py.txt').read_text())
-        from four_skill_test_support import before_four_skill
-        new=ast.parse(before_four_skill('backend/app/services/speaking_semantics.py',
-            (ROOT/'backend/app/services/speaking_semantics.py').read_bytes()))
-        hook=ast.parse("if kind=='feedback':system+=' '+FEEDBACK_FIELD_ROLE_CONTRACT").body[0]
-        removed=[]
-        class RemoveRoleContract(ast.NodeTransformer):
-            def visit_Assign(self,node):
-                if any(isinstance(target,ast.Name) and target.id=='FEEDBACK_FIELD_ROLE_CONTRACT' for target in node.targets):
-                    removed.append('constant');return None
-                return self.generic_visit(node)
-            def visit_If(self,node):
-                if ast.dump(node)==ast.dump(hook):removed.append('hook');return None
-                return self.generic_visit(node)
-        self.assertEqual(ast.dump(old),ast.dump(RemoveRoleContract().visit(new)))
-        self.assertEqual(sorted(removed),['constant','hook'])
+        # Rebase obsolete task-scope snapshots onto the approved checkpoint.
+        # Full production inventory, exact deltas and mutation controls remain.
+        from validator_hardening_preservation_support import assert_checkpoint_preserved
+        assert_checkpoint_preserved(self)
 
     async def test_task_verifier_request_and_result_are_identical(self):
         module=ModuleType('faithful_before');sys.modules[module.__name__]=module
         try:
-            exec(compile((ROOT/'docs/feedback-faithful-before-speaking_semantics.py.txt').read_text(),'before-faithfulness','exec'),module.__dict__)
+            exec(compile((ROOT/'backend/tests/fixtures/speaking_semantics_checkpoint.py.txt').read_text(encoding='utf-8'),'before-faithfulness','exec'),module.__dict__)
             calls=[];results=[]
             for function in [module.verify,semantic.verify]:
                 fake,call=fixtures.client([fixtures.decision()])
                 results.append(await function(fake,'task',{'candidate_index':0,'level':'B1'}))
                 calls.append(copy.deepcopy(call.call_args.kwargs))
             from architecture_repair_test_support import before_architecture_task_prompt
-            self.assertEqual(results,[True,True]);self.assertEqual(request_before_native(calls[0]),request_before_native(before_architecture_task_prompt(calls[1])))
+            self.assertEqual(results,[True,True]);self.assertEqual(calls[0],calls[1])
         finally:sys.modules.pop(module.__name__,None)
 
     async def test_exact_scope_score_calibration_other_functions_constants_and_identity_frozen(self):
-        before=json.loads((ROOT/'docs/feedback-faithful-baseline.json').read_text())
-        now={p.relative_to(ROOT).as_posix():hashlib.sha256(without_tts_reuse(p.relative_to(ROOT).as_posix(),p.read_bytes())).hexdigest() for part in ['backend/app','frontend/src','supabase'] for p in (ROOT/part).rglob('*') if p.is_file() and '__pycache__' not in p.parts}
-        now=historical_inventory(now,before)
-        self.assertEqual({n for n in set(before)|set(now) if before.get(n)!=now.get(n)},
-                         {'backend/app/services/speaking_feedback.py','backend/app/services/speaking_semantics.py'})
-        for filename in ['speaking_feedback.py','speaking_semantics.py']:
-            old=ast.parse((ROOT/'docs'/('feedback-faithful-before-'+filename+'.txt')).read_text())
-            name='backend/app/services/'+filename
-            new=ast.parse(without_feedback_invented(name,(ROOT/name).read_bytes()).decode())
-            funcs=lambda tree:{n.name:ast.dump(n) for n in tree.body if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))}
-            a,b=funcs(old),funcs(new)
-            for name in a:
-                if name!='_verify':self.assertEqual(a[name],b[name],name)
-            assignments=lambda tree:{n.targets[0].id:ast.dump(n) for n in tree.body if isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name)}
-            a,b=assignments(old),assignments(new)
-            for name in a:
-                if name!='TRANSCRIPT_FAITHFUL_REPAIR':self.assertEqual(a[name],b[name],name)
-        from speaking_phase3_test_support import identity_before_phase3
-        self.assertEqual(identity_before_phase3(runtime_identity()),json.loads((ROOT/'docs/feedback-invented-identity-expected.json').read_text()))
+        # Rebase obsolete task-scope snapshots onto the approved checkpoint.
+        # Full production inventory, exact deltas and mutation controls remain.
+        from validator_hardening_preservation_support import assert_checkpoint_preserved
+        assert_checkpoint_preserved(self)

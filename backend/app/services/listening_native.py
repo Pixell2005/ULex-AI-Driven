@@ -107,7 +107,7 @@ def strict(raw):
     return json.loads(raw, object_pairs_hook=unique, parse_constant=lambda _: (_ for _ in ()).throw(ValueError('Invalid number.')))
 
 
-def validate(value, *, require_all_types=True):
+def validate(value, *, require_all_types=True, generation=False):
     metadata.validation_stage('SNAPSHOT_FIELDS')
     if type(value) is not dict or set(value) != {'version','owner','material','action','level','source','objective','script','questions'} or type(value['version']) is not int or value['version'] != 1:
         raise ValueError('Invalid Listening snapshot.')
@@ -121,11 +121,11 @@ def validate(value, *, require_all_types=True):
         raise ValueError('Invalid Listening provenance.')
     metadata.validation_stage('SCRIPT_CONTENT')
     text(value['objective'],400); text(value['script'],3000)
-    from app.services.listening_spoken import validate_script
+    from app.services.listening_spoken import validate_script, validate_generated_script
     from app.services.listening_audio import parse_turns
     from app.services.listening_narration import narration_chunks
     metadata.validation_stage('SCRIPT_FORMAT')
-    validate_script(value['script'])
+    (validate_generated_script if generation else validate_script)(value['script'])
     if not parse_turns(value['script']): narration_chunks(value['script'])
     rows=value['questions']
     metadata.validation_stage('QUESTIONS')
@@ -288,6 +288,8 @@ async def generate(content, level, identity, recent=None, scores=None):
         'Keep the opening self-contained and resolve references in the spoken context. Use at most six natural paragraphs for narration. '
         'Speaker labels must match the audio format: Speaker 1 or up to three capitalized name parts with letters, apostrophes or hyphens. '
         'Every narration sentence and dialogue turn must be complete and end with sentence punctuation; short contextual replies are allowed. '
+        'Close every paragraph and dialogue turn with a full stop, question mark or exclamation mark; '
+        'an ASCII or Unicode ellipsis is allowed only as an internal pause followed by a complete continuation. '
         'The 3000-character ceiling is not a target: prefer a concise self-contained script comfortably below it when the source and CEFR permit. '
         'Leave room in the output budget for all five questions, option explanations, evidence and complete JSON. '
         'Finish the last sentence; never cut a sentence or add unsupported filler to meet a length target. '
@@ -347,7 +349,7 @@ async def generate(content, level, identity, recent=None, scores=None):
                 metadata.evidence(candidate,canonical)
                 candidate=canonical
                 with metadata.validating():
-                    value=validate({'version':1,**identity,'level':level,'source':{'kind':'NATIVE_PDF','sha256':digest(content),'byte_count':len(content)},**candidate})
+                    value=validate({'version':1,**identity,'level':level,'source':{'kind':'NATIVE_PDF','sha256':digest(content),'byte_count':len(content)},**candidate},generation=True)
                 value=_vary_option_positions(value)
                 candidate={k:value[k] for k in SCHEMA['properties']}
                 metadata.local_passed()
