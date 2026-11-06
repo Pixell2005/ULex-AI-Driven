@@ -5,13 +5,14 @@ import ts from 'typescript';
 import { expect,it,vi } from 'vitest';
 import { findAuthUser } from '../../supabase/functions/_shared/auth-users';
 import { approveRegistration,ApprovalError } from '../../supabase/functions/_shared/registration-approval';
+import * as accountValidation from '../../supabase/functions/_shared/account-validation';
 // Execute the real Deno entrypoint with injected SDK/env. No provider or Deno runtime.
 function teacherFixture() {
  const admin={listUsers:vi.fn().mockResolvedValue({data:{users:[]},error:null}),inviteUserByEmail:vi.fn().mockResolvedValue({data:{user:{id:'invited'}},error:null}),deleteUser:vi.fn().mockResolvedValue({error:null})};
  const values={role:'admin',status:'Active',existing:null as any,lookupError:null as any,profileError:null as any};
  const from=vi.fn(()=>{
   let caller=false;
-  const query={select(){return query;},eq(key:string,value:string){caller=key==='id'&&value==='caller';return query;},async maybeSingle(){return caller?{data:{id:'caller',role:values.role,status:values.status},error:null}:{data:values.existing,error:values.lookupError};},async insert(){return {error:values.profileError};}};
+  const query={select(){return query;},ilike(){return query;},eq(key:string,value:string){caller=key==='id'&&value==='caller';return query;},async maybeSingle(){return caller?{data:{id:'caller',role:values.role,status:values.status},error:null}:{data:values.existing,error:values.lookupError};},async insert(){return {error:values.profileError};}};
   return query;
  });
  const service={from,auth:{admin}},user={auth:{getUser:vi.fn().mockResolvedValue({data:{user:{id:'caller'}},error:null})}};
@@ -21,10 +22,10 @@ function entrypoint(name:string,clients:any[]) {
  let handler!:(request:Request)=>Promise<Response>;
  const source=readFileSync(new URL(`../../supabase/functions/${name}/index.ts`,import.meta.url),'utf8');
  const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- runInNewContext(code,{exports:{},require:(name:string)=>name.startsWith('jsr:')?{createClient:()=>clients.shift()}:name.includes('auth-users')?{findAuthUser}:{approveRegistration,ApprovalError},Deno:{env:{get:(name:string)=>name==='SITE_URL'?'https://fixture.invalid':'offline-fixture'},serve:(fn:any)=>{handler=fn;}},Request,Response,console:{error:vi.fn()}});
+ runInNewContext(code,{exports:{},require:(name:string)=>name.startsWith('jsr:')?{createClient:()=>clients.shift()}:name.includes('account-validation')?accountValidation:name.includes('auth-users')?{findAuthUser}:{approveRegistration,ApprovalError},Deno:{env:{get:(name:string)=>name==='SITE_URL'?'https://fixture.invalid':'offline-fixture'},serve:(fn:any)=>{handler=fn;}},Request,Response,console:{error:vi.fn()}});
  return handler;
 }
-function request() { return new Request('https://fixture.invalid',{method:'POST',headers:{Authorization:'Bearer offline-fixture','Content-Type':'application/json'},body:JSON.stringify({name:'Teacher',email:'teacher@fixture.invalid'})}); }
+function request(body = {name:"Teacher",email:"teacher@fixture.invalid"} as Record<string, unknown>) { return new Request('https://fixture.invalid',{method:'POST',headers:{Authorization:'Bearer offline-fixture','Content-Type':'application/json'},body:JSON.stringify(body)}); }
 it('create-teacher finds later-page duplicate and sends no invitation',async()=>{
  const f=teacherFixture();f.admin.listUsers.mockResolvedValueOnce({data:{users:Array.from({length:100},(_,i)=>({id:`other${i}`,email:`other${i}@fixture.invalid`}))},error:null}).mockResolvedValueOnce({data:{users:[{id:'existing',email:'teacher@fixture.invalid'}]},error:null});
  const response=await entrypoint('create-teacher',[f.user,f.service])(request());expect(response.status).toBe(409);expect(f.admin.listUsers).toHaveBeenCalledTimes(2);expect(f.admin.inviteUserByEmail).not.toHaveBeenCalled();
@@ -54,4 +55,13 @@ it('privileged entrypoint denies Teacher and inactive Admin before provisioning'
   const req=new Request('https://fixture.invalid',{method:'POST',headers:{Authorization:'Bearer offline-fixture','Content-Type':'application/json'},body:JSON.stringify({name:'Teacher',email:'teacher@fixture.invalid',registration_id:'reg',assigned_class_id:'class'})});
   expect((await entrypoint(name,[f.user,f.service])(req)).status).toBe(403);expect(f.admin.listUsers).not.toHaveBeenCalled();expect(f.admin.inviteUserByEmail).not.toHaveBeenCalled();
  }
+});
+
+it.each([{name:'  ',email:'teacher@fixture.invalid'},{name:'1234',email:'teacher@fixture.invalid'},{name:'Teacher',email:'abc@'},{name:'Teacher',email:'teacher@fixture.invalid',phone:'0987654'}])('invalid Teacher input never provisions %j',async(body)=>{
+ const f=teacherFixture();const response=await entrypoint('create-teacher',[f.user,f.service])(request(body));
+ expect(response.status).toBe(400);expect((await response.json()).field_errors).toBeTruthy();expect(f.admin.inviteUserByEmail).not.toHaveBeenCalled();expect(f.from).not.toHaveBeenCalled();
+});
+
+it('Teacher existing profile duplicate returns inline email error without invite',async()=>{
+ const f=teacherFixture();f.values.existing={id:'duplicate'};const res=await entrypoint('create-teacher',[f.user,f.service])(request());expect(res.status).toBe(409);expect((await res.json()).field_errors.email).toBeTruthy();expect(f.admin.inviteUserByEmail).not.toHaveBeenCalled();
 });
