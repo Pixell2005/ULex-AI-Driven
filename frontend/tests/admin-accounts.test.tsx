@@ -71,9 +71,9 @@ it("class dialog closes without changes and Escape restores the compact page", a
   expect(host.querySelector('[role="dialog"]')).toBeNull(); expect(host.querySelector("select")).toBeNull(); expect(api.enrollment).not.toHaveBeenCalled();
 });
 it("Student profile saves only allowed fields, read-only email and no role dropdown", async () => {
-  await mount(manage()); await click("Edit Profile"); await fill("Name", "Edited Student"); await fill("NIM", "456"); await fill("Phone", "+62 812");
+  await mount(manage()); await click("Edit Profile"); await fill("Name", "Edited Student"); await fill("NIM", "456"); await fill("Phone", "+62 812-3456-7890");
   await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
-  expect(api.edit).toHaveBeenCalledWith("student", student.id, { name: "Edited Student", nim: "456", phone: "+62 812" }); expect(changed).toHaveBeenCalledOnce();
+  expect(api.edit).toHaveBeenCalledWith("student", student.id, { name: "Edited Student", nim: "456", phone: "+6281234567890" }); expect(changed).toHaveBeenCalledOnce();
   expect(host.querySelector('input[type="email"]')).toBeNull(); expect(host.textContent).not.toContain("role");
 });
 it("initial NULL level requires confirmation and reload displays assigned B1", async () => {
@@ -154,4 +154,13 @@ it("Teacher dialog has visible header close and Escape returns to teacher list",
   expect(document.activeElement).toBe(host.querySelector('button[aria-label="Close Teacher Account"]'));
   await act(async()=>document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true})));
   expect(host.querySelector('[aria-label="Teacher account"]')).toBeNull();expect(api.edit).not.toHaveBeenCalled();
+});
+
+it("profile submit cannot bypass shared validation for Student or Teacher",async()=>{
+ await mount(manage({...student, name:"1234"}));await click("Edit Profile");
+ await act(async()=>host.querySelector("form")!.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true})));expect(api.edit).not.toHaveBeenCalled();
+});
+it("Teacher profile uses same phone normalization",async()=>{
+ await mount(manage({...student,id:"teacher"},"teacher"));await click("Edit Profile");await fill("Phone","+62 812-3456-7890");await act(async()=>host.querySelector("form")!.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true})));
+ expect(api.edit).toHaveBeenCalledWith("teacher","teacher",{name:"Test Student",phone:"+6281234567890"});
 });

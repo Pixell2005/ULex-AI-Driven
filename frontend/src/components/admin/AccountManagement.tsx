@@ -1,3 +1,4 @@
+import { nameError, phoneError, nimError, normalizePhone } from "../../lib/account-validation";
 import { userError } from "../../lib/errors";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -50,6 +51,10 @@ export default function AccountManagement({ account, role, classes = [], members
   const [managingClasses, setManagingClasses] = useState(false);
   const [confirmation, setConfirmation] = useState<{ label: string; action: () => Promise<unknown>; message: string; reload: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const profileErrors = { name: nameError(name), phone: phoneError(phone), nim: role === "student" ? nimError(nim) : undefined };
+  const profileInvalid = Object.values(profileErrors).some(Boolean);
+  const profileFieldError = (field: keyof typeof profileErrors) => profileErrors[field] ? <span role="alert" className="block text-xs text-danger mt-1">{profileErrors[field]}</span> : null;
+  const saveProfile = () => { if (profileInvalid) return; run(() => editAdminAccount(role, account.id, { name: name.trim(), ...(role === "student" ? { nim: nim.trim() } : {}), phone: phone.trim() ? normalizePhone(phone) : null }), "Profile saved."); };
   const pending = useRef(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -114,12 +119,12 @@ export default function AccountManagement({ account, role, classes = [], members
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2"><button className={button} disabled={busy} onClick={() => setSettingLevel(false)}>Cancel</button><button className={primary} disabled={busy || !level} onClick={() => run(() => setInitialLevel(account.id, level), "Initial level assigned.")}>{busy ? "Saving…" : "Confirm Level"}</button></div>
       </AccountDialog>}
       {editing && <AccountDialog title="Edit Student Profile" busy={busy} onClose={() => setEditing(false)}>
-        <form className="space-y-4" onSubmit={e => { e.preventDefault(); run(() => editAdminAccount(role, account.id, { name: name.trim(), nim: nim.trim(), phone: phone.trim() || null }), "Profile saved."); }}>
-          <label className="block text-xs text-gray-500">Name<input aria-label="Name" disabled={busy} required maxLength={120} value={name} onChange={e => setName(e.target.value)} className={`${input} mt-1.5`} /></label>
-          <label className="block text-xs text-gray-500">NIM<input aria-label="NIM" disabled={busy} required maxLength={50} value={nim} onChange={e => setNim(e.target.value)} className={`${input} mt-1.5`} /></label>
-          <label className="block text-xs text-gray-500">Phone<input aria-label="Phone" disabled={busy} maxLength={40} value={phone} onChange={e => setPhone(e.target.value)} className={`${input} mt-1.5`} /></label>
+        <form className="space-y-4" onSubmit={e => { e.preventDefault(); saveProfile(); }}>
+          <label className="block text-xs text-gray-500">Name<input aria-label="Name" disabled={busy} required maxLength={120} value={name} onChange={e => setName(e.target.value)} className={`${input} mt-1.5`} />{profileFieldError("name")}</label>
+          <label className="block text-xs text-gray-500">NIM<input aria-label="NIM" disabled={busy} required maxLength={50} value={nim} onChange={e => setNim(e.target.value)} className={`${input} mt-1.5`} />{profileFieldError("nim")}</label>
+          <label className="block text-xs text-gray-500">Phone<input aria-label="Phone" disabled={busy} maxLength={40} value={phone} onChange={e => setPhone(e.target.value)} className={`${input} mt-1.5`} />{profileFieldError("phone")}</label>
           <p className="text-xs text-gray-500 break-words">Email: {account.email}</p>{feedback}
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2"><button type="button" className={button} disabled={busy} onClick={() => setEditing(false)}>Cancel</button><button className={primary} disabled={busy || !name.trim() || !nim.trim()}>{busy ? "Saving…" : "Save Profile"}</button></div>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2"><button type="button" className={button} disabled={busy} onClick={() => setEditing(false)}>Cancel</button><button className={primary} disabled={busy || profileInvalid}>{busy ? "Saving…" : "Save Profile"}</button></div>
         </form>
       </AccountDialog>}
       {managingClasses && <AccountDialog title="Manage Classes" busy={busy} onClose={() => { setManagingClasses(false); setConfirmation(null); }}>
@@ -151,12 +156,12 @@ export default function AccountManagement({ account, role, classes = [], members
       </button>
       <button className={button} disabled={busy} onClick={() => setConfirmation({ label: `Request a password reset for ${account.name}?`, action: () => resetAdminAccountPassword(role, account.id), message: "Password reset requested. If eligible, the account holder will receive recovery instructions.", reload: false })}>Send Password Reset</button>
     </div>
-    {editing && <form className="space-y-3" onSubmit={e => { e.preventDefault(); run(() => editAdminAccount(role, account.id, { name: name.trim(), phone: phone.trim() || null, ...(role === "student" ? { nim: nim.trim() } : {}) }), "Profile saved."); }}>
-      <label className="block text-xs text-gray-500">Name<input aria-label="Name" required maxLength={120} value={name} onChange={e => setName(e.target.value)} className={input} /></label>
-      {role === "student" && <label className="block text-xs text-gray-500">NIM<input aria-label="NIM" required maxLength={50} value={nim} onChange={e => setNim(e.target.value)} className={input} /></label>}
-      <label className="block text-xs text-gray-500">Phone<input aria-label="Phone" maxLength={40} value={phone} onChange={e => setPhone(e.target.value)} className={input} /></label>
+    {editing && <form className="space-y-3" onSubmit={e => { e.preventDefault(); saveProfile(); }}>
+      <label className="block text-xs text-gray-500">Name<input aria-label="Name" required maxLength={120} value={name} onChange={e => setName(e.target.value)} className={input} />{profileFieldError("name")}</label>
+      {role === "student" && <label className="block text-xs text-gray-500">NIM<input aria-label="NIM" required maxLength={50} value={nim} onChange={e => setNim(e.target.value)} className={input} />{profileFieldError("nim")}</label>}
+      <label className="block text-xs text-gray-500">Phone<input aria-label="Phone" maxLength={40} value={phone} onChange={e => setPhone(e.target.value)} className={input} />{profileFieldError("phone")}</label>
       <p className="text-sm text-gray-500">Email: {account.email}</p>
-      <button className={button} disabled={busy || !name.trim() || (role === "student" && !nim.trim())}>Save Profile</button>
+      <button className={button} disabled={busy || profileInvalid}>Save Profile</button>
       <button type="button" className={`${button} ml-2`} disabled={busy} onClick={() => setEditing(false)}>Cancel Edit</button>
     </form>}
     {settingLevel && role === "student" && account.cefr_level == null && <div className="space-y-2">

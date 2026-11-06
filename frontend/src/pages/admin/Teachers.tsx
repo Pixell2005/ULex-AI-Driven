@@ -1,3 +1,4 @@
+import { accountErrors, normalizePhone, type FieldErrors } from "../../lib/account-validation";
 import { userError } from "../../lib/errors";
 import AccountManagement from "../../components/admin/AccountManagement";
 import { readAdminRows, type AdminClassRow } from "../../lib/admin-data";
@@ -26,30 +27,36 @@ function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [serverErrors, setServerErrors] = useState<FieldErrors>({});
+  const fields = { name, email, phone };
+  const fieldErrors = { ...accountErrors(fields), ...serverErrors };
+  const showFieldError = (field: keyof typeof fields) => touched[field] && fieldErrors[field] ? <p role="alert" className="text-xs text-danger mt-1">{fieldErrors[field]}</p> : null;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleCreate() {
-    if (!name.trim() || !email.trim() || saving) return;
+    setTouched({ name: true, email: true, phone: true });
+    if (Object.keys(accountErrors(fields)).length || saving) return;
     setSaving(true);
     setError(null);
 
     // Get the current Admin session access token.
     // The Edge Function verifies this server-side to confirm the caller is
     // an active Admin before performing any privileged operation.
-    const { data: sessionData } = await supabase.auth.getSession();
-    const accessToken = sessionData?.session?.access_token;
-
-    if (!accessToken) {
-      setError("Your session has expired. Please sign in again.");
-      setSaving(false);
-      return;
-    }
-
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-    const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
-
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+
+      if (!accessToken) {
+        setError("Your session has expired. Please sign in again.");
+        setSaving(false);
+        return;
+      }
+
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
+      const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+
       const res = await fetch(`${supabaseUrl}/functions/v1/create-teacher`, {
         method: "POST",
         headers: {
@@ -62,13 +69,14 @@ function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim().toLowerCase(),
-          phone: phone.trim() || undefined,
+          phone: phone.trim() ? normalizePhone(phone) : undefined,
         }),
       });
 
       const data = await res.json();
 
       if (!res.ok || data.success !== true) {
+        if (data.field_errors) setServerErrors(data.field_errors);
         throw new Error(data.error ?? "Failed to create teacher account.");
       }
 
@@ -82,7 +90,7 @@ function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
     }
   }
 
-  const canSubmit = name.trim().length > 0 && email.trim().length > 0 && !saving;
+  const canSubmit = Object.keys(fieldErrors).filter(k => fieldErrors[k as keyof FieldErrors]).length === 0 && !saving;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -98,32 +106,41 @@ function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
         <div>
           <label className="block text-xs font-600 text-gray-500 mb-1.5">Full Name *</label>
           <input
+            aria-label="Full Name"
+            aria-invalid={!!fieldErrors.name}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => { setName(e.target.value); setTouched(t => ({ ...t, name: true })); setServerErrors(old => { const next = { ...old }; delete next.name; return next; }); }}
             placeholder="e.g. Dr. Sarah Johnson"
             className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
           />
+          {showFieldError("name")}
         </div>
 
         <div>
           <label className="block text-xs font-600 text-gray-500 mb-1.5">Email *</label>
           <input
             type="email"
+            aria-label="Email"
+            aria-invalid={!!fieldErrors.email}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => { setEmail(e.target.value); setTouched(t => ({ ...t, email: true })); setServerErrors(old => { const next = { ...old }; delete next.email; return next; }); }}
             placeholder="teacher@university.ac.id"
             className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
           />
+          {showFieldError("email")}
         </div>
 
         <div>
           <label className="block text-xs font-600 text-gray-500 mb-1.5">Phone <span className="font-400 text-gray-400">(optional)</span></label>
           <input
+            aria-label="Phone"
+            aria-invalid={!!fieldErrors.phone}
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => { setPhone(e.target.value); setTouched(t => ({ ...t, phone: true })); setServerErrors(old => { const next = { ...old }; delete next.phone; return next; }); }}
             placeholder="+62 812-3456-7890"
             className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
           />
+          {showFieldError("phone")}
         </div>
 
         <p className="text-xs text-gray-400 bg-gray-50 rounded-xl px-3.5 py-3 leading-relaxed">

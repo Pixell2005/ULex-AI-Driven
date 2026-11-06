@@ -3,6 +3,7 @@ from typing import Literal
 from uuid import UUID
 
 import httpx
+import re
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -38,6 +39,30 @@ class ProfileEdit(BaseModel):
     @classmethod
     def empty_phone(cls, value):
         return None if isinstance(value, str) and not value.strip() else value
+
+    @field_validator('name')
+    @classmethod
+    def valid_name(cls, value):
+        if not any(c.isalpha() for c in value) or any(ord(c) < 32 or ord(c) == 127 for c in value):
+            raise ValueError('Enter a name containing letters.')
+        return value
+
+    @field_validator('phone')
+    @classmethod
+    def valid_phone(cls, value):
+        if value is None:
+            return None
+        normalized = re.sub(r'[ ().-]', '', value)
+        if not re.fullmatch(r'(?:08[1-9][0-9]{7,10}|0[2-79][0-9]{7,10}|\+628[1-9][0-9]{7,10}|\+62[2-79][0-9]{7,10})', normalized):
+            raise ValueError('Enter a valid Indonesian phone number.')
+        return normalized
+
+    @field_validator('nim')
+    @classmethod
+    def valid_nim(cls, value):
+        if value is not None and (not any(c.isalnum() for c in value) or any(ord(c) < 32 or ord(c) == 127 for c in value)):
+            raise ValueError('Enter your official Student ID.')
+        return value
 
 
 class InitialLevel(BaseModel):

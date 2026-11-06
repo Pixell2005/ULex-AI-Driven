@@ -25,16 +25,17 @@ class AccountTests(unittest.TestCase):
 
     def test_student_and_teacher_profile_edit_only_allowed_fields(self):
         for role in ('student', 'teacher'):
-            payload = {'name': '  New name  ', 'phone': '+62 812'}
+            payload = {'name': '  New name  ', 'phone': '+62 812-3456-7890'}
             if role == 'student': payload['nim'] = '456'
             with patch('app.routes.admin.supabase_get_one', return_value={**PROFILE, 'role': role}), patch('app.routes.admin.account_write', return_value=[{'id': OTHER}]) as write:
                 response = self.client.patch(f'/api/admin/accounts/{role}/{OTHER}', json=payload)
             self.assertEqual(response.status_code, 200)
             self.assertEqual(write.call_args.args[3]['name'], 'New name')
+            self.assertEqual(write.call_args.args[3]['phone'], '+6281234567890')
             self.assertEqual(write.call_args.args[2]['role'], f'eq.{role}')
 
     def test_invalid_payload_and_privilege_fields_rejected(self):
-        for payload in ({'name': ''}, {'name': '  '}, {'name': 'Name', 'role': 'admin'}, {'name': 'Name', 'status': 'Active'}, {'name': 'Name', 'email': 'other@example.invalid'}, {'name': 'Name', 'cefr_level': 'C2'}, {'name': 'Name', 'phone': 'not a phone'}, {'name': 'Name', 'nim': ''}, {'name': 'Name', 'nim': None}):
+        for payload in ({'name': '1234'}, {'name': '!!!'}, {'name': 'Name', 'phone': '0987654'}, {'name': 'Name', 'phone': '+62812'}, {'name': 'Name', 'nim': '!!!'}, {'name': ''}, {'name': '  '}, {'name': 'Name', 'role': 'admin'}, {'name': 'Name', 'status': 'Active'}, {'name': 'Name', 'email': 'other@example.invalid'}, {'name': 'Name', 'cefr_level': 'C2'}, {'name': 'Name', 'phone': 'not a phone'}, {'name': 'Name', 'nim': ''}, {'name': 'Name', 'nim': None}):
             with patch('app.routes.admin.supabase_get_one', return_value=PROFILE), patch('app.routes.admin.account_write') as write:
                 response = self.client.patch(BASE, json=payload)
             self.assertEqual(response.status_code, 422, payload); write.assert_not_called()
