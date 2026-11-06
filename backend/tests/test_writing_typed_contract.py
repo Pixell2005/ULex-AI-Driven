@@ -24,7 +24,7 @@ def matches(schema, value, root=None):
     """
     root = root or schema
     assert set(schema) <= {'$defs', '$ref', 'type', 'properties', 'required', 'additionalProperties',
-                           'enum', 'anyOf', 'items', 'description', 'maxItems', 'minimum', 'maximum'}
+                           'enum', 'anyOf', 'items', 'description', 'maxItems', 'minItems', 'minimum', 'maximum', 'minLength', 'maxLength'}
     if '$ref' in schema:
         assert set(schema) == {'$ref'}
         return matches(root['$defs'][schema['$ref'].split('/')[-1]], value, root)
@@ -33,7 +33,7 @@ def matches(schema, value, root=None):
     if isinstance(kinds, str): kinds = [kinds]
     types = {'object': lambda: type(value) is dict, 'array': lambda: type(value) is list,
              'string': lambda: type(value) is str, 'integer': lambda: type(value) is int,
-             'null': lambda: value is None}
+             'null': lambda: value is None, 'boolean': lambda: type(value) is bool}
     if kinds and not any(types[k]() for k in kinds): return False
     if 'enum' in schema and value not in schema['enum']: return False
     if 'minimum' in schema:
@@ -42,6 +42,9 @@ def matches(schema, value, root=None):
     if 'maximum' in schema:
         assert type(schema['maximum']) is int
         if value > schema['maximum']:return False
+    for key, valid in (('minLength', lambda n: len(value) >= n), ('maxLength', lambda n: len(value) <= n),
+                       ('minItems', lambda n: len(value) >= n)):
+        if key in schema and not valid(schema[key]):return False
     if type(value) is dict and 'properties' in schema:
         if not set(schema['required']) <= set(value): return False
         if schema.get('additionalProperties') is False and set(value) - set(schema['properties']): return False

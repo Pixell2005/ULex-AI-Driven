@@ -36,6 +36,8 @@ class MatrixTests(unittest.TestCase):
                 self.assertTrue(sent['response_format']['json_schema']['strict'])
                 cat=evidence.Catalog(control['answer'],tuple(evidence.Span(**s) for s in payload['answer_evidence']))
                 wire=response(control,cat);current['scores']={n:r['score'] for n,r in wire['criteria'].items()};calls.append(control['id'])
+                from writing_structured_test_support import packet
+                wire=packet(wire,cat)
                 return httpx.Response(200,json={'id':'offline','object':'chat.completion','created':1,'model':'gpt-4o-mini',
                     'choices':[dict(index=0,finish_reason='stop',message=dict(role='assistant',content=json.dumps(wire)))]})
             client=openai.AsyncOpenAI(api_key='offline-only',max_retries=0,http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond)))

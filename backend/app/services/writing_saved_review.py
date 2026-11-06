@@ -77,5 +77,7 @@ def project(row, *, session_id, owner_id, read, canonical=None):
     from app.services.writing_ai_first import saved_fields
     fields = saved_fields(raw, review)
     # Derived prose is safe only after binding; scores always remain the saved row's.
+    from app.services.writing_structured_feedback import projection
     return dict(score=row['score'], feedback=fields['feedback'], strengths=fields.get('strengths') or [],
-                improvements=fields.get('improvements') or [], score_breakdown=dict(breakdown), review=review)
+                improvements=fields.get('improvements') or [], score_breakdown=dict(breakdown), review=review,
+                **(projection(row, review) if review.get('version') == 5 else {}))

@@ -140,7 +140,7 @@ def schema(task, catalog):
             'score': {'type': 'integer'}, 'finding': wire.enum(('ISSUE_IDENTIFIED',)),
             'confidence': wire.enum(legacy.CONFIDENCE), 'focus': nullable(wire.enum(FOCUSES[name])),
             'evidence_id': selected, 'performance_basis': performance(name), 'strength': nullable(string),
-            'guidance': nullable(string), 'corrections': {'type': 'array', 'items': {'$ref': '#/$defs/correction'}},
+            'guidance': nullable(string), 'corrections': {'type': 'array', 'maxItems': 8, 'items': {'$ref': '#/$defs/correction'}},
             'correction_unavailable_reason': nullable(wire.enum(UNAVAILABLE)),
         })
         no_issue = copy.deepcopy(issue)
@@ -616,6 +616,7 @@ async def evaluate(question, answer, level, envelope):
     from app.services import openai_service as provider
     from app.core import writing_evaluation_diagnostics as diag
     from app.services.writing_pdf import evaluation_context
+    from app.services import writing_structured_feedback as structured
     legacy.task.validate(envelope)
     require(question == envelope['question'] and level == envelope['level'])
     require(text(answer, 10000) and legacy.word_count(answer) >= envelope['word_policy']['minimum_submit'])
@@ -628,12 +629,12 @@ async def evaluate(question, answer, level, envelope):
     except Exception as error:
         diag.provider_boundary(error, boundary='CLIENT_SETUP')
         raise RuntimeError('Writing evaluation is temporarily unavailable.') from None
-    messages = [{'role': 'system', 'content': contract(level)}, {'role': 'user', 'content': json.dumps({
+    messages = [{'role': 'system', 'content': structured.contract(level)}, {'role': 'user', 'content': json.dumps({
         'task': public_task, 'student_answer': answer, 'word_policy': envelope['word_policy'],
         'source_evidence': evaluation_context(envelope),
         'answer_evidence': catalog.offered()}, ensure_ascii=False)}]
-    response_format = {'type': 'json_schema', 'json_schema': {'name': 'ulex_writing_ai_first_v2',
-                       'strict': True, 'schema': schema(public_task, catalog)}}
+    response_format = {'type': 'json_schema', 'json_schema': {'name': 'ulex_writing_structured_v3',
+                       'strict': True, 'schema': structured.provider_schema(public_task, catalog)}}
     for attempt in range(1, MAX_CALLS + 1):
         diag.observe(attempt=attempt, stage='WRITING_EVALUATION_PROVIDER', provider_started=True)
         try:
@@ -655,12 +656,12 @@ async def evaluate(question, answer, level, envelope):
                 return result
             data = json.loads(content or '{}', object_pairs_hook=unique)
             observation.decoded()
-            review = resolve(data, catalog, answer, public_task)
+            review, corrections = structured.resolve(data, catalog, answer, public_task)
             safe = fields(review)
             observation.record(accepted=True)
             diag.observe(stage='WRITING_SUCCESS', category='WRITING_SUCCESS', feedback_parsed=True)
-            return provider.EvaluationResult(review['ai_assessment']['score'], safe['feedback'], safe['strengths'],
-                                             safe['improvements'], safe['score_breakdown'], review)
+            return structured.WritingResult(review['ai_assessment']['score'], safe['feedback'], safe['strengths'],
+                                             safe['improvements'], safe['score_breakdown'], review, corrections)
         except (ValueError, TypeError, KeyError, IndexError, AttributeError, StopIteration) as error:
             failure(error, attempt)
             diag.failure(error)

@@ -141,7 +141,7 @@ class NoIssueTests(unittest.TestCase):
                     self.assertEqual(no_issue['properties']['correction_unavailable_reason'],{'type':'null'})
                     self.assertEqual(no_issue['properties']['corrections']['items'],{'$ref':'#/$defs/correction'})
                 self.assertEqual(issue['properties']['finding']['enum'],['ISSUE_IDENTIFIED'])
-                if name=='grammar':self.assertNotIn('maxItems',issue['properties']['corrections'])
+                if name=='grammar':self.assertEqual(issue['properties']['corrections']['maxItems'],8)
                 else:self.assertEqual(issue['properties']['corrections']['maxItems'],0)
             self.assertEqual(schema['$defs']['evidence_id']['enum'],[s.id for s in cat.spans])
 
@@ -202,7 +202,10 @@ class ProviderTests(unittest.TestCase):
                 sent=json.loads(request.content);calls.append(sent);context=json.loads(sent['messages'][1]['content'])
                 cat=evidence.Catalog(GOOD,tuple(evidence.Span(**s) for s in context['answer_evidence']))
                 _,_,data=candidate(catalog=cat,envelope=env)
-                self.assertEqual(sent['response_format']['json_schema']['schema'],ai.schema(ai.legacy.task.public(env),cat))
+                from writing_structured_test_support import packet
+                from app.services.writing_structured_feedback import provider_schema
+                data=packet(data,cat)
+                self.assertEqual(sent['response_format']['json_schema']['schema'],provider_schema(ai.legacy.task.public(env),cat))
                 self.assertTrue(matches(sent['response_format']['json_schema']['schema'],data))
                 # Deliberately violate strict schema in a mock to prove server defense.
                 if len(calls)<=invalid:data['criteria']['content']['focus']='TASK_COVERAGE'

@@ -181,6 +181,8 @@ class SDKRetryTests(unittest.TestCase):
                 sent=json.loads(request.content);calls.append(sent);payload=json.loads(sent['messages'][1]['content'])
                 cat=evidence.Catalog(GOOD,tuple(evidence.Span(**s) for s in payload['answer_evidence']))
                 _,_,data=candidate(catalog=cat,envelope=env)
+                from writing_structured_test_support import packet
+                data=packet(data,cat)
                 self.assertTrue(matches(sent['response_format']['json_schema']['schema'],data))
                 if len(calls)<=invalid_count:data['relevance']['evidence_id']=None
                 return httpx.Response(200,json=dict(id='synthetic',object='chat.completion',created=0,model=ai.MODEL,choices=[dict(index=0,message=dict(role='assistant',content=json.dumps(data)),finish_reason='stop')]))

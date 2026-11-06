@@ -60,8 +60,12 @@ class SafeguardTests(unittest.TestCase):
                                 return {k: mapping[v] if k == 'evidence_id' and v is not None else ids(v) for k, v in value.items()}
                             return [ids(v) for v in value] if isinstance(value, list) else value
                         calls.append(1)
+                        from writing_structured_test_support import packet
+                        from app.services import writing_coverage_evidence as ev
+                        current=ev.Catalog(sample['answer'],tuple(ev.Span(**s) for s in offered))
+                        rebound=packet(ids(rebound),current)
                         return httpx.Response(200, json={'id':'offline','object':'chat.completion','created':1,'model':'gpt-4o-mini',
-                            'choices':[dict(index=0,finish_reason='stop',message=dict(role='assistant',content=json.dumps(ids(rebound))))]})
+                            'choices':[dict(index=0,finish_reason='stop',message=dict(role='assistant',content=json.dumps(rebound)))]})
                     client = openai.AsyncOpenAI(api_key='offline-only', max_retries=0, http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond)))
                     def factory(**kw):
                         self.assertEqual(kw, dict(max_retries=0, timeout=60.0))

@@ -47,12 +47,15 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
             sent = json.loads(request.content);calls.append(sent)
             context = json.loads(sent['messages'][1]['content'])
             self.assertEqual(sent['model'], 'gpt-5.5')
-            self.assertEqual(sent['messages'][0]['content'], ai.contract(level))
+            from app.services.writing_structured_feedback import contract
+            self.assertEqual(sent['messages'][0]['content'], contract(level))
             self.assertEqual(context['student_answer'], answer)
             self.assertEqual(context['task'], ai.legacy.task.public(env))
             self.assertEqual(context['source_evidence'], None)
             cat = evidence.Catalog(answer, tuple(evidence.Span(**s) for s in context['answer_evidence']))
             _, _, data = candidate(answer=answer, catalog=cat, envelope=env)
+            from writing_structured_test_support import packet
+            data=packet(data,cat)
             kind = plan[min(len(calls)-1, len(plan)-1)]
             content, finish, refusal = None, 'stop', None
             if kind == 'timeout':raise httpx.ReadTimeout('synthetic only', request=request)

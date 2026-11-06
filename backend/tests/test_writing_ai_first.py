@@ -15,6 +15,8 @@ from app.core.auth import get_current_user
 from app.main import app
 import test_writing_v3 as fixture
 from test_writing_typed_contract import matches
+from writing_structured_test_support import packet as structured_packet
+from app.services import writing_structured_feedback as structured
 
 GOOD = ('I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. '
         'Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.')
@@ -258,7 +260,8 @@ class SDKTests(unittest.TestCase):
                     for s in cat.spans if s.text in originals]
             self.assertEqual(payload['student_answer'], answer)
             self.assertEqual(sent['model'], 'gpt-5.5')
-            self.assertEqual(sent['response_format']['json_schema']['schema'], ai.schema(base.task.public(env), cat))
+            d = structured_packet(d, cat)
+            self.assertEqual(sent['response_format']['json_schema']['schema'], structured.provider_schema(base.task.public(env), cat))
             self.assertTrue(matches(sent['response_format']['json_schema']['schema'], d))
             if len(calls) <= invalid: d['criteria']['grammar']['score'] = 101
             if outcome == 'http': return httpx.Response(503, json={'error': {'message':'synthetic'}})

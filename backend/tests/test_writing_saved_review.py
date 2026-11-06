@@ -46,6 +46,8 @@ class SavedReviewTests(unittest.IsolatedAsyncioTestCase):
    self.assertEqual(ctx['task'],task.public(env));self.assertEqual(ctx['source_evidence'],evaluation_context(env))
    cat=evidence.Catalog(ctx['student_answer'],tuple(evidence.Span(**s) for s in ctx['answer_evidence']))
    _,_,data=fixtures.candidate(answer=ctx['student_answer'],envelope=env,catalog=cat)
+   from writing_structured_test_support import packet
+   data=packet(data,cat)
    await asyncio.sleep(.005)
    return httpx.Response(200,json=dict(id='synthetic',object='chat.completion',created=0,model=ai.MODEL,choices=[dict(index=0,finish_reason='stop',message=dict(role='assistant',content=json.dumps(data)))]))
   self.sdk=openai.AsyncOpenAI(api_key='offline-placeholder',max_retries=0,http_client=httpx.AsyncClient(transport=httpx.MockTransport(reply)))
