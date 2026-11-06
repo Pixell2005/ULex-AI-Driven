@@ -3,10 +3,10 @@
 // Edge Function: approve-registration
 // Purpose: Retryable invitation plus atomic database provisioning (migration 005).
 //   1. [AUTH] Verifying caller is an authenticated, active Admin
-//   2. Validating the registration and target class
+//   2. Validating registration, payment review and optional target Class
 //   3. Creating a Supabase Auth user (invite flow — student sets own password via email)
 //   4. Inserting a profiles row (role = "student")
-//   5. Inserting a class_students row
+//   5. Inserting a class_students row only if a Class is selected
 //   6. Updating registrations to status = "Approved"
 //
 // Called by: Admin RegistrationDetail page (POST with JSON body)
@@ -35,7 +35,7 @@ Deno.serve(async (req: Request) => {
   }
 
   // ── Parse and validate input ──────────────────────────────────────────────
-  let body: { registration_id?: string; assigned_class_id?: string };
+  let body: { registration_id?: string; assigned_class_id?: string | null; payment_reviewed?: boolean };
   try {
     body = await req.json();
   } catch {
@@ -45,11 +45,12 @@ Deno.serve(async (req: Request) => {
     });
   }
 
+  if (!body || typeof body !== "object" || Array.isArray(body)) return new Response(JSON.stringify({ error: "Invalid approval fields" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   const { registration_id, assigned_class_id } = body;
 
-  if (!registration_id || !assigned_class_id) {
+  if (typeof registration_id !== "string" || !registration_id.trim() || (assigned_class_id != null && (typeof assigned_class_id !== "string" || !assigned_class_id.trim()))) {
     return new Response(
-      JSON.stringify({ error: "registration_id and assigned_class_id are required" }),
+      JSON.stringify({ error: "A registration and a valid optional Class are required" }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
@@ -138,16 +139,17 @@ Deno.serve(async (req: Request) => {
 
   // RPCs preserve caller identity and recheck Active Admin inside each transaction.
   try {
+    if (body.payment_reviewed !== true) return new Response(JSON.stringify({ error: "Review the payment proof before approval." }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const result = await approveRegistration(userClient, serviceClient.auth.admin,
-      registration_id, assigned_class_id,
-      `${Deno.env.get("SITE_URL") ?? supabaseUrl}/accept-invite`);
+      registration_id, assigned_class_id ?? null,
+      `${Deno.env.get("SITE_URL") ?? supabaseUrl}/accept-invite`, true);
     return new Response(JSON.stringify(result), {
       status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
     const status = error instanceof ApprovalError ? error.status : 502;
     const message = error instanceof ApprovalError ? error.message : "Approval outcome unconfirmed. Reload and retry for reconciliation.";
-    return new Response(JSON.stringify({ error: message }), {
+    return new Response(JSON.stringify({ error: message, ...(error instanceof ApprovalError && error.issues.length ? { error_code: "REGISTRATION_CORRECTION_REQUIRED", issues: error.issues } : {}) }), {
       status, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
