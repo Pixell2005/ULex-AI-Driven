@@ -2,13 +2,18 @@ import { validReview } from "../lib/review";
 import { useState, type ReactNode } from "react";
 import type { EvaluateResponse, LearningReview as Review } from "../lib/backend";
 import type { ReadingQuestion } from "../lib/reading-evidence";
+import type { ListeningQuestion } from "../lib/listening-evidence";
 import { questionFeedback } from "../lib/resultExperience";
 import "./result-experience.css";
 import WritingReviewV4 from "./WritingReviewV4";
 import WritingReviewAIFirst from "./WritingReviewAIFirst";
 import WritingReviewV3 from "./WritingReviewV3";
 
-export default function LearningReview({ review, skill, audioReviewAvailable = false, writingData, ownerId, renderReadingQuestion }: { review?: Review | null; skill?: string; audioReviewAvailable?: boolean; writingData?: EvaluateResponse; ownerId?: string; renderReadingQuestion?: (question: ReadingQuestion) => ReactNode }) {
+export default function LearningReview({ review, skill, audioReviewAvailable = false, writingData, ownerId, renderReadingQuestion, listening }: {
+  review?: Review | null; skill?: string; audioReviewAvailable?: boolean; writingData?: EvaluateResponse; ownerId?: string;
+  renderReadingQuestion?: (question: ReadingQuestion) => ReactNode;
+  listening?: { question: (question: ListeningQuestion) => ReactNode; transcript: () => ReactNode };
+}) {
   const [showTranscript, setShowTranscript] = useState(false);
   if (!validReview(review)) return null;
   if (review.version === 5) return <WritingReviewAIFirst review={review} data={writingData} ownerId={ownerId} />;
@@ -21,6 +26,7 @@ export default function LearningReview({ review, skill, audioReviewAvailable = f
       <p className="text-xs text-gray-500">Open a correct answer to explore it. Missed answers are open so you can start there.</p>
       {review.question_reviews.map(q => {
         if (skill === "reading" && renderReadingQuestion) return renderReadingQuestion(q);
+        if (skill === "listening" && listening) return listening.question(q);
         const feedback = questionFeedback(q, skill ? skill === "listening" : Boolean(review.transcript), audioReviewAvailable, Boolean(review.transcript));
         return <article key={q.question_index} className="result-review rounded-xl border border-gray-200 p-4 space-y-3 text-sm text-gray-700">
           <div className="flex flex-wrap justify-between gap-2"><h3 className="font-700 text-gray-900">Question {q.question_index + 1}</h3>
@@ -43,7 +49,7 @@ export default function LearningReview({ review, skill, audioReviewAvailable = f
         </article>;
       })}
     </section>}
-    {review.transcript && <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+    {skill === "listening" && listening ? listening.transcript() : review.transcript && <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
       <button type="button" aria-expanded={showTranscript} onClick={() => setShowTranscript(v => !v)} className="text-sm font-700 text-brand-600">
         {showTranscript ? "Hide Transcript" : "Show Transcript"}
       </button>

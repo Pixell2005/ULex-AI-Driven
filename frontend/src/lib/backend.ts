@@ -10,6 +10,7 @@ import { UserSafeError, safeError } from "./errors";
 import { validReview } from "./review";
 import { validPublicWritingTask } from "./writing-task-validation";
 import { speakingSavedData } from "./speaking-review";
+import { listeningReviewData } from "./listening-evidence";
 import { supabase } from "./supabase";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL as string;
@@ -150,7 +151,7 @@ function writingBasic(data: EvaluateResponse): EvaluateResponse {
     strengths: [], improvements: [], score_breakdown: null, review: null };
 }
 async function evaluationResponse(res: Response, expectedSession: string): Promise<EvaluateResponse> {
-  const data = await _handleJson<EvaluateResponse>(res, evaluationShape);
+  const data = listeningReviewData(await _handleJson<EvaluateResponse>(res, evaluationShape));
   // A Writing review cannot be relabelled as another skill. Legacy v1 has no
   // universal skill tag; only its explicit Writing basis identifies that family.
   if (writingFamily(data.review) && data.skill !== "writing") throw invalid();
@@ -262,6 +263,7 @@ export interface LearningReview {
     selected_explanation?: string | null;
     question_id?: string;
     reading_evidence?: unknown;
+    listening_evidence?: unknown;
   }[];
   criteria_reviews?: {
     criterion: string; score: number; what_was_good: string; issue: string | null;
