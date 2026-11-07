@@ -614,6 +614,7 @@ def failure(error, attempt):
 
 async def evaluate(question, answer, level, envelope):
     from app.services import openai_service as provider
+    from app.services.evaluation_singleflight import before_provider
     from app.core import writing_evaluation_diagnostics as diag
     from app.services.writing_pdf import evaluation_context
     from app.services import writing_structured_feedback as structured
@@ -636,6 +637,7 @@ async def evaluate(question, answer, level, envelope):
     response_format = {'type': 'json_schema', 'json_schema': {'name': 'ulex_writing_structured_v3',
                        'strict': True, 'schema': structured.provider_schema(public_task, catalog)}}
     for attempt in range(1, MAX_CALLS + 1):
+        await before_provider()
         diag.observe(attempt=attempt, stage='WRITING_EVALUATION_PROVIDER', provider_started=True)
         try:
             response = await complete(client, component='evaluation', messages=messages,

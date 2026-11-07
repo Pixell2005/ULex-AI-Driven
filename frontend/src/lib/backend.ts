@@ -118,7 +118,7 @@ const invalid = () => new UserSafeError("TEMPORARY_SERVICE", undefined, "The res
 async function _handleJson<T>(res: Response, guard: (v: any) => boolean = v => object(v) && v.success === true): Promise<T> {
   let value: any;
   try { value = await res.json(); } catch { throw res.ok ? invalid() : safeError(null, res.status); }
-  if (!res.ok) throw safeError(value, res.status);
+  if (!res.ok) throw safeError(value, res.status, res.headers?.get("Retry-After"));
   if (!guard(value)) throw invalid();
   return value as T;
 }
@@ -308,8 +308,20 @@ export async function changeStudentEnrollment(id: string, classId: string, remov
  * Score is always computed server-side — correct_index is never sent to the browser.
  * Throws an Error with a human-readable message on any failure.
  */
-export async function evaluateExercise(body: EvaluateRequest): Promise<EvaluateResponse> {
-  const res = await authenticatedFetch("/api/ai/evaluate", _jsonInit(body));
+export interface EvaluationRequestOptions {
+  signal?: AbortSignal;
+  retryTicket?: string;
+}
+
+export async function evaluateExercise(body: EvaluateRequest, options?: EvaluationRequestOptions): Promise<EvaluateResponse> {
+  const init = _jsonInit(body);
+  if (options?.signal) init.signal = options.signal;
+  if (options?.retryTicket) {
+    const headers = new Headers(init.headers);
+    headers.set("X-Evaluation-Retry", options.retryTicket);
+    init.headers = headers;
+  }
+  const res = await authenticatedFetch("/api/ai/evaluate", init);
   return evaluationResponse(res, body.session_id);
 }
 
@@ -332,8 +344,8 @@ function validTranscription(value: unknown, sessionId: string) {
        !/^\(?no speech detected\)?$/i.test(v.transcript.trim())));
 }
 
-export async function getSpeakingTranscript(sessionId: string): Promise<TranscribeResponse> {
-  return _handleJson<TranscribeResponse>(await authenticatedFetch(`/api/ai/transcribe/session/${encodeURIComponent(sessionId)}`),
+export async function getSpeakingTranscript(sessionId: string, signal?: AbortSignal): Promise<TranscribeResponse> {
+  return _handleJson<TranscribeResponse>(await authenticatedFetch(`/api/ai/transcribe/session/${encodeURIComponent(sessionId)}`, signal ? { cache: "no-store", signal } : undefined),
     v => validTranscription(v, sessionId));
 }
 

@@ -1,5 +1,6 @@
 """Owned, transcribed Speaking recovery. GET never calls any provider."""
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
+from typing import Annotated
 from app.core.auth import get_current_user, AuthenticatedUser
 from app.core.authorization import _get_profile, require_material_access
 from app.core import evaluation_diagnostics as diag
@@ -129,23 +130,35 @@ async def start_new_speaking(material_id:str,body:StartSpeaking,user:Authenticat
 
 router.include_router(start_router)
 
+class SpeakingResume(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    transcription_receipt: UUID
+
+
 @router.post('/evaluate/speaking-resume/{session_id}')
 @diag.traced
-async def evaluate_resumed_speaking(session_id:str,user:AuthenticatedUser=Depends(get_current_user)):
-    """Explicit evaluation only. Receipt stays server-side; existing S1/CAS applies."""
+async def evaluate_resumed_speaking(
+    session_id: str, body: SpeakingResume, user: AuthenticatedUser = Depends(get_current_user),
+    retry_ticket: Annotated[str | None, Header(alias='X-Evaluation-Retry')] = None,
+):
+    """Only evaluate the saved transcript identified by the confirmed receipt."""
     session_id=stt.uuid_text(session_id);student(user)
+    receipt = str(body.transcription_receipt)
     try:
         row=supabase_get_one('practice_sessions',{'id':session_id,'student_id':user.user_id,'skill':'speaking'},COLS)
         if not row or str(row.get('student_id'))!=user.user_id or str(row.get('id'))!=session_id:raise HTTPException(404,'Practice session not found.')
         material_id=stt.uuid_text(row.get('material_id'));material(user,material_id)
+        stt.authoritative(row, receipt)
         recovered=recover(row,user,material_id,completed=True)
         if not recovered or not recovered['transcript']:
             raise HTTPException(409,'Speaking transcript state is unavailable. Start a new practice.')
     except (RuntimeError,ValueError):
         raise HTTPException(502,'Could not load Speaking transcript.') from None
     from app.routes.evaluate import _evaluate_session, EvaluateRequest
-    body=EvaluateRequest(session_id=session_id,transcription_receipt=stt.state(row)['receipt'])
-    return await _evaluate_session(body,user)
+    # Preserve the client-confirmed receipt across the shared owner check, claim,
+    # dispatch and completion. Never substitute a newly loaded receipt.
+    request = EvaluateRequest(session_id=session_id, transcription_receipt=receipt)
+    return await _evaluate_session(request, user, retry_ticket=retry_ticket)
 
 
 @router.post('/speaking/abandon/{session_id}')

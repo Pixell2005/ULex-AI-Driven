@@ -14,6 +14,7 @@ from test_writing_native_pdf import synthetic_pdf
 from test_phase16_security import USER,MATERIAL,SESSION
 from test_speaking_s3 import feedback,decision
 from generation_test_support import safe_rpc
+from evaluation_singleflight_test_support import EvaluationRpcFixture
 
 ACTION='77777777-7777-4777-8777-777777777777'
 TEXT='Plants use sunlight to make food in their leaves. This helps plants grow.'
@@ -56,6 +57,7 @@ class Harness:
             patch_name(module+'.supabase_select',side_effect=self.select)
         for module in ('app.routes.evaluate','app.routes.transcribe','app.services.speaking_lifecycle'):
             patch_name(module+'.supabase_update_one',side_effect=self.update)
+        patch_name('app.services.evaluation_singleflight.rpc', side_effect=EvaluationRpcFixture())
         patch_name('app.routes.ai.generation_rpc',side_effect=self.rpc)
         patch_name('app.routes.ai.load_recent_context',return_value=([],[]))
         patch_name('app.routes.ai.extract_from_private_storage',side_effect=AssertionError('LOCAL_PDF_EXTRACTION_FORBIDDEN'))

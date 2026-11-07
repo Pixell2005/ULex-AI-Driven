@@ -641,7 +641,9 @@ async def _evaluate_productive(question: str, answer: str, level: str, speaking:
                    'the explicit WRITING_FEEDBACK_V2 developmental branch governs developmental rows. '+
                    WRITING_CRITERIA_CONTRACT+WRITING_TEXT_CONTRACT+WRITING_GROUNDING_CONTRACT+operation_contract)
     messages = [{"role": "system", "content": system}, {"role": "user", "content": json.dumps({"question": question, "student_answer": answer})}]
+    from app.services.evaluation_singleflight import before_provider
     for attempt in range(2):
+        await before_provider()
         if not speaking:writing_diag.observe(attempt=attempt+1,stage='WRITING_EVALUATION_PROVIDER',provider_started=True)
         try:
             if not speaking:

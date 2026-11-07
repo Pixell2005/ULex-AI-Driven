@@ -12,9 +12,10 @@ from app.core.auth import get_current_user
 from app.services import speaking_state as speaking
 from app.services.openai_service import evaluate_speaking, evaluate_writing
 from app.services.learning_review import parse_corrective_feedback, CRITERIA, REVIEW_KEY
-from test_phase16_security import USER, OTHER, SESSION, IDENTITY, ACTIVE
+from test_phase16_security import USER, OTHER, SESSION, IDENTITY, ACTIVE, MATERIAL
 from test_phase16f2_review import feedback, ANSWER
 from speaking_test_support import established, RECEIPT, REQUEST
+from evaluation_singleflight_test_support import EvaluationRpcFixture
 
 
 class AuthorityTests(unittest.TestCase):
@@ -26,13 +27,14 @@ class AuthorityTests(unittest.TestCase):
         self.stack.enter_context(patch('app.routes.evaluate.load_speaking_source',return_value=None))
         self.profile = dict(ACTIVE)
         self.stack.enter_context(patch('app.core.authorization.supabase_get_one', side_effect=lambda *a, **k: self.profile))
-        self.row = {'id': SESSION, 'student_id': USER, 'skill': 'speaking', 'score': None,
+        self.row = {'id': SESSION, 'student_id': USER, 'material_id': MATERIAL, 'skill': 'speaking', 'score': None,
                     'cefr_level_at_session': 'B1', 'writing_text': None, 'answers': None}
         self.stack.enter_context(patch('app.routes.transcribe.supabase_get_one', side_effect=self.read))
         self.stack.enter_context(patch('app.routes.evaluate.supabase_get_one', side_effect=self.read))
         self.stt = self.stack.enter_context(patch('app.routes.transcribe.transcribe_audio', new_callable=AsyncMock, return_value=ANSWER))
         self.stack.enter_context(patch('app.routes.transcribe.supabase_update_one', side_effect=self.commit))
         self.stack.enter_context(patch('app.routes.evaluate.supabase_update_one', side_effect=self.commit))
+        self.stack.enter_context(patch('app.services.evaluation_singleflight.rpc', side_effect=EvaluationRpcFixture()))
         from app.services.openai_service import EvaluationResult
         self.eval = self.stack.enter_context(patch('app.routes.evaluate.evaluate_speaking', new_callable=AsyncMock,
             return_value=EvaluationResult(70, 'Safe feedback', [], [], {c:70 for c in CRITERIA}, parse_corrective_feedback(feedback(),ANSWER,True))))
@@ -263,19 +265,46 @@ class QualityTests(unittest.IsolatedAsyncioTestCase):
             result=await evaluate_speaking('Prompt',ANSWER,'B1')
         self.assertEqual(create.await_count,2); self.assertEqual(result.score,70)
 
-    async def test_duplicate_evaluation_waits_then_recovers_without_second_ai(self):
+    async def test_duplicate_evaluation_is_busy_then_recovers_without_second_ai(self):
+        from fastapi import HTTPException
         from app.routes.evaluate import _evaluate_session, EvaluateRequest
         from app.services.openai_service import EvaluationResult
-        row=established({'id':SESSION,'student_id':USER,'skill':'speaking','score':None,'cefr_level_at_session':'B1'},ANSWER)
+        row=established({'id':SESSION,'student_id':USER,'material_id':MATERIAL,'skill':'speaking',
+                         'score':None,'cefr_level_at_session':'B1'},ANSWER)
+        started, release = asyncio.Event(), asyncio.Event()
         async def ai(**kwargs):
-            await asyncio.sleep(.01)
+            started.set()
+            await release.wait()
             return EvaluationResult(70,'Safe feedback',[],[],{c:70 for c in CRITERIA},parse_corrective_feedback(feedback(),ANSWER,True))
         create=AsyncMock(side_effect=ai)
         def read(table,*args,**kwargs): return {'question_text':'Prompt'} if table=='exercise_questions' else copy.deepcopy(row)
         def commit(**kwargs): row.update(kwargs['data']); return copy.deepcopy(row)
-        with patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),patch('app.routes.evaluate.supabase_get_one',side_effect=read),patch('app.routes.evaluate.supabase_update_one',side_effect=commit),patch('app.routes.evaluate.evaluate_speaking',create),patch('app.routes.evaluate.load_speaking_source',return_value=None):
-            a,b=await asyncio.gather(*[_evaluate_session(EvaluateRequest(session_id=SESSION,transcription_receipt=RECEIPT),IDENTITY) for _ in range(2)])
-        self.assertEqual(a.score,b.score); self.assertEqual(create.await_count,1)
+        def submit():
+            return _evaluate_session(EvaluateRequest(session_id=SESSION,transcription_receipt=RECEIPT),IDENTITY)
+        with (
+            patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),
+            patch('app.routes.evaluate.supabase_get_one',side_effect=read),
+            patch('app.routes.evaluate.supabase_update_one',side_effect=commit) as write,
+            patch('app.routes.evaluate.evaluate_speaking',create),
+            patch('app.routes.evaluate.load_speaking_source',return_value=None),
+            patch('app.services.evaluation_singleflight.rpc',side_effect=EvaluationRpcFixture()),
+        ):
+            first=asyncio.create_task(submit())
+            try:
+                await asyncio.wait_for(started.wait(),2)
+                with self.assertRaises(HTTPException) as busy:
+                    await submit()
+                self.assertEqual(busy.exception.status_code,409)
+                self.assertEqual(busy.exception.detail['code'],'evaluation_in_progress')
+                self.assertEqual(busy.exception.headers['Retry-After'],'5')
+                write.assert_not_called()
+            finally:
+                release.set()
+                a=await first
+            b=await submit()
+        self.assertEqual(a.score,b.score)
+        self.assertEqual(create.await_count,1)
+        write.assert_called_once()
         self.assertFalse(speaking._locks)
 
     def test_claim_loopholes_rejected_in_strengths_and_criterion_fields(self):

@@ -9,7 +9,7 @@ vi.mock("../src/lib/backend",()=>({generateExercise:api.generate,evaluateExercis
 vi.mock("../src/lib/supabase",()=>({supabase:{}}));
 vi.mock("../src/context/AppContext",()=>({useApp:()=>({user:{id:"student",level:"B1"}})}));
 import Exercise from "../src/pages/student/Exercise";
-it("materially uncertain v3 evaluation retains Student text, shows a clear retry message and never navigates to Result",async()=>{
+it("materially uncertain v3 evaluation retains Student text and requires Check Status before retry",async()=>{
  Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
  const sample=fixtures.find(r=>r.review.task.level==="B1")!;
  api.generate.mockResolvedValue({success:true,session_id:sample.session_id,material_id:"material",skill:"writing",level:"B1",question:sample.review.task_reference,instruction:"Recommended: 80–120 words. Minimum to submit: 20 words.",options:null,passage:null,script:null});
@@ -23,8 +23,11 @@ it("materially uncertain v3 evaluation retains Student text, shows a clear retry
   await act(async()=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value")!.set!.call(input,answer);input.dispatchEvent(new Event("input",{bubbles:true}));input.dispatchEvent(new Event("change",{bubbles:true}));});
   const submit=[...host.querySelectorAll("button")].find(b=>b.textContent==="Submit Answer")!;
   await act(async()=>submit.click());
-  expect(api.evaluate).toHaveBeenCalledTimes(1);expect(input.value).toBe(answer);expect(submit.disabled).toBe(false);
-  expect(host.textContent).toContain("could not be completed reliably");expect(host.textContent).toContain("Your text is still here");
+  expect(api.evaluate).toHaveBeenCalledTimes(1);expect(input.value).toBe(answer);expect(input.readOnly).toBe(true);
+  const controls=[...host.querySelectorAll("button")];
+  expect(controls.find(b=>b.textContent==="Check Status")?.disabled).toBe(false);
+  expect(controls.some(b=>["Submit Answer","Retry Evaluation"].includes(b.textContent??""))).toBe(false);
+  expect(host.textContent).toContain("We could not confirm whether your evaluation was saved.");
   expect(router.state.location.pathname).toBe(path);expect(host.textContent).not.toContain("OFF_TOPIC");
  }finally{await act(async()=>root.unmount());router.dispose();host.remove();}
 });

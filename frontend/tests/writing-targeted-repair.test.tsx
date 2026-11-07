@@ -2,8 +2,11 @@ import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider, Link } from "react-router";
 import { beforeEach, afterEach, it, expect, vi } from "vitest";
-const api=vi.hoisted(()=>({generate:vi.fn(),evaluate:vi.fn(),audio:vi.fn(),prepare:vi.fn(),abandon:vi.fn(),transcribe:vi.fn(),pending:vi.fn(),record: {blob:null as Blob|null}}));
+const api=vi.hoisted(()=>({generate:vi.fn(),evaluate:vi.fn(),status:vi.fn(),audio:vi.fn(),prepare:vi.fn(),abandon:vi.fn(),transcribe:vi.fn(),pending:vi.fn(),record: {blob:null as Blob|null}}));
 vi.mock("../src/lib/backend",()=>({generateExercise:api.generate,evaluateExercise:api.evaluate,generateSessionAudio:api.audio,transcribeAudio:api.transcribe}));
+vi.mock("../src/lib/evaluation-status",async importOriginal=>({
+ ...await importOriginal<typeof import("../src/lib/evaluation-status")>(),getEvaluationStatus:api.status,
+}));
 vi.mock("../src/lib/speaking-pending",()=>({abandonSpeaking:api.abandon,freshSpeakingAction:()=>{let pending:Promise<string>|undefined;return (id:string)=>pending??=api.prepare(id);},getPendingSpeaking:api.pending}));
 vi.mock("../src/lib/speaking-recorder",()=>({useSpeakingRecorder:()=>({status:"ready",seconds:5,blob:api.record.blob,url:"blob:record",start:vi.fn(),stop:vi.fn(),reset:vi.fn()}),recordingFilename:()=>"recording.webm"}));
 vi.mock("../src/lib/supabase",()=>({supabase:{}}));
@@ -18,7 +21,9 @@ async function click(text:string){await act(async()=>{button(text).click();await
 async function go(to:string){await act(async()=>{void router.navigate(to);await wait();});}
 beforeEach(()=>{
  Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});vi.clearAllMocks();
- api.prepare.mockResolvedValue(crypto.randomUUID());api.abandon.mockResolvedValue(undefined);api.evaluate.mockResolvedValue({score:80});
+ api.prepare.mockResolvedValue(crypto.randomUUID());api.abandon.mockResolvedValue(undefined);
+ api.evaluate.mockImplementation(async ({session_id})=>({success:true,session_id,skill:"writing",score:80,
+  feedback:"Saved feedback",strengths:null,improvements:null,score_breakdown:null,review:null}));
  api.audio.mockResolvedValue(new Blob(["fake audio"],{type:"audio/mpeg"}));
  api.record.blob=new Blob(["fake recording"],{type:"audio/webm"});
  api.transcribe.mockResolvedValue({transcript:"I study in the evening.",receipt:"owned-receipt"});
@@ -44,21 +49,30 @@ async function typeAnswer() {
   input.dispatchEvent(new Event("change",{bubbles:true}));
  });
 }
-it("Writing failure retains text and accurately explains unsaved completion",async()=>{
+it("Writing with uncertain completion retains text and requires Check Status",async()=>{
  await mount("writing");await typeAnswer();api.evaluate.mockRejectedValue(new Error("Unavailable"));await click("Submit Answer");
- expect(host.textContent).toContain("Writing evaluation failed. Your answer has not been saved as a completed practice.");
- expect(host.textContent).toContain("Leaving may lose your unsaved text.");
+ expect(host.textContent).toContain("We could not confirm whether your evaluation was saved.");
+ expect(host.textContent).not.toContain("Your answer has not been saved");
  expect(host.textContent).not.toContain("Exercise saved but evaluation failed");
  expect(host.textContent).not.toContain("Your session (");
  expect((host.querySelector("textarea") as HTMLTextAreaElement).value).toBe(answer);
  expect(router.state.location.pathname).toBe(path);
- expect(button("Submit Answer").disabled).toBe(false);
+ expect(button("Check Status").disabled).toBe(false);
+ expect(button("Retry Evaluation")).toBeUndefined();
+ expect(button("Submit Answer")).toBeUndefined();expect(api.evaluate).toHaveBeenCalledOnce();
 });
-it("Writing retains the same retry control and successful retry navigates to Result",async()=>{
+it("Writing retries the original answer only with a status ticket and opens saved Result",async()=>{
  await mount("writing");await typeAnswer();api.evaluate.mockRejectedValueOnce(new Error("Unavailable"));await click("Submit Answer");
- await click("Submit Answer");expect(api.evaluate).toHaveBeenCalledTimes(2);
+ const ticket=crypto.randomUUID();
+ api.status.mockResolvedValue({status:"RETRY_REQUIRED",retry_ticket:ticket});
+ expect(button("Retry Evaluation")).toBeUndefined();
+ await click("Check Status");expect(api.evaluate).toHaveBeenCalledOnce();
+ expect(api.status.mock.calls[0][0]).toBe(api.evaluate.mock.calls[0][0].session_id);
+ await click("Retry Evaluation");expect(api.evaluate).toHaveBeenCalledTimes(2);
  expect(api.evaluate.mock.calls[1][0].answer).toBe(answer);
+ expect(api.evaluate.mock.calls[1][1].retryTicket).toBe(ticket);
  expect(router.state.location.pathname).toBe("/student/result");
+ expect(router.state.location.state).toBeNull();
 });
 it("Writing failure preserves the existing leave guard and Stay retains text",async()=>{
  await mount("writing");await typeAnswer();api.evaluate.mockRejectedValue(new Error("Unavailable"));await click("Submit Answer");

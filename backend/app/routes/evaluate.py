@@ -9,9 +9,11 @@ the owner's post-evaluation review after persistence succeeds.
 """
 
 import uuid
-from typing import Optional
+from contextlib import AsyncExitStack
+from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+import httpx
 import json
 from pydantic import BaseModel, Field, model_serializer
 
@@ -21,6 +23,7 @@ from app.core.auth import get_current_user, AuthenticatedUser
 from app.core.authorization import _get_profile, require_matching_session_owner, require_student_session_owner
 from app.services.learning_review import objective_review, REVIEW_KEY, stored_review
 from app.services import speaking_state as speaking
+from app.services import evaluation_singleflight as singleflight
 from app.services.speaking_source import load as load_speaking_source
 
 from app.core import evaluation_diagnostics as diag
@@ -177,11 +180,49 @@ def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUse
 async def evaluate_session(
     body: EvaluateRequest,
     _user: AuthenticatedUser = Depends(get_current_user),
+    retry_ticket: Annotated[str | None, Header(alias='X-Evaluation-Retry')] = None,
 ) -> EvaluateResponse:
-    return await _evaluate_session(body, _user)
+    return await _evaluate_session(body, _user, retry_ticket=retry_ticket)
 
 
-async def _evaluate_session(body, _user, *, speaking_locked=False):
+@router.get('/evaluation-status/{session_id}')
+async def get_evaluation_status(session_id: str, response: Response, user: AuthenticatedUser = Depends(get_current_user)):
+    session_id = speaking.uuid_text(session_id)
+    try:
+        identity = supabase_get_one('practice_sessions', {'id': session_id}, 'id,student_id')
+    except (ValueError, RuntimeError, httpx.HTTPError):
+        raise singleflight.unavailable() from None
+    if identity is None:
+        raise HTTPException(404, 'Practice session not found.')
+    require_student_session_owner(user, identity)
+    response.headers['Cache-Control'] = 'no-store'
+    return await singleflight.status(session_id, user.user_id)
+
+
+def _saved_productive_result(body, user, owner_scope, columns, *, claim=None, failure=None, writing_context=None):
+    try:
+        committed = supabase_get_one('practice_sessions', owner_scope, columns)
+    except (RuntimeError, ValueError, httpx.HTTPError):
+        raise singleflight.recovery_required() from None
+    if not committed or committed.get('score') is None:
+        raise failure or singleflight.recovery_required()
+    try:
+        require_student_session_owner(user, committed)
+    except httpx.HTTPError:
+        raise singleflight.recovery_required() from None
+    if claim is not None:
+        claim.committed = True
+    if committed.get('skill') == 'speaking':
+        diag.observe(stage='SUCCESS', persistence_succeeded=True)
+    return _completed_response(committed, body, user, writing_context=writing_context)
+
+
+async def _evaluate_session(body, _user, *, retry_ticket=None):
+    async with AsyncExitStack() as stack:
+        return await _evaluate_owned_session(body, _user, stack, retry_ticket=retry_ticket)
+
+
+async def _evaluate_owned_session(body, _user, stack, *, retry_ticket=None, speaking_locked=False):
     """
     Evaluate a submitted answer for an existing practice session.
 
@@ -237,9 +278,9 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
     if session_row.get('skill') == 'speaking':
         from app.services.speaking_lifecycle import require_active
         require_active(session_row)
-        if not speaking_locked:
-            async with speaking.session_lock(body.session_id):
-                return await _evaluate_session(body, _user, speaking_locked=True)
+        if not speaking_locked and session_row.get('score') is None:
+            async with speaking.session_lock(body.session_id, fail_fast=True):
+                return await _evaluate_owned_session(body, _user, stack, retry_ticket=retry_ticket, speaking_locked=True)
 
     diag.observe(stage="SKILL_VALIDATE")
     skill = session_row.get("skill", "")
@@ -296,6 +337,12 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
                 diag.observe(category="SOURCE_SNAPSHOT_INVALID")
                 raise
             diag.observe(stage="EVALUATION_INPUT_VALIDATE", context_present=bool(source and source.get("student_visible_context")))
+            claim = await stack.enter_async_context(singleflight.acquire(
+                session_row, _user.user_id, transcript, question_text,
+                receipt=body.transcription_receipt, retry_ticket=retry_ticket,
+            ))
+            if claim is None:
+                return _saved_productive_result(body, _user, owner_scope, SESSION_COLS)
             evaluation = await evaluate_speaking(
                 question=question_text,
                 transcript=transcript,
@@ -361,6 +408,11 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         try:
             from app.services.writing_task import load as load_writing_task
             envelope=load_writing_task(session_row,question_text,level)
+            claim = await stack.enter_async_context(singleflight.acquire(
+                session_row, _user.user_id, body.answer, question_text, retry_ticket=retry_ticket,
+            ))
+            if claim is None:
+                return _saved_productive_result(body, _user, owner_scope, SESSION_COLS)
             if envelope is not None:
                 from app.services.writing_ai_first import evaluate as evaluate_ai_first
                 evaluation=await evaluate_ai_first(question_text,body.answer,level,envelope)
@@ -431,19 +483,29 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
             saved_answers[READING_BINDING]=reading_binding(session_row,reading_task,question_rows,body.answers,evaluation.score)
         update_payload["answers"] = saved_answers
 
-    try:
-        completion_filters = {**owner_scope, "score": None}
-        if skill == 'speaking':
-            from app.services.speaking_lifecycle import FILTER as lifecycle_filter
-            completion_filters[lifecycle_filter] = None
-            completion_filters['skill'] = 'speaking'
-            completion_filters[speaking.FILTER] = speaking.state(session_row)['receipt']
+    if skill in ('writing', 'speaking'):
         if skill == 'writing' and isinstance(review, dict) and review.get('version') in (3, 4, 5):
             from app.core.writing_evaluation_diagnostics import feedback_persistence
             feedback_persistence()
+        failure = None
+        try:
+            await claim.complete(update_payload)
+        except HTTPException as error:
+            if error.status_code == 403:
+                raise
+            failure = error
+        # A transport timeout can follow an atomic commit. Read the durable row
+        # before reporting uncertainty. This path never repeats the evaluator.
+        canonical = dict(session_id=body.session_id, owner_id=_user.user_id,
+                         material_id=str(session_row.get('material_id')), level=level,
+                         question=question_text, envelope=envelope) if skill == 'writing' and failure is None else None
+        return _saved_productive_result(body, _user, owner_scope, SESSION_COLS, claim=claim,
+                                        failure=failure, writing_context=canonical)
+
+    try:
         persisted = supabase_update_one(
             table="practice_sessions",
-            filters=completion_filters,
+            filters={**owner_scope, "score": None},
             data=update_payload,
         )
         if (not persisted or str(persisted.get("id")) != body.session_id
@@ -475,33 +537,7 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
             raise HTTPException(409,'Listening result could not be confirmed.')
         return _completed_response(committed,body,_user,question_rows)
 
-    if skill == 'writing':
-        from app.services.writing_saved_review import REQUIRED_ROW
-        committed = persisted
-        if not isinstance(committed, dict) or not REQUIRED_ROW.issubset(committed):
-            try:
-                committed = supabase_get_one('practice_sessions', owner_scope, SESSION_COLS)
-            except (RuntimeError, ValueError):
-                raise HTTPException(502, 'Could not confirm your saved Writing result.') from None
-        if not committed or str(committed.get('student_id')) != _user.user_id:
-            raise HTTPException(409, 'Practice session changed or disappeared; evaluation was not saved.')
-        canonical = dict(session_id=body.session_id, owner_id=_user.user_id,
-                         material_id=str(session_row.get('material_id')), level=level,
-                         question=question_text, envelope=envelope)
-        return _completed_response(committed, body, _user, writing_context=canonical)
-
-    if skill == 'speaking':
-        required={'id','student_id','skill','score','writing_text','score_breakdown','answers','material_id','cefr_level_at_session'}
-        committed=persisted
-        if not isinstance(committed,dict) or not required.issubset(committed):
-            try:committed=supabase_get_one('practice_sessions',owner_scope,SESSION_COLS)
-            except (ValueError,RuntimeError):raise HTTPException(502,'Could not confirm your saved Speaking result.') from None
-        if not committed or str(committed.get('student_id'))!=_user.user_id:raise HTTPException(409,'Speaking practice changed; result could not be confirmed.')
-        diag.observe(stage='SUCCESS',persistence_succeeded=True)
-        return _completed_response(committed,body,_user)
-
     # ── Step 7: Return response (correct_index excluded) ──────────────────────
-    if skill == "speaking":diag.observe(stage="SUCCESS", persistence_succeeded=True)
     return EvaluateResponse(
         success=True,
         session_id=body.session_id,

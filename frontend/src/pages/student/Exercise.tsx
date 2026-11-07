@@ -1,22 +1,35 @@
 import ReadingWorkspace from "../../components/ReadingWorkspace";
-import { userError } from "../../lib/errors";
-import { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
+import { evaluationWaitMs, safeError, userError } from "../../lib/errors";
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, type ReactNode } from "react";
 import { useNavigate, useLocation, useParams } from "react-router";
 import { ArrowLeft, ArrowRight, Play, Pause, Mic, Square, RotateCcw, Clock, Volume2, Loader2, AlertCircle } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
-import { evaluateExercise, transcribeAudio, type ExerciseResponse, type EvaluateResponse } from "../../lib/backend";
+import { evaluateExercise, getSpeakingTranscript, transcribeAudio, type ExerciseResponse } from "../../lib/backend";
 import WritingTaskContext from "../../components/WritingTaskContext";
 import { audioForSession } from "../../lib/listening-audio";
 import { generateForAction } from "../../lib/practice-generation";
-import { abandonSpeaking, freshSpeakingAction } from "../../lib/speaking-pending";
+import { abandonSpeaking, evaluateResumedSpeaking, freshSpeakingAction, getPendingSpeaking } from "../../lib/speaking-pending";
 import PracticeLeaveGuard from "../../components/PracticeLeaveGuard";
 import { useSpeakingRecorder, recordingFilename } from "../../lib/speaking-recorder";
 import { writingPolicy, writingWordCount } from "../../lib/writing-policy";
+import { getEvaluationStatus, readEvaluationDraft, storeEvaluationDraft, updateEvaluationDraftDeadline, writingSnapshot, type EvaluationDraft } from "../../lib/evaluation-status";
+import EvaluationStatusNotice, { type EvaluationNotice } from "../../components/EvaluationStatusNotice";
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export default function Exercise() {
+  const { state, search } = useLocation();
+  const { materialId } = useParams();
+  const { user } = useApp();
+  const skill = state?.skill ?? (new URLSearchParams(search).get("skill") === "speaking" ? "speaking" : "reading");
+  const scope = skill === "writing" || skill === "speaking"
+    ? JSON.stringify([user?.id, materialId, skill, user?.level, state?.practiceActionId])
+    : "objective";
+  return <ExerciseSession key={scope} />;
+}
+
+function ExerciseSession() {
   const navigate = useNavigate();
   const location = useLocation();
   // materialId comes from the URL: /student/practice/:chapterId/:materialId/exercise
@@ -31,15 +44,18 @@ export default function Exercise() {
   const [aiError, setAiError] = useState("");
   const [generationAttempt, setGenerationAttempt] = useState(0);
   const level = user?.level ?? "";
+  const productive = skill === "writing" || skill === "speaking";
   const missingLevelMessage = "Your English level has not been assigned yet. Please contact your administrator before starting practice.";
   const [fallbackActionId] = useState(() => crypto.randomUUID());
-  const practiceActionId = (location.state as any)?.practiceActionId ?? fallbackActionId;
+  const routeActionId = location.state?.practiceActionId;
+  const practiceActionId = routeActionId ?? fallbackActionId;
+  const actionReady = !productive || Boolean(routeActionId);
   const actionKey = JSON.stringify([user?.id, practiceActionId, materialId, skill, level]);
   useEffect(() => {
-    if (skill !== "speaking" && !(location.state as any)?.practiceActionId) {
+    if (!routeActionId) {
       navigate(location.pathname + location.search, { replace: true, state: { ...(location.state as any ?? {}), practiceActionId } });
     }
-  }, [practiceActionId, location.pathname, location.search, location.state, navigate]);
+  }, [practiceActionId, routeActionId, location.pathname, location.search, location.state, navigate]);
 
   // ── Answer / interaction state ─────────────────────────────────────────────
   const [currentQ, setCurrentQ] = useState(0);
@@ -65,6 +81,7 @@ export default function Exercise() {
   const recordingTime = recording.seconds;
   const hasRecording = Boolean(recording.blob || transcript);
   const [transcriptionReceipt, setTranscriptionReceipt] = useState<string | null>(null);
+  const [transcriptVersion, setTranscriptVersion] = useState(0);
   const receiptRef = useRef<string | null>(null);
   const speakingSessionRef = useRef<string | null>(null);
   const recordingRequestRef = useRef<string | null>(null);
@@ -73,15 +90,22 @@ export default function Exercise() {
   const transcriptionAbortRef = useRef<AbortController | null>(null);
   const [transcribing, setTranscribing] = useState(false);
   const [transcribeError, setTranscribeError] = useState("");
-  // Speaking failures stay on the exercise for receipt-based evaluation retry.
-  const [speakingEvalPending, setSpeakingEvalPending] = useState(false);
-  const [speakingPhase, setSpeakingPhase] = useState<"NEW" | "GENERATED" | "TRANSCRIBED" | "EVALUATION_FAILED" | "COMPLETED">("NEW");
+  const [speakingPhase, setSpeakingPhase] = useState<"NEW" | "GENERATED" | "TRANSCRIBED" | "COMPLETED">("NEW");
 
   // ── Session tracking ───────────────────────────────────────────────────────
   const sessionStartRef = useRef<number>(Date.now());
   const [submitting, setSubmitting] = useState(false);
   const [submitPhase, setSubmitPhase] = useState<"saving" | "transcribing" | "evaluating">("saving");
   const [submitError, setSubmitError] = useState("");
+  const [restoreDraft] = useState(() => productive && user?.id && routeActionId
+    ? readEvaluationDraft(actionKey, skill, materialId, level) : null);
+  const [draft, setDraft] = useState(restoreDraft);
+  const [notice, setNotice] = useState<EvaluationNotice>(restoreDraft?.checkAfter ? "BUSY" : "CHECK");
+  const [checking, setChecking] = useState(false);
+  const [retryTicket, setRetryTicket] = useState<string>();
+  const [checkAfter, setCheckAfter] = useState(restoreDraft?.checkAfter ?? 0);
+  const [submitAvailable, setSubmitAvailable] = useState(false);
+  const evaluationOperation = useRef<AbortController | null>(null);
 
 
   const skillLabel = skill.charAt(0).toUpperCase() + skill.slice(1);
@@ -96,12 +120,149 @@ export default function Exercise() {
   const completedRef = useRef(false);
   const completeLeave = () => { completedRef.current = true; setCompleted(true); };
   function renderExercise(content: ReactNode) {
-    return <>{content}<PracticeLeaveGuard enabled={Boolean(aiExercise) && !completed} completed={completedRef}
-      beforeLeave={skill === "speaking" ? async () => {
+    return <>{content}<PracticeLeaveGuard enabled={Boolean(aiExercise || draft) && !completed} completed={completedRef}
+      recoverable={Boolean(draft)} beforeLeave={skill === "speaking" && !draft ? async () => {
         if (submittingRef.current) throw new Error("Practice is busy");
         if (aiExercise?.session_id) await abandonSpeaking(aiExercise.session_id);
       } : undefined} /></>;
   }
+
+  useLayoutEffect(() => () => {
+    evaluationOperation.current?.abort();
+    evaluationOperation.current = null;
+  }, []);
+
+  useEffect(() => {
+    if (!checkAfter) return;
+    const timer = setTimeout(() => setCheckAfter(0), Math.max(0, checkAfter - Date.now()));
+    return () => clearTimeout(timer);
+  }, [checkAfter]);
+
+  function openSavedEvaluation(sessionId: string) {
+    storeEvaluationDraft(actionKey, null);
+    completeLeave();
+    if (skill === "speaking") setSpeakingPhase("COMPLETED");
+    // A browser Back action must not reopen the completed exercise as a fresh start.
+    navigate(`/student/result?session=${encodeURIComponent(sessionId)}`, { replace: true });
+  }
+
+  function waitToCheck(delay: number) {
+    const deadline = Date.now() + delay;
+    setCheckAfter(deadline);
+    updateEvaluationDraftDeadline(actionKey, deadline);
+  }
+
+  async function checkEvaluation(currentDraft: EvaluationDraft) {
+    if (evaluationOperation.current || Date.now() < checkAfter) return;
+    const operation = new AbortController();
+    evaluationOperation.current = operation;
+    setChecking(true);
+    setRetryTicket(undefined);
+    setSubmitAvailable(false);
+    try {
+      const result = await getEvaluationStatus(currentDraft.sessionId, operation.signal);
+      if (evaluationOperation.current !== operation) return;
+      if (result.status === "COMPLETED") {
+        openSavedEvaluation(currentDraft.sessionId);
+        return;
+      }
+      if (result.status === "BUSY") waitToCheck(evaluationWaitMs);
+      if (!aiExercise && currentDraft.skill === "speaking") {
+        const pending = await getPendingSpeaking(materialId!, operation.signal);
+        if (evaluationOperation.current !== operation) return;
+        if (pending?.session_id !== currentDraft.sessionId || pending.level !== level || pending.evaluation_state !== "pending") {
+          setNotice("UNAVAILABLE");
+          return;
+        }
+        const saved = await getSpeakingTranscript(currentDraft.sessionId, operation.signal);
+        if (evaluationOperation.current !== operation) return;
+        if (saved.completed) { openSavedEvaluation(currentDraft.sessionId); return; }
+        if (!saved.receipt || saved.version !== currentDraft.transcriptVersion || saved.transcript !== pending.transcript) {
+          setNotice("CONFLICT");
+          return;
+        }
+        speakingSessionRef.current = pending.session_id;
+        setTranscriptionReceipt(saved.receipt);
+        setAiExercise(pending);
+        setTranscript(pending.transcript);
+        setSpeakingPhase("TRANSCRIBED");
+      } else if (!aiExercise && currentDraft.skill === "writing") {
+        setAiExercise(currentDraft.exercise);
+        setWritingText(currentDraft.answer);
+      }
+      setNotice(result.status);
+      if (result.status === "RETRY_REQUIRED") setRetryTicket(result.retry_ticket);
+    } catch (error) {
+      if (evaluationOperation.current !== operation) return;
+      const failure = safeError(error);
+      setNotice(failure.code === "ACCESS_DENIED" || failure.status === 404 ? "ACCESS_DENIED" : "UNAVAILABLE");
+    } finally {
+      if (evaluationOperation.current === operation) {
+        evaluationOperation.current = null;
+        setChecking(false);
+      }
+    }
+  }
+
+  async function submitProductive(ticket?: string) {
+    const sessionId = aiExercise?.session_id;
+    if (!sessionId || evaluationOperation.current || (draft && !submitAvailable && (!ticket || ticket !== retryTicket))) return;
+    const speaking = skill === "speaking";
+    const resumed = restoreDraft?.skill === "speaking";
+    if (speaking && (!transcript || !transcriptionReceipt)) return;
+    const answer = draft?.skill === "writing" ? draft.answer : writingText;
+    if (!speaking && (writingWordCount(answer) < writingPolicy(aiExercise.level).minimum || Array.from(answer).length > 10000)) {
+      setSubmitError("Check the word minimum and keep your answer within 10,000 characters.");
+      return;
+    }
+    const duration = draft?.skill === "writing" ? draft.duration : Math.min(86400, Math.round((Date.now() - sessionStartRef.current) / 1000));
+    const currentDraft: EvaluationDraft = draft ?? (speaking ? { skill, sessionId, transcriptVersion }
+      : { skill: "writing", sessionId, answer, duration, exercise: writingSnapshot(aiExercise) });
+    const operation = new AbortController();
+    evaluationOperation.current = operation;
+    storeEvaluationDraft(actionKey, currentDraft);
+    setDraft(currentDraft);
+    setRetryTicket(undefined);
+    setSubmitAvailable(false);
+    setSubmitting(true);
+    setSubmitPhase("evaluating");
+    setSubmitError("");
+    try {
+      const options = { signal: operation.signal, retryTicket: ticket };
+      const result = resumed ? await evaluateResumedSpeaking(sessionId, transcriptionReceipt!, options) : await evaluateExercise(
+        speaking ? { session_id: sessionId, transcription_receipt: transcriptionReceipt! }
+          : { session_id: sessionId, answer, duration_seconds: duration }, options);
+      if (evaluationOperation.current !== operation) return;
+      if (result.session_id === sessionId && result.skill === skill) openSavedEvaluation(sessionId);
+      else setNotice("UNCERTAIN");
+    } catch (error) {
+      if (evaluationOperation.current !== operation) return;
+      const failure = safeError(error);
+      switch (failure.code) {
+        case "EVALUATION_BUSY":
+          setNotice("BUSY");
+          waitToCheck(failure.retryAfterMs ?? evaluationWaitMs);
+          break;
+        case "ACCESS_DENIED": setNotice("ACCESS_DENIED"); break;
+        case "EVALUATION_UNAVAILABLE": setNotice("UNAVAILABLE"); break;
+        case "EVALUATION_RETRY_REQUIRED": setNotice("RETRY_CHECK"); break;
+        default: setNotice(failure.status === 409 && failure.code !== "EVALUATION_UNCERTAIN" ? "CONFLICT" : "UNCERTAIN");
+      }
+    } finally {
+      if (evaluationOperation.current === operation) {
+        evaluationOperation.current = null;
+        setSubmitting(false);
+        setSubmitPhase("saving");
+      }
+    }
+  }
+
+  const evaluationNotice = draft && !submitting && (!submitAvailable || checking) && <EvaluationStatusNotice
+    notice={notice} checking={checking} waiting={Boolean(checkAfter)}
+    check={() => void checkEvaluation(draft)}
+    retry={retryTicket && aiExercise ? () => void submitProductive(retryTicket) : undefined}
+    continueSubmit={notice === "AVAILABLE" && aiExercise ? () => setSubmitAvailable(true) : undefined}
+    history={() => navigate("/student/history")} />;
 
   // ── Speaking: transcribe recorded blob then update state ───────────────────
   async function handleTranscribe() {
@@ -122,7 +283,6 @@ export default function Exercise() {
     setTranscribing(true);
     setTranscribeError("");
     setTranscript(null);
-    setSpeakingEvalPending(false);
     try {
       const ext = recordingFilename(blob.type);
       const result = await transcribeAudio(blob, sessionId, requestId, receiptRef.current, ext, controller.signal);
@@ -131,6 +291,7 @@ export default function Exercise() {
       setTranscript(result.transcript.trim());
       receiptRef.current = result.receipt;
       setTranscriptionReceipt(result.receipt);
+      setTranscriptVersion(result.version);
       setSpeakingPhase("TRANSCRIBED");
     } catch (err: unknown) {
       if (epoch !== transcriptionEpochRef.current || speakingSessionRef.current !== sessionId || recordingRequestRef.current !== requestId) return;
@@ -148,6 +309,12 @@ export default function Exercise() {
 
   // ── Fetch AI exercise on mount; then auto-generate TTS for listening ────────
   useEffect(() => {
+    if (!actionReady) return;
+    if (restoreDraft) {
+      setAiLoading(false);
+      void checkEvaluation(restoreDraft);
+      return;
+    }
     if (!materialId) {
       setAiError("Material ID is missing. Please navigate back and select a material.");
       setAiLoading(false);
@@ -181,7 +348,7 @@ export default function Exercise() {
         if (data.skill === "speaking") {
           speakingSessionRef.current = data.session_id;
           setTranscript(null); setTranscriptionReceipt(null); receiptRef.current = null;
-          setSpeakingEvalPending(false); setSpeakingPhase("GENERATED");
+          setSpeakingPhase("GENERATED");
         }
 
         // ── Auto-generate TTS for listening exercises ────────────────────────
@@ -209,7 +376,7 @@ export default function Exercise() {
         if (active) setAiLoading(false);
       });
     return () => { active = false; };
-  }, [actionKey, materialId, level, skill, generationAttempt]);
+  }, [actionKey, materialId, level, skill, generationAttempt, actionReady, restoreDraft]);
 
   useEffect(() => {
     setTranscribing(false); recordingRequestRef.current = null;
@@ -239,145 +406,56 @@ export default function Exercise() {
     recordingRequestRef.current = crypto.randomUUID();
     setTranscript(null);
     setTranscribeError("");
-    setSpeakingEvalPending(false);
   }
 
   function stopRecording() {
     recording.stop();
   }
 
-  // ── Submit: evaluate the backend-created session ────────────────────────────
-  //
-  // The backend already created the practice_sessions + exercise_questions rows
-  // when the exercise was generated. Submission only calls FastAPI
-  // /api/ai/evaluate, which scores the answer and updates that SAME session row
-  // (score/feedback plus duration_seconds/answers sent below).
-  //
   async function handleSubmit() {
-    if (submittingRef.current || ((skill === "reading" || skill === "listening") && !allAnswered)) return;
+    if (productive) {
+      await submitProductive();
+      return;
+    }
+    if (submittingRef.current || !allAnswered) return;
     submittingRef.current = true;
     setSubmitting(true);
     setSubmitPhase("saving");
     setSubmitError("");
-
     try {
-      // authenticatedFetch reads the current session with a deadline for every backend call.
-
       if (!materialId) {
         setSubmitError("Material ID is missing. Please navigate back and try again.");
         return;
       }
-
-      // ── Step 1: Build the answers payload ────────────────────────────────────
-      const durationSeconds = Math.round((Date.now() - sessionStartRef.current) / 1000);
-
-      let answersPayload: Record<string, unknown> | null = null;
-      if (skill === "listening" || skill === "reading") {
-        answersPayload = Object.fromEntries(
-          Object.entries(answers).map(([k, v]) => [k, v])
-        );
-      }
-
-      // ── Step 2: Session + question already exist (created by the backend) ───
-      // /api/ai/exercise created the practice_sessions + exercise_questions rows
-      // (including the answer key) server-side and returned the session_id.
-      // The browser never creates those rows and never sees the answer key.
-      const sessionId: string | null = aiExercise?.session_id ?? null;
-
+      const sessionId = aiExercise?.session_id;
       if (!sessionId) {
         setSubmitError("No exercise session found. Please go back and start the exercise again.");
         return;
       }
-
-      // ── Step 4: AI Evaluation ─────────────────────────────────────────────────
-      let evaluation: EvaluateResponse | null = null;
-
-      if (skill === "speaking") {
-        // Speaking: submit the receipt; the server loads its saved transcript.
-        if (!transcriptionReceipt) {
-          setSubmitError("No transcript available. Please transcribe your recording first.");
-          return;
-        }
-        setSubmitPhase("evaluating");
-        try {
-          console.log("ULex Exercise: request event");
-          evaluation = await evaluateExercise({
-            session_id: sessionId,
-            transcription_receipt: transcriptionReceipt ?? undefined,
-          });
-          console.log("ULex Exercise: request event");
-        } catch (evalErr: unknown) {
-          const msg = userError(evalErr);
-          console.error("ULex Exercise: request event");
-          // Show error with retry option — the session is already saved.
-          setSpeakingEvalPending(true);
-          setSpeakingPhase("EVALUATION_FAILED");
-          return; // Stay on the Exercise page.
-        }
-      } else {
-        setSubmitPhase("evaluating");
-
-        // Build the answer string the backend expects:
-        //   reading/listening → "0" | "1" | "2" | "3"  (selected option index)
-        //   writing           → the full writing text
-        const evaluationAnswer =
-          skill === "writing"
-            ? writingText
-            : undefined;
-
-        if (skill === "writing" && !evaluationAnswer) {
-          setSubmitError("No answer to evaluate. Please select an option before submitting.");
-          return;
-        }
-
-        try {
-          console.log("ULex Exercise: request event");
-          evaluation = await evaluateExercise({
-            session_id: sessionId,
-            answer:     evaluationAnswer,
-            duration_seconds: durationSeconds,
-            answers:          answersPayload ?? undefined,
-          });
-          console.log("ULex Exercise: request event");
-        } catch (evalErr: unknown) {
-          const msg = userError(evalErr);
-          console.error("ULex Exercise: request event");
-          setSubmitError(
-            skill === "writing"
-              ? (msg.startsWith("Your Writing evaluation could not be completed reliably.") ? msg : "Writing evaluation failed. Your answer has not been saved as a completed practice. You can retry while remaining on this page. Leaving may lose your unsaved text.")
-              : `Exercise saved but evaluation failed: ${msg}. ` +
-            `You can retry or go back. Your session (${sessionId}) is already saved.`
-          );
-          return; // Do NOT navigate — evaluation failed.
-        }
-      }
-
-      completeLeave(); setCompleted(true);
-      if (skill === "speaking") setSpeakingPhase("COMPLETED");
-      // ── Step 5: Navigate to Result with real evaluation data ─────────────────
-      navigate(`/student/result?session=${encodeURIComponent(sessionId)}`, {
+      setSubmitPhase("evaluating");
+      const evaluation = await evaluateExercise({
+        session_id: sessionId,
+        answer: undefined,
+        duration_seconds: Math.round((Date.now() - sessionStartRef.current) / 1000),
+        answers: Object.fromEntries(Object.entries(answers)),
+      }).catch(error => {
+        setSubmitError("Exercise saved but evaluation failed: " + userError(error) + ". " +
+          "You can retry or go back. Your session (" + sessionId + ") is already saved.");
+        return null;
+      });
+      if (!evaluation) return;
+      completeLeave();
+      navigate("/student/result?session=" + encodeURIComponent(sessionId), {
         state: {
-          skill,
-          materialTitle,
-          chapterTitle,
-          answers,
-          writingText,
-          level:          aiExercise?.level ?? level,
-          sessionId,
-          // Real evaluation; Result independently retrieves the persisted review.
-          score:          evaluation?.score ?? null,
-          feedback:       evaluation?.feedback ?? null,
-          strengths:      evaluation?.strengths ?? null,
-          improvements:   evaluation?.improvements ?? null,
-          score_breakdown: evaluation?.score_breakdown ?? null,
-          review: evaluation?.review ?? null,
+          skill, materialTitle, chapterTitle, answers, writingText,
+          level: aiExercise?.level ?? level, sessionId,
+          score: evaluation.score, feedback: evaluation.feedback, strengths: evaluation.strengths,
+          improvements: evaluation.improvements, score_breakdown: evaluation.score_breakdown,
+          review: evaluation.review ?? null,
         },
       });
-
-    } catch (err) {
-      const msg = userError(err);
-      console.error("ULex Exercise: request event");
-      setSubmitError(`An unexpected error occurred: ${msg}. Please try again.`);
+    } catch (error) {
+      setSubmitError("An unexpected error occurred: " + userError(error) + ". Please try again.");
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -422,6 +500,13 @@ export default function Exercise() {
         {submitError}
       </div>
     ) : null;
+
+  if (draft && !aiExercise) {
+    return renderExercise(<div className="max-w-2xl mx-auto pb-16">
+      <Header />
+      <div className="px-6">{evaluationNotice}</div>
+    </div>);
+  }
 
   // ── AI loading / error states ──────────────────────────────────────────────
   if (aiLoading) {
@@ -686,7 +771,7 @@ export default function Exercise() {
                 </>}
 
                 {/* Transcription section */}
-                {!transcript && !transcribing && !speakingEvalPending && (
+                {!transcript && !transcribing && !draft && (
                   <>
                     {transcribeError && (
                       <p role="alert" className="text-xs text-red-500 mb-3 text-left">{transcribeError}</p>
@@ -715,30 +800,7 @@ export default function Exercise() {
                   </div>
                 )}
 
-                {speakingEvalPending && (
-                  <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-4 text-left">
-                    <p className="text-xs font-700 text-red-600 uppercase tracking-wide mb-1.5">{speakingPhase === "TRANSCRIBED" ? "Evaluation pending" : "Evaluation failed"}</p>
-                    <p className="text-sm text-gray-700 leading-relaxed">
-                      {speakingPhase === "TRANSCRIBED" ? "Your speaking transcript is ready for evaluation." : "Your speaking response was transcribed but evaluation encountered an error."}
-                      You can retry evaluation here, or leave and discard this unfinished practice.
-                    </p>
-                    <div className="flex gap-3 mt-3">
-                      <button
-                        onClick={handleSubmit}
-                        disabled={submitting}
-                        className="flex items-center gap-1.5 text-sm font-700 text-brand-600 hover:text-brand-700"
-                      >
-                        <RotateCcw size={13} /> Retry Evaluation
-                      </button>
-                      <button
-                        onClick={() => navigate("/student/practice")}
-                        className="flex items-center gap-1.5 text-sm font-700 text-gray-500 hover:text-gray-700"
-                      >
-                        Try Another Practice <ArrowRight size={14} />
-                      </button>
-                    </div>
-                  </div>
-                )}
+                {evaluationNotice}
 
                 <div className="flex gap-3">
                   {<button
@@ -747,14 +809,13 @@ export default function Exercise() {
                       setTranscript(null);
                       recordingRequestRef.current = null;
                       setTranscribeError("");
-                      setSpeakingEvalPending(false);
                     }}
-                    disabled={submitting || transcribing}
+                    disabled={submitting || transcribing || Boolean(draft)}
                     className="flex-1 flex items-center justify-center gap-2 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-600 text-sm hover:bg-gray-200 disabled:opacity-40 transition-colors"
                   >
                     <RotateCcw size={15} /> Record Again
                   </button>}
-                  {transcript && !speakingEvalPending && (
+                  {transcript && (!draft || submitAvailable || submitting) && (
                     <button
                       onClick={handleSubmit}
                       disabled={submitting}
@@ -811,6 +872,7 @@ export default function Exercise() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <textarea
             value={writingText}
+            readOnly={Boolean(draft)}
             onChange={(e) => setWritingText(e.target.value)}
             placeholder="Start writing here..."
             rows={10}
@@ -834,13 +896,14 @@ export default function Exercise() {
           </div>
         </div>
 
-        <button
+        {evaluationNotice}
+        {(!draft || submitAvailable || submitting) && <button
           onClick={handleSubmit}
           disabled={wordCount < writingLimits.minimum || submitting}
           className="w-full bg-write text-white py-3 rounded-xl font-700 text-sm hover:bg-write-dark disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
-          {submitting ? "Saving…" : "Submit Answer"}
-        </button>
+          {submitLabel ?? "Submit Answer"}
+        </button>}
       </div>
     </div>
   ));

@@ -15,6 +15,7 @@ from app.services import speaking_source as source
 from app.services.openai_service import EvaluationResult
 from test_phase16_security import USER, OTHER, SESSION, ACTIVE, IDENTITY
 from speaking_test_support import established, RECEIPT
+from evaluation_singleflight_test_support import EvaluationRpcFixture
 import test_speaking_s3 as fixtures
 
 MATERIAL='77777777-7777-4777-8777-777777777777'
@@ -53,6 +54,9 @@ class RecoveryTests(unittest.TestCase):
         return copy.deepcopy(self.rows) if table=='practice_sessions' else self.actions()
 
     def get(self):return self.client.get('/api/ai/speaking/pending/'+MATERIAL)
+
+    def resume(self, receipt=RECEIPT):
+        return self.client.post('/api/ai/evaluate/speaking-resume/'+SESSION, json={'transcription_receipt': receipt})
 
     def test_transcribed_pending_recovered_without_provider_or_writes(self):
         with patch('app.routes.evaluate.supabase_update_one') as write:
@@ -147,22 +151,80 @@ class RecoveryTests(unittest.TestCase):
         self.access.side_effect=HTTPException(403,'Access denied: you are not enrolled in the class for this material.')
         self.assertEqual(self.get().status_code,403);self.select.assert_not_called();self.provider.assert_not_called()
 
-    def test_explicit_resumed_evaluation_uses_internal_receipt_and_existing_route(self):
+    def test_explicit_resumed_evaluation_binds_confirmed_receipt_to_existing_route(self):
         evaluation=EvaluationResult(70,'Safe feedback',[],[],{c:70 for c in fixtures.CRITERIA},None)
         def read(table,*args,**kwargs):return self.question if table=='exercise_questions' else copy.deepcopy(self.row)
         def commit(**kwargs):self.assertEqual(kwargs['filters'][pending.stt.FILTER],RECEIPT);self.row.update(kwargs['data']);return self.row
-        with patch('app.routes.evaluate.supabase_get_one',side_effect=read),patch('app.routes.evaluate.load_speaking_source',return_value=None),patch('app.routes.evaluate.evaluate_speaking',new_callable=AsyncMock,return_value=evaluation) as evaluate,patch('app.routes.evaluate.supabase_update_one',side_effect=commit):
-            response=self.client.post('/api/ai/evaluate/speaking-resume/'+SESSION)
+        with patch('app.routes.evaluate.supabase_get_one',side_effect=read),patch('app.routes.evaluate.load_speaking_source',return_value=None),patch('app.routes.evaluate.evaluate_speaking',new_callable=AsyncMock,return_value=evaluation) as evaluate,patch('app.routes.evaluate.supabase_update_one',side_effect=commit),patch('app.services.evaluation_singleflight.rpc',side_effect=EvaluationRpcFixture()):
+            response=self.resume()
             self.assertEqual(response.status_code,200,response.text)
             self.assertEqual(evaluate.await_args.kwargs['transcript'],fixtures.TRANSCRIPT)
-            self.assertEqual(self.client.post('/api/ai/evaluate/speaking-resume/'+SESSION).status_code,200)
+            self.assertEqual(self.resume().status_code,200)
             self.assertEqual(evaluate.await_count,1)
 
     def test_resumed_post_cross_owner_and_invalid_stt_rejected(self):
         self.row['student_id']=OTHER
-        self.assertEqual(self.client.post('/api/ai/evaluate/speaking-resume/'+SESSION).status_code,404)
+        self.assertEqual(self.resume().status_code,404)
         self.row['student_id']=USER;self.row['answers']=None
-        self.assertEqual(self.client.post('/api/ai/evaluate/speaking-resume/'+SESSION).status_code,409)
+        self.assertEqual(self.resume().status_code,409)
+        self.provider.assert_not_called()
+
+    def test_resumed_post_requires_receipt_and_forbids_arbitrary_transcript(self):
+        path='/api/ai/evaluate/speaking-resume/'+SESSION
+        with patch('app.routes.evaluate._evaluate_session', new_callable=AsyncMock) as dispatch:
+            for body in (None, {}, {'transcription_receipt':'invalid'},
+                         {'transcription_receipt':RECEIPT, 'transcript':'PRIVATE_FIXTURE'}):
+                response=self.client.post(path,json=body)
+                self.assertEqual(response.status_code,422)
+                self.assertNotIn('PRIVATE_FIXTURE',response.text)
+            dispatch.assert_not_awaited()
+        self.provider.assert_not_called()
+
+    def test_stale_resume_rejects_before_recovery_or_claim_even_with_identical_text(self):
+        self.assertEqual(self.get().status_code,200)
+        self.select.reset_mock()
+        with (
+            patch('app.routes.evaluate._evaluate_session',new_callable=AsyncMock) as dispatch,
+            patch('app.services.evaluation_singleflight.rpc') as rpc,
+            patch('app.routes.evaluate.supabase_update_one') as write,
+        ):
+            for replacement in (fixtures.TRANSCRIPT, 'A different synthetic transcript.'):
+                with self.subTest(same_text=replacement==fixtures.TRANSCRIPT):
+                    self.row['writing_text']=replacement
+                    self.row['answers'][pending.stt.KEY].update(
+                        receipt=MATERIAL,version=2,text_sha256=pending.stt.digest(replacement))
+                    response=self.resume()
+                    self.assertEqual(response.status_code,409)
+                    self.assertNotIn(replacement,response.text)
+                    self.assertNotIn(RECEIPT,response.text)
+            dispatch.assert_not_awaited()
+            rpc.assert_not_called()
+            write.assert_not_called()
+        self.select.assert_not_called()
+        self.provider.assert_not_called()
+
+    def test_resume_denies_inactive_student_teacher_and_admin_before_details(self):
+        with patch.object(pending, 'supabase_get_one') as read:
+            for role,status in (('student','Inactive'),('teacher','Active'),('admin','Active')):
+                self.profile.update(role=role,status=status)
+                self.assertEqual(self.resume().status_code,403)
+            read.assert_not_called()
+        self.provider.assert_not_called()
+
+    def test_busy_retry_after_is_exposed_only_to_configured_cors_origins(self):
+        from app.core.config import settings
+        from app.services.evaluation_singleflight import busy
+
+        path='/api/ai/evaluate/speaking-resume/'+SESSION
+        origin=settings.CORS_ORIGINS[0]
+        with patch('app.routes.evaluate._evaluate_session',new_callable=AsyncMock,side_effect=busy()):
+            allowed=self.client.post(path,json={'transcription_receipt':RECEIPT},headers={'Origin':origin})
+            denied=self.client.post(path,json={'transcription_receipt':RECEIPT},headers={'Origin':'https://untrusted.invalid'})
+        self.assertEqual(allowed.status_code,409)
+        self.assertEqual(allowed.headers['Retry-After'],'5')
+        self.assertEqual(allowed.headers['Access-Control-Allow-Origin'],origin)
+        self.assertIn('retry-after',allowed.headers['Access-Control-Expose-Headers'].lower())
+        self.assertNotIn('Access-Control-Allow-Origin',denied.headers)
         self.provider.assert_not_called()
 
 class PreservationTests(unittest.TestCase):

@@ -18,10 +18,15 @@ async function click(text:string){await act(async()=>{button(text).click();await
 async function go(to:string){await act(async()=>{void router.navigate(to);await wait();});}
 beforeEach(()=>{
  Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});vi.clearAllMocks();
- api.prepare.mockImplementation(async()=>crypto.randomUUID());api.abandon.mockResolvedValue(undefined);api.evaluate.mockResolvedValue({score:80});
+ api.prepare.mockImplementation(async()=>crypto.randomUUID());api.abandon.mockResolvedValue(undefined);
+ api.evaluate.mockImplementation(async ()=>{
+  const exercise=await api.generate.mock.results.at(-1)!.value;
+  return {success:true,session_id:exercise.session_id,skill:exercise.skill,score:80,feedback:"Saved feedback",
+   strengths:null,improvements:null,score_breakdown:null,review:null};
+ });
  api.audio.mockResolvedValue(new Blob(["fake audio"],{type:"audio/mpeg"}));
  api.record.blob=new Blob(["fake recording"],{type:"audio/webm"});
- api.transcribe.mockResolvedValue({transcript:"I study in the evening.",receipt:"owned-receipt"});
+ api.transcribe.mockResolvedValue({transcript:"I study in the evening.",receipt:"owned-receipt",version:1});
  URL.createObjectURL=vi.fn(()=>"blob:audio");URL.revokeObjectURL=vi.fn();
  host=document.createElement("div");document.body.append(host);root=createRoot(host);
 });

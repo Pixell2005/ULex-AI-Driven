@@ -13,7 +13,15 @@ GENERATION_COORDINATION_MESSAGES = {
     'generation_deadline': 'This attempt stopped at its time limit. Check History; this attempt will not generate again automatically.',
 }
 
-ALLOWED = frozenset(GENERATION_COORDINATION_MESSAGES.values()) | frozenset({
+EVALUATION_COORDINATION_MESSAGES = {
+    'evaluation_in_progress': 'This practice is being evaluated. Check its status before submitting again.',
+    'evaluation_recovery_required': 'Evaluation could not be confirmed. Check the saved result or evaluation status before retrying.',
+    'evaluation_retry_required': 'Check evaluation status to retry this practice explicitly.',
+    'evaluation_coordination_unavailable': 'Evaluation coordination is unavailable. Check the saved result before retrying.',
+    'evaluation_context_changed': 'This practice changed. Reload before evaluating it.',
+}
+
+ALLOWED = frozenset(GENERATION_COORDINATION_MESSAGES.values()) | frozenset(EVALUATION_COORDINATION_MESSAGES.values()) | frozenset({
     'Writing assessment could not be completed reliably. Please retry.',
     'Recording is empty. Please record again.',
     'This recording format is not supported.',
@@ -132,7 +140,7 @@ ALLOWED = frozenset(GENERATION_COORDINATION_MESSAGES.values()) | frozenset({
     'session_id must be a valid UUID.',
 })
 
-ALLOWED_CODES = frozenset(GENERATION_COORDINATION_MESSAGES) | frozenset(['generation_invalid', 'generation_unavailable', 'material_insufficient', 'material_unavailable', 'material_unreadable', 'practice_unavailable', 'practice_unconfirmed'])
+ALLOWED_CODES = frozenset(GENERATION_COORDINATION_MESSAGES) | frozenset(EVALUATION_COORDINATION_MESSAGES) | frozenset(['generation_invalid', 'generation_unavailable', 'material_insufficient', 'material_unavailable', 'material_unreadable', 'practice_unavailable', 'practice_unconfirmed'])
 
 def message_for(status):
     if status in (401, 403): return "You do not have permission to access this resource."

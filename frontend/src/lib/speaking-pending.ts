@@ -1,4 +1,4 @@
-import { authenticatedFetch, type ExerciseResponse, type EvaluateResponse } from "./backend";
+import { authenticatedFetch, type ExerciseResponse, type EvaluateResponse, type EvaluationRequestOptions } from "./backend";
 import { validReview } from "./review";
 import { UserSafeError, safeError } from "./errors";
 
@@ -9,8 +9,8 @@ export interface PendingSpeaking extends ExerciseResponse {
 const uuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const text = (v: unknown, limit: number): v is string => typeof v === "string" && !!v.trim() && v.length <= limit;
 
-export async function getPendingSpeaking(materialId: string): Promise<PendingSpeaking | null> {
-  const response = await authenticatedFetch(`/api/ai/speaking/pending/${encodeURIComponent(materialId)}`);
+export async function getPendingSpeaking(materialId: string, signal?: AbortSignal): Promise<PendingSpeaking | null> {
+  const response = await authenticatedFetch(`/api/ai/speaking/pending/${encodeURIComponent(materialId)}`, signal ? { signal, cache: "no-store" } : undefined);
   if (!response.ok) throw safeError(null, response.status);
   const value = await response.json();
   if (value?.success !== true || !("pending" in value)) throw new UserSafeError("TEMPORARY_SERVICE");
@@ -27,7 +27,9 @@ export async function getPendingSpeaking(materialId: string): Promise<PendingSpe
   // Explicit projection: no private envelope/receipt/metadata reaches UI state.
   return { success: true, session_id: v.session_id, material_id: materialId, skill: "speaking", level: v.level,
     question: v.question, instruction: v.instruction, transcript: v.transcript, evaluation_state: v.evaluation_state,
-    speaking_context: context === null ? null : { text: context.text }, options: null, passage: null, script: null };
+    speaking_context: context === null ? null : { text: context.text,
+      ...(context.kind === "MODEL_PARAPHRASE" ? { kind: "MODEL_PARAPHRASE" } : {}) },
+    options: null, passage: null, script: null };
 }
 
 export async function startNewSpeaking(materialId: string, expectedSessionId: string | null, actionId: string): Promise<string> {
@@ -41,9 +43,13 @@ export async function startNewSpeaking(materialId: string, expectedSessionId: st
   return value.action_id;
 }
 
-export async function evaluateResumedSpeaking(sessionId: string): Promise<EvaluateResponse> {
-  const response = await authenticatedFetch(`/api/ai/evaluate/speaking-resume/${encodeURIComponent(sessionId)}`, { method: "POST" });
-  if (!response.ok) throw safeError(null, response.status);
+export async function evaluateResumedSpeaking(sessionId: string, receipt: string, options?: EvaluationRequestOptions): Promise<EvaluateResponse> {
+  const headers = new Headers({ "Content-Type": "application/json" });
+  const init: RequestInit = { method: "POST", headers, body: JSON.stringify({ transcription_receipt: receipt }) };
+  if (options?.signal) init.signal = options.signal;
+  if (options?.retryTicket) headers.set("X-Evaluation-Retry", options.retryTicket);
+  const response = await authenticatedFetch(`/api/ai/evaluate/speaking-resume/${encodeURIComponent(sessionId)}`, init);
+  if (!response.ok) throw safeError(await response.json().catch(() => null), response.status, response.headers?.get("Retry-After"));
   const v = await response.json();
   if (v?.success !== true || v.session_id !== sessionId || v.skill !== "speaking" || !Number.isInteger(v.score) ||
       v.score < 0 || v.score > 100 || typeof v.feedback !== "string" ||

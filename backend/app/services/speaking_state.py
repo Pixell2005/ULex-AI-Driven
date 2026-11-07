@@ -62,7 +62,7 @@ def public_state(row):
             'receipt': saved['receipt'] if saved else None, 'version': saved['version'] if saved else 0}
 
 @asynccontextmanager
-async def session_lock(session_id):
+async def session_lock(session_id, *, fail_fast=False):
     """Bounded process/loop lock; cross-worker correctness uses database receipt CAS."""
     key = (id(asyncio.get_running_loop()), uuid_text(session_id))
     with _guard:
@@ -70,6 +70,9 @@ async def session_lock(session_id):
             if len(_locks) >= 256: raise HTTPException(503, 'Speaking is busy. Please retry shortly.')
             _locks[key] = [asyncio.Lock(), 0]
         entry = _locks[key]
+        if fail_fast and entry[1]:
+            from app.services.evaluation_singleflight import busy
+            raise busy()
         if entry[1] >= 8: raise HTTPException(503, 'Speaking is busy. Please retry shortly.')
         entry[1] += 1
     try:

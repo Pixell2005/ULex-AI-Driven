@@ -9,6 +9,8 @@ from app.core.auth import AuthenticatedUser,get_current_user
 from app.services import writing_ai_first as ai,writing_task as task,writing_coverage_evidence as evidence,openai_service as provider
 from app.services import writing_saved_review as saved
 from app.services.learning_review import REVIEW_KEY,stored_review
+from app.services import evaluation_singleflight
+from evaluation_singleflight_test_support import EvaluationRpcFixture
 import test_writing_ai_first as fixtures
 import test_writing_v3 as old
 uid=lambda value:str(uuid.uuid5(uuid.NAMESPACE_URL,'saved-writing-'+value))
@@ -55,7 +57,7 @@ class SavedReviewTests(unittest.IsolatedAsyncioTestCase):
   async def auth(request:Request):return AuthenticatedUser(request.headers.get('x-synthetic-owner',self.owner),None)
   app.dependency_overrides[get_current_user]=auth
   self.client=httpx.AsyncClient(transport=httpx.ASGITransport(app=app,raise_app_exceptions=False),base_url='https://offline.invalid')
-  for p in (patch.object(route,'supabase_get_one',one),patch.object(route,'supabase_select',select),patch.object(route,'supabase_update_one',update),patch.object(task,'supabase_select',select),patch.object(authorization,'supabase_get_one',one),patch.object(provider,'_get_client',lambda **kw:self.sdk)):
+  for p in (patch.object(route,'supabase_get_one',one),patch.object(route,'supabase_select',select),patch.object(route,'supabase_update_one',update),patch.object(task,'supabase_select',select),patch.object(authorization,'supabase_get_one',one),patch.object(provider,'_get_client',lambda **kw:self.sdk),patch.object(evaluation_singleflight,'rpc',EvaluationRpcFixture())):
    p.start();self.addCleanup(p.stop)
  async def asyncTearDown(self):await self.client.aclose();await self.sdk.close()
  def make(self,label,answer=fixtures.GOOD,complete=True,zero=False):
@@ -148,17 +150,30 @@ class SavedReviewTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(res.status_code,200,res.text);self.assertIsNotNone(res.json()['review'])
     before=self.provider_calls;self.assertEqual((await self.post(sid)).json()['review'],res.json()['review']);self.assertEqual(self.provider_calls,before)
    elif mode=='mismatch':self.basic(res,1)
-   else:self.assertIn(res.status_code,(409,502));self.assertIsNone(self.rows[sid]['score'])
+   else:self.assertEqual(res.status_code,503 if mode=='fail' else 409);self.assertIsNone(self.rows[sid]['score'])
   self.assertEqual(self.provider_calls,5)
  async def test_concurrent_winner_same_and_different_answer_no_overwrite(self):
   for different in (False,True):
    sid,_=self.make('race'+str(different),complete=False);before=(self.provider_calls,self.writes)
-   results=await asyncio.gather(self.post(sid),self.post(sid,fixtures.GOOD+(' A different final idea.' if different else '')))
-   self.assertEqual(sorted(r.status_code for r in results),[200,409] if different else [200,200])
-   self.assertEqual(self.writes-before[1],1);self.assertEqual(self.provider_calls-before[0],2)
-   stored=self.rows[sid]['answers'][REVIEW_KEY]
-   for r in results:
-    if r.status_code==200:self.assertEqual(r.json()['review'],stored)
+   started, release = asyncio.Event(), asyncio.Event()
+   original = self.sdk._client._transport.handler
+   async def hold(request):
+    started.set()
+    await release.wait()
+    return await original(request)
+   with patch.object(self.sdk._client._transport,'handler',hold):
+    winner=asyncio.create_task(self.post(sid))
+    try:
+     await asyncio.wait_for(started.wait(),5)
+     contender=await self.post(sid,fixtures.GOOD+(' A different final idea.' if different else ''))
+     self.assertEqual(contender.status_code,409)
+     self.assertEqual(contender.json()['detail']['code'],'evaluation_in_progress')
+    finally:
+     release.set()
+    result=await winner
+   self.assertEqual(result.status_code,200)
+   self.assertEqual(result.json()['review'],self.rows[sid]['answers'][REVIEW_KEY])
+   self.assertEqual(self.writes-before[1],1);self.assertEqual(self.provider_calls-before[0],1)
  async def test_legacy_readers_unchanged_but_unbound_details_basic_only(self):
   import test_writing_development as v2
   legacy=dict(version=1,skill='writing',basis='Synthetic legacy review.',improved_version=None,criteria_reviews=[dict(criterion=n,score=70,what_was_good='Clear writing.',explanation='A synthetic historical explanation.',practice_tip='Practise this task.',issue=None,evidence_from_student_answer=None,correction=None,improved_example=None) for n in ai.legacy.CRITERIA])

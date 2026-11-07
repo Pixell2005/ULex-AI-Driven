@@ -17,7 +17,9 @@ beforeEach(()=>{
   Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
   api.generate.mockReset().mockResolvedValue({success:true,session_id:"owned-speaking",level:"B1",skill:"speaking",instruction:"Describe your studies.",question:"When do you study?",options:null,passage:null,script:null});
   api.recover.mockReset().mockResolvedValue({success:true,session_id:"owned-speaking",transcript:"I study English in the evening.",receipt:"server-receipt",version:1,completed:false});
-  api.evaluate.mockReset().mockResolvedValue({score:75}); api.transcribe.mockReset().mockResolvedValue({transcript:"I study English in the evening.",receipt:"server-receipt"});
+  api.evaluate.mockReset().mockResolvedValue({success:true,session_id:"owned-speaking",skill:"speaking",score:75,
+    feedback:"Saved feedback",strengths:null,improvements:null,score_breakdown:null,review:null});
+  api.transcribe.mockReset().mockResolvedValue({transcript:"I study English in the evening.",receipt:"server-receipt",version:1});
   host=document.createElement("div");document.body.append(host);root=createRoot(host);
 });
 afterEach(async()=>{await act(async()=>root.unmount());router?.dispose();host.remove();});
@@ -36,7 +38,8 @@ it("fresh start never restores an older authoritative transcript",async()=>{
 
 it("submits only session and receipt, never transcript or recording claims",async()=>{
   await mount();await act(async()=>button("Transcribe Recording").click());await act(async()=>button("Submit").click());
-  expect(api.evaluate).toHaveBeenCalledExactlyOnceWith({session_id:"owned-speaking",transcription_receipt:"server-receipt"});
+  expect(api.evaluate).toHaveBeenCalledExactlyOnceWith({session_id:"owned-speaking",transcription_receipt:"server-receipt"},
+    {signal:expect.any(AbortSignal),retryTicket:undefined});
   expect(host.textContent).toContain("Saved result");
 });
 it("editing displayed text cannot change the scoring request",async()=>{

@@ -21,7 +21,7 @@ beforeEach(()=>{
  api.prepare.mockResolvedValue(crypto.randomUUID());api.abandon.mockResolvedValue(undefined);api.evaluate.mockResolvedValue({score:80});
  api.audio.mockResolvedValue(new Blob(["fake audio"],{type:"audio/mpeg"}));
  api.record.blob=new Blob(["fake recording"],{type:"audio/webm"});
- api.transcribe.mockResolvedValue({transcript:"I study in the evening.",receipt:"owned-receipt"});
+ api.transcribe.mockResolvedValue({transcript:"I study in the evening.",receipt:"owned-receipt",version:1});
  URL.createObjectURL=vi.fn(()=>"blob:audio");URL.revokeObjectURL=vi.fn();
  host=document.createElement("div");document.body.append(host);root=createRoot(host);
 });
@@ -81,15 +81,19 @@ for(const skill of ["reading","listening"]){
 }
 async function failedEvaluation(){
  await mount("speaking");await click("Transcribe Recording");api.evaluate.mockRejectedValue(new Error("Unavailable"));await click("Submit Answer");
- expect(host.textContent).toContain("Evaluation failed");
+ expect(host.textContent).toContain("Evaluation status is uncertain");
+ expect(api.evaluate).toHaveBeenCalledOnce();
 }
-it("failed Speaking evaluation + Stay retains transcript and Retry Evaluation",async()=>{
+it("uncertain Speaking evaluation + Stay retains transcript and requires Check Status",async()=>{
  await failedEvaluation();await go("/student/history");await click("Stay");
- expect(host.textContent).toContain("I study in the evening.");expect(button("Retry Evaluation")).toBeDefined();expect(api.abandon).not.toHaveBeenCalled();
+ expect(host.textContent).toContain("I study in the evening.");expect(button("Check Status").disabled).toBe(false);
+ expect(button("Retry Evaluation")).toBeUndefined();expect(button("Record Again").disabled).toBe(true);
+ expect(api.abandon).not.toHaveBeenCalled();expect(api.evaluate).toHaveBeenCalledOnce();expect(api.transcribe).toHaveBeenCalledOnce();
 });
-it("failed Speaking evaluation + Try Another requires leave and abandonment",async()=>{
- await failedEvaluation();await click("Try Another Practice");expect(host.textContent).toContain("Leave this practice?");await click("Leave Practice");
- expect(api.abandon).toHaveBeenCalledOnce();expect(router.state.location.pathname).toBe("/student/practice");
+it("uncertain Speaking evaluation + Open History requires leave without abandonment",async()=>{
+ await failedEvaluation();await click("Open History");expect(host.textContent).toContain("Leave this practice?");await click("Leave Practice");
+ expect(api.abandon).not.toHaveBeenCalled();expect(router.state.location.pathname).toBe("/student/history");
+ expect(api.evaluate).toHaveBeenCalledOnce();expect(api.transcribe).toHaveBeenCalledOnce();
 });
 it("Writing inherits only the shared leave guard",async()=>{
  await mount("writing");await go("/student/profile");expect(host.textContent).toContain("Leave this practice?");await click("Leave Practice");expect(api.abandon).not.toHaveBeenCalled();

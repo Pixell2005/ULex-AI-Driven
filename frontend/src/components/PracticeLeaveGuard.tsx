@@ -5,6 +5,7 @@ import { userError } from "../lib/errors";
 type Props = {
   enabled: boolean;
   completed: RefObject<boolean>;
+  recoverable?: boolean;
   // Undefined for Reading/Listening/Writing: their confirmation is UI-only.
   beforeLeave?: () => Promise<void>;
 };
@@ -52,7 +53,9 @@ function NavigationConfirmation(props: Props) {
   return (<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30 p-4">
     <div ref={box} role="dialog" aria-modal="true" aria-labelledby="practice-leave-title" className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm">
       <h2 id="practice-leave-title" className="text-lg font-700 text-gray-900">Leave this practice?</h2>
-      <p className="text-sm text-gray-500 mt-2">Your current progress will be lost and will not be saved.</p>
+      <p className="text-sm text-gray-500 mt-2">{props.recoverable
+        ? "You can check History for a saved result or return to this practice in this tab."
+        : "Your current progress will be lost and will not be saved."}</p>
       {error && <p role="alert" className="text-sm text-red-600 mt-3">{error}</p>}
       <div className="flex gap-3 justify-end mt-6">
         <button disabled={working} onClick={() => blocker.reset?.()} className="px-4 py-2 rounded-xl bg-gray-100 text-sm font-600">Stay</button>

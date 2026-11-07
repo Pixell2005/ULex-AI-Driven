@@ -1,5 +1,6 @@
 """Strict Speaking-only semantic gates; fixed verdicts, never free-form rationale."""
 import json
+from fastapi import HTTPException
 from app.core.config import settings
 from app.core import generation_diagnostics as diagnostics
 from app.services import openai_service as provider
@@ -72,6 +73,9 @@ def strict_json(content):
 async def request(client,messages,*,tokens=2000,temperature=0,call_kind='GENERATION',response_format=None):
     feedback=call_kind=='FEEDBACK_VERIFIER'
     role='feedback_verifier' if feedback else 'evaluation' if call_kind=='EVALUATION' else None
+    if role:
+        from app.services.evaluation_singleflight import before_provider
+        await before_provider()
     if role:provider_diag.started(role,tokens)
     if feedback:evaluation_diag.observe(verifier_started=True)
     diagnostics.speaking_observe('provider_start',kind=call_kind)
@@ -191,7 +195,7 @@ async def verify(client,kind,payload,*,rejection=None):
     if kind!='feedback':return await _verify(client,kind,payload)
     if type(rejection) is dict:rejection.clear()
     try:return await _verify(client,kind,payload,feedback_rejection=rejection)
-    except FeedbackVerifierUnavailable:raise
+    except (FeedbackVerifierUnavailable, HTTPException):raise
     except Exception:feedback_failure('FEEDBACK_VERIFIER_INTERNAL_FAILURE')
 
 async def verify_task(client,payload,rejection):

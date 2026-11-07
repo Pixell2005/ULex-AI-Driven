@@ -31,8 +31,14 @@ it("invalid identity/context and HTTP failures never become none",async()=>{
   }
   api.fetch.mockResolvedValue(reply({detail:"PRIVATE"},403));await expect(getPendingSpeaking(material)).rejects.toThrow("permission");
 });
-it("explicit resumed evaluation posts no transcript or receipt and validates session identity",async()=>{
+it("explicit resumed evaluation posts the confirmed receipt without transcript and validates session identity",async()=>{
   api.fetch.mockResolvedValue(reply({success:true,session_id:id,skill:"speaking",score:70,feedback:"Saved feedback",strengths:null,improvements:null,score_breakdown:null,review:null}));
-  expect((await evaluateResumedSpeaking(id)).score).toBe(70);
-  expect(api.fetch).toHaveBeenCalledWith(`/api/ai/evaluate/speaking-resume/${id}`,{method:"POST"});
+  expect((await evaluateResumedSpeaking(id, material)).score).toBe(70);
+  const [path,init]=api.fetch.mock.calls[0];
+  expect(path).toBe(`/api/ai/evaluate/speaking-resume/${id}`);
+  expect(init.method).toBe("POST");
+  expect(init.headers.get("Content-Type")).toBe("application/json");
+  expect(JSON.parse(init.body)).toEqual({transcription_receipt:material});
+  api.fetch.mockResolvedValue(reply({success:true,session_id:material,skill:"speaking",score:70}));
+  await expect(evaluateResumedSpeaking(id, material)).rejects.toThrow();
 });

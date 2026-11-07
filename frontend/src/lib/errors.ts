@@ -1,4 +1,5 @@
-export type ErrorCode = "ACTION_REQUIRED" | "ACCESS_DENIED" | "NOT_FOUND" | "VALIDATION" | "TEMPORARY_SERVICE" | "NETWORK" | "TIMEOUT";
+export type ErrorCode = "ACTION_REQUIRED" | "ACCESS_DENIED" | "NOT_FOUND" | "VALIDATION" | "TEMPORARY_SERVICE" | "NETWORK" | "TIMEOUT"
+  | "EVALUATION_BUSY" | "EVALUATION_UNCERTAIN" | "EVALUATION_RETRY_REQUIRED" | "EVALUATION_UNAVAILABLE" | "EVALUATION_CONFLICT";
 const messages: Record<ErrorCode, string> = {
   ACTION_REQUIRED: "Your English level has not been assigned yet. Please contact your administrator before starting practice.",
   ACCESS_DENIED: "You do not have permission to access this resource.",
@@ -7,17 +8,37 @@ const messages: Record<ErrorCode, string> = {
   TEMPORARY_SERVICE: "We couldn't complete this right now. Please try again.",
   NETWORK: "Unable to connect. Check your connection and try again.",
   TIMEOUT: "This is taking longer than expected. Please try again.",
+  EVALUATION_BUSY: "Your evaluation is still being processed.",
+  EVALUATION_UNCERTAIN: "We could not confirm whether your evaluation was saved.",
+  EVALUATION_RETRY_REQUIRED: "Check evaluation status before trying again.",
+  EVALUATION_UNAVAILABLE: "Evaluation status is temporarily unavailable.",
+  EVALUATION_CONFLICT: "This submission could not be confirmed for the current exercise.",
 };
 export class UserSafeError extends Error {
-  constructor(public code: ErrorCode, public status?: number, message = messages[code]) { super(message); }
+  constructor(public code: ErrorCode, public status?: number, message = messages[code], public readonly retryAfterMs?: number) { super(message); }
 }
+export const evaluationWaitMs = 5000;
+
+function retryDelay(value?: string | null): number {
+  if (value && /^\d+$/.test(value)) {
+    const milliseconds = Number(value) * 1000;
+    if (Number.isSafeInteger(milliseconds) && milliseconds <= 2147483647) return milliseconds;
+  }
+  return evaluationWaitMs;
+}
+
 // Output is always our own text, never an upstream diagnostic or URL.
-export function safeError(error: unknown, status?: number): UserSafeError {
+export function safeError(error: unknown, status?: number, retryAfter?: string | null): UserSafeError {
   if (error instanceof UserSafeError) return error;
   const value = error as { message?: unknown; code?: unknown; detail?: unknown } | null;
   status ??= typeof (value as any)?.status === "number" ? (value as any).status : undefined;
   const detail = value?.detail;
   const backendCode = typeof (detail as any)?.code === "string" ? (detail as any).code : value?.code;
+  if (status === 409 && backendCode === "evaluation_in_progress") return new UserSafeError("EVALUATION_BUSY", status, undefined, retryDelay(retryAfter));
+  if (status === 409 && backendCode === "evaluation_recovery_required") return new UserSafeError("EVALUATION_UNCERTAIN", status);
+  if (status === 409 && backendCode === "evaluation_retry_required") return new UserSafeError("EVALUATION_RETRY_REQUIRED", status);
+  if (status === 409 && backendCode === "evaluation_context_changed") return new UserSafeError("EVALUATION_CONFLICT", status);
+  if (status === 503 && backendCode === "evaluation_coordination_unavailable") return new UserSafeError("EVALUATION_UNAVAILABLE", status);
   if (status === 409 && backendCode === "generation_in_progress") return new UserSafeError("VALIDATION", status, "This exercise is already being prepared. Wait, then retry this same practice.");
   if (status === 409 && backendCode === "generation_recovery_required") return new UserSafeError("VALIDATION", status, "This attempt cannot safely generate again. Check History, or return to Practice and explicitly start a new exercise.");
   if ((status === 503 || status === 504) && ["generation_coordination_unavailable", "generation_claim_lost", "generation_deadline"].includes(backendCode as string)) return new UserSafeError("TEMPORARY_SERVICE", status, "This attempt stopped safely. Check History, then retry the same practice to check its status. A new exercise must be started explicitly.");

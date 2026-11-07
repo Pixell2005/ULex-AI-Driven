@@ -17,6 +17,7 @@ import test_writing_v3 as fixture
 from test_writing_typed_contract import matches
 from writing_structured_test_support import packet as structured_packet
 from app.services import writing_structured_feedback as structured
+from evaluation_singleflight_test_support import EvaluationRpcFixture
 
 GOOD = ('I usually attend classes in the morning. I often review my notes with friends because discussion helps us learn. '
         'Later, I finish my assignments and prepare for the following day. In the evening, I read before going to bed.')
@@ -287,14 +288,22 @@ class SDKTests(unittest.TestCase):
                 if route:
                     row = dict(id=fixture.SESSION, student_id=fixture.USER, material_id=fixture.MATERIAL,
                         skill='writing', score=None, answers={}, cefr_level_at_session='B1')
+                    def commit(**kwargs):
+                        row.update(kwargs['data'])
+                        return dict(row)
+
                     app.dependency_overrides[get_current_user] = lambda: fixture.IDENTITY
                     with TestClient(app, raise_server_exceptions=False) as browser, \
                          patch('app.core.authorization.supabase_get_one', return_value=fixture.ACTIVE), \
                          patch('app.routes.evaluate.supabase_get_one', side_effect=lambda table,*a,**kw: row if table=='practice_sessions' else {'question_text':env['question']}), \
-                         patch.object(base.task, 'load', return_value=env), patch('app.routes.evaluate.supabase_update_one') as update:
-                        update.side_effect = lambda **kw: {**row, **kw['data']}
+                         patch.object(base.task, 'load', return_value=env), \
+                         patch('app.services.evaluation_singleflight.rpc', side_effect=EvaluationRpcFixture()) as rpc, \
+                         patch('app.routes.evaluate.supabase_update_one', side_effect=commit) as update:
                         result = browser.post('/api/ai/evaluate', json={'session_id': fixture.SESSION, 'answer': answer})
                     written = update.call_count
+                    operations = [call.args[0] for call in rpc.call_args_list]
+                    self.assertEqual(operations, ['claim_practice_evaluation'] + ['touch_practice_evaluation'] * len(calls) +
+                        ['complete_claimed_evaluation' if written else 'finish_practice_evaluation'])
                     if written:
                         payload = update.call_args.kwargs['data']; r = payload['answers'][REVIEW_KEY]
                         self.assertEqual(payload['writing_text'], answer)

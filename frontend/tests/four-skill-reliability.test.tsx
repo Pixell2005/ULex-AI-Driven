@@ -16,12 +16,17 @@ const button=(text:string)=>buttons().find(b=>b.textContent?.trim()===text)!;
 const wait=()=>new Promise(r=>setTimeout(r,15));
 async function click(text:string){await act(async()=>{button(text).click();await wait();});}
 async function go(to:string){await act(async()=>{void router.navigate(to);await wait();});}
+async function savedEvaluation(){
+ const exercise=await api.generate.mock.results.at(-1)!.value;
+ return {success:true,session_id:exercise.session_id,skill:exercise.skill,score:80,feedback:"Saved feedback",
+  strengths:null,improvements:null,score_breakdown:null,review:null};
+}
 beforeEach(()=>{
  Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});vi.clearAllMocks();
- api.prepare.mockImplementation(async()=>crypto.randomUUID());api.abandon.mockResolvedValue(undefined);api.evaluate.mockResolvedValue({score:80});
+ api.prepare.mockImplementation(async()=>crypto.randomUUID());api.abandon.mockResolvedValue(undefined);api.evaluate.mockImplementation(savedEvaluation);
  api.audio.mockResolvedValue(new Blob(["fake audio"],{type:"audio/mpeg"}));
  api.record.blob=new Blob(["fake recording"],{type:"audio/webm"});
- api.transcribe.mockResolvedValue({transcript:"I study in the evening.",receipt:"owned-receipt"});
+ api.transcribe.mockResolvedValue({transcript:"I study in the evening.",receipt:"owned-receipt",version:1});
  URL.createObjectURL=vi.fn(()=>"blob:audio");URL.revokeObjectURL=vi.fn();
  host=document.createElement("div");document.body.append(host);root=createRoot(host);
 });
@@ -100,7 +105,7 @@ for(const skill of skills){
   let resolve!:(value:unknown)=>void;api.evaluate.mockImplementationOnce(()=>new Promise(r=>resolve=r));
   await submit(skill);await go("/student/history");expect(host.textContent).toContain("Leave this practice?");await click("Stay");
   expect(router.state.location.pathname).toBe(path);
-  await act(async()=>{resolve({score:80});await wait();});
+  await act(async()=>{resolve(await savedEvaluation());await wait();});
   expect(router.state.location.pathname).toBe("/student/result");expect(api.evaluate).toHaveBeenCalledOnce();
  });
 }

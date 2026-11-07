@@ -112,7 +112,7 @@ class RouteTests(unittest.TestCase):
                 if mode=='parse':h.invalid=True
                 elif mode=='verifier':h.rejected=[decision('feedback','corrections_real','INVALID_CORRECTION')]*2
                 else:h.write_mode='fail'
-                result=h.evaluate();self.assertIn(result.status_code,(422,502),result.text)
+                result=h.evaluate();self.assertEqual(result.status_code,503 if mode=='write' else 422,result.text)
                 self.assertEqual(h.row,original);self.assertEqual(h.completed,0)
                 expected=2 if mode=='parse' else 4 if mode=='verifier' else 2
                 actual=h.snapshot()['calls'];self.assertEqual(actual['evaluation']+actual['feedback_verifier'],expected)
