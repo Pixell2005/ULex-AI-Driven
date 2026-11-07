@@ -420,6 +420,27 @@ def require_audio(session, value):
     return saved
 
 
+def _project_evidence(script, script_hash, question, turns):
+    # The blueprint identifies main idea as script-wide. Other types have no
+    # saved scope, so only project the exact excerpt they already carry.
+    scope = 'WHOLE_SCRIPT' if question['type'] == 'main_idea' else 'LOCAL'
+    evidence = {'version': 1, 'scope': scope, 'status': 'UNAVAILABLE',
+                'script_sha256': script_hash, 'anchor': None}
+    quote = question['evidence']
+    start = script.find(quote)
+    if start < 0:
+        return evidence
+    if scope == 'WHOLE_SCRIPT':
+        return {**evidence, 'status': 'GLOBAL_CONTEXT'}
+    # TTS omits speaker labels. A dialogue excerpt must fit in a spoken turn.
+    if turns and not any(quote in turn.text for turn in turns):
+        return evidence
+    if script.find(quote, start + 1) >= 0:
+        return {**evidence, 'status': 'AMBIGUOUS'}
+    return {**evidence, 'status': 'ANCHORED', 'anchor': {
+        'offset_unit': 'UNICODE_CODE_POINT', 'start': start, 'end': start + len(quote), 'quote': quote}}
+
+
 def review(session, rows, selections):
     value=bound(session,rows)
     if value is None:
@@ -427,14 +448,23 @@ def review(session, rows, selections):
         return objective_review(rows,selections,'listening'),None
     require_audio(session,value)
     if set(selections)!={str(i) for i in range(5)}: raise ValueError('Invalid Listening submission.')
+    from app.services.listening_audio import parse_turns
+    script = value['script']
+    # The receipt binds the serialized task and script. The public hash
+    # instead fingerprints the exact UTF-8 bytes of the displayed transcript.
+    script_hash = digest(script.encode('utf-8'))
+    turns = parse_turns(script)
     results=[]
     for i,q in enumerate(value['questions']):
         chosen=selections[str(i)]
         if type(chosen) is not int or not 0<=chosen<4: raise ValueError('Invalid Listening selection.')
         correct=chosen==q['correct_index']
-        results.append({'question_index':i,'question':q['question'],'selected_option':chosen,'selected_answer':q['options'][chosen],
-            'correct_answer':q['options'][q['correct_index']],'is_correct':correct,'explanation':q['explanation'],'evidence':q['evidence'],
+        evidence = _project_evidence(script, script_hash, q, turns)
+        quote = q['evidence'] if evidence['status'] in ('ANCHORED', 'AMBIGUOUS') else None
+        results.append({'question_index':i,'question_id':q['id'],'question':q['question'],'selected_option':chosen,'selected_answer':q['options'][chosen],
+            'correct_answer':q['options'][q['correct_index']],'is_correct':correct,'explanation':q['explanation'],'evidence':quote,
+            'listening_evidence':evidence,
             'tip':None if correct else 'Replay the audio and compare the supported detail with all options.',
             'listening_native':True,'question_type':q['type'],
             'selected_explanation':None if correct else q['option_explanations'][chosen]})
-    return {'version':1,'question_reviews':results,'total_questions':5,'correct_count':sum(r['is_correct'] for r in results),'transcript':value['script']}, {'version':1,'objective':value['objective'],'level':value['level'],'audio_review_available':True}
+    return {'version':1,'question_reviews':results,'total_questions':5,'correct_count':sum(r['is_correct'] for r in results),'transcript':script}, {'version':1,'objective':value['objective'],'level':value['level'],'audio_review_available':True}
