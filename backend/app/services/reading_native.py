@@ -4,6 +4,7 @@ Private instruction envelope is persisted in the existing generation action.
 Visible passage and semantic review metadata retain migration 008 contracts.
 """
 import base64
+import hashlib
 import json
 import uuid
 from typing import Any, Dict
@@ -287,6 +288,24 @@ def binding(session,value,rows,submitted,score):
         'task_sha256':digest(value),'answers_sha256':digest(submitted),'review_sha256':digest(review),'score':score}
 
 
+def _project_evidence(passage, passage_hash, quote, proof):
+    """Public position only after the native snapshot and result binding pass."""
+    scope = 'LOCAL' if proof['scope'] == 'local' else 'WHOLE_PASSAGE'
+    result = {'version': 1, 'scope': scope, 'status': 'UNAVAILABLE',
+              'passage_sha256': passage_hash, 'anchor': None}
+    start, end = proof['start'], proof['end']
+    if proof['passage_sha256'] != passage_hash or passage[start:end] != quote:
+        return result
+    if scope == 'WHOLE_PASSAGE':
+        return {**result, 'status': 'GLOBAL_CONTEXT'}
+    # V1 provenance chose the first match. That offset cannot distinguish
+    # repeated occurrences, including occurrences that overlap one another.
+    if passage.find(quote) != start or passage.find(quote, start + 1) != -1:
+        return {**result, 'status': 'AMBIGUOUS'}
+    return {**result, 'status': 'ANCHORED', 'anchor': {
+        'offset_unit': 'UNICODE_CODE_POINT', 'start': start, 'end': end, 'quote': quote}}
+
+
 def project(session,rows,read):
     from app.services.learning_review import objective_review
     value=load(session,rows,read);submitted=selections(session.get('answers'))
@@ -295,4 +314,11 @@ def project(session,rows,read):
     expected=binding(session,value,rows,submitted,session.get('score'))
     saved=(session.get('answers') or {}).get(BINDING_KEY)
     if type(saved) is not dict or type(saved.get('version')) is not int or saved!=expected:raise ValueError('Reading saved result binding mismatch.')
-    return review,{'version':1,'kind':'MODEL_PARAPHRASE','objective':value['objective'],'passage':value['passage'],'level':value['level']}
+    passage = value['passage']
+    passage_hash = hashlib.sha256(passage.encode('utf-8')).hexdigest()
+    for row, question, metadata in zip(review['question_reviews'], value['questions'], value['reviews']):
+        evidence = _project_evidence(passage, passage_hash, question['evidence'], metadata['evidence'])
+        row.update(question_id=question['id'], reading_evidence=evidence)
+        if evidence['status'] == 'UNAVAILABLE':
+            row['evidence'] = None
+    return review,{'version':1,'kind':'MODEL_PARAPHRASE','objective':value['objective'],'passage':passage,'level':value['level']}
