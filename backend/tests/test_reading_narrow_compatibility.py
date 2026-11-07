@@ -152,7 +152,10 @@ class NarrowCompatibilityTests(unittest.TestCase):
             h.decision['questions'][0]['correct_answer_explanation']='The provider of water is the soil surrounding the roots.'
             self.assertEqual(h.generate().status_code,200);self.assertEqual(h.evaluate().status_code,200)
             snapshot=copy.deepcopy(h.row)
-            with patch.object(contract,'explanation',new=old_explanation()):
+            # An old worker called the strict V1 reader for the entire snapshot.
+            # Swapping only the V1 text predicate would leave the new V2 reader active.
+            with patch.object(contract,'explanation',new=old_explanation()), \
+                 patch.object(contract,'saved',side_effect=lambda value, passage, key, **_: contract.stored(value, passage, key)):
                 self.assertEqual(h.browser.get('/api/ai/review/'+SESSION).status_code,502)
                 self.assertEqual(h.generate().status_code,502)
             self.assertEqual(h.row,snapshot);self.assertEqual(len(h.calls),2)

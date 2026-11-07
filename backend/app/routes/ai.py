@@ -302,10 +302,10 @@ async def _generate_authorized(body,_user,profile,row,level,context,claim=None):
     questions = ([{'question': q.question, 'options': q.options, 'correct_index': q.correct_index} for q in exercise.questions]
                  if is_objective else [{'question': exercise.question}])
     if body.skill == 'reading':
-        from app.services.semantic_review_contract import stored, ReviewContractError
+        from app.services.semantic_review_contract import for_write, ReviewContractError
         try:
             for question, record in zip(exercise.questions, questions):
-                record['review_metadata'] = stored(question.review_metadata, exercise.passage, question.correct_index)
+                record['review_metadata'] = for_write(question.review_metadata, exercise.passage, question.correct_index)
         except (ReviewContractError, TypeError, AttributeError):
             raise HTTPException(502, 'Generated review is unavailable; no practice was saved.')
     try:

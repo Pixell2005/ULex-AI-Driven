@@ -63,7 +63,7 @@ def stored_review(value):
     return value
 
 
-def objective_review(rows: list[dict], selections: dict, skill: str) -> dict | None:
+def objective_review(rows: list[dict], selections: dict, skill: str, *, for_binding=False) -> dict | None:
     if not rows or set(selections) != {str(i) for i in range(len(rows))}:
         if skill == 'reading' and any(row.get('review_metadata') is not None for row in rows):
             raise RuntimeError('Saved semantic review is unavailable.')
@@ -106,7 +106,7 @@ def objective_review(rows: list[dict], selections: dict, skill: str) -> dict | N
             metadata = row.get('review_metadata')
             if metadata is not None:
                 try:
-                    reviews[-1].update(student_review(metadata, passage, key, selected))
+                    reviews[-1].update(student_review(metadata, passage, key, selected, for_binding=for_binding))
                 except ReviewContractError:
                     raise RuntimeError('Saved semantic review is unavailable.') from None
             else:

@@ -67,7 +67,7 @@ def questions(value):
     if len({q['question'].strip().casefold() for q in rows})!=5: raise ValueError('Duplicate Reading questions.')
 
 
-def validate(value,*,approved=True):
+def validate(value,*,approved=True,saved=False):
     expected={'version','owner','classroom','chapter','material','action','level','source','objective','passage','questions'}
     if approved: expected.add('reviews')
     if type(value) is not dict or set(value)!=expected or type(value['version']) is not int or value['version']!=1: raise ValueError('Invalid Reading snapshot.')
@@ -80,12 +80,15 @@ def validate(value,*,approved=True):
     questions(value)
     if approved:
         if type(value['reviews']) is not list or len(value['reviews'])!=5: raise ValueError('Invalid Reading reviews.')
+        versions = set()
         for q,metadata in zip(value['questions'],value['reviews']):
-            review_contract.stored(metadata,value['passage'],q['correct_index'])
+            if saved:
+                review_contract.saved(metadata,value['passage'],q['correct_index'],canonical=True)
+            else:
+                review_contract.for_write(metadata,value['passage'],q['correct_index'])
+            versions.add(metadata['version'])
             if metadata['question_type']!=q['type']: raise ValueError('Reading review type mismatch.')
-            # Meaning/type is checked by the mandatory Semantic Verifier.
-            # The shared contract and SQL 009 enforce structure/status/provenance,
-            # not preferred English keywords (historical SQL 008 did).
+        if len(versions)!=1: raise ValueError('Mixed Reading review versions.')
     return value
 
 
@@ -100,7 +103,7 @@ def decode(raw):
         if isinstance(raw,str) and raw.startswith(('ULEX_READING_','ULEX_LISTENING_')): raise ValueError('Invalid Reading snapshot kind.')
         return None
     if len(raw)>40000: raise ValueError('Reading snapshot is too large.')
-    return validate(strict(raw[len(PREFIX):]))
+    return validate(strict(raw[len(PREFIX):]),saved=True)
 
 
 def public_response(response):
@@ -183,7 +186,7 @@ def verified(value,data):
     for q,r in zip(value['questions'],rows):
         question=ExerciseQuestion(q['question'],q['options'],q['correct_index'],q['type'],'standard',{'quote':q['evidence']})
         reviews.append(review_contract.metadata(question,r['correct_answer_explanation'],r['option_assessments'],
-            review_contract.provenance(value['passage'],q['evidence'],q['type'])))
+            review_contract.provenance(value['passage'],q['evidence'],q['type']),version=review_contract.WRITE_VERSION))
     return validate({**value,'reviews':reviews})
 
 
@@ -213,7 +216,7 @@ async def generate(content,level,identity,recent=None,scores=None):
         'Solve EVERY question using ONLY the visible passage; confirm its key is the sole defensible answer and all distractors are distinct and invalid. '
         'Check question type, CEFR, clarity, duplicates, Reading suitability and all source/visible-answerability obligations. '
         'Write concise public teaching explanations for the accepted answer and each option, never private reasoning or scratchpads. '
-        'Do not repair candidates. Reject UNCERTAIN rather than filling evidence gaps. '+review_contract.INSTRUCTIONS)
+        'Do not repair candidates. Reject UNCERTAIN rather than filling evidence gaps. '+review_contract.WRITE_INSTRUCTIONS)
     prompt+=pedagogical_instructions('reading')
     verifier+=pedagogical_instructions('reading',verifier=True)
     pedagogy=policy('reading',level)
@@ -282,7 +285,7 @@ def selections(answers):
 
 def binding(session,value,rows,submitted,score):
     from app.services.learning_review import objective_review
-    review=objective_review(rows,submitted,'reading')
+    review=objective_review(rows,submitted,'reading',for_binding=True)
     if review is None or type(score) is not int or score!=review['correct_count']*20:raise ValueError('Reading score binding mismatch.')
     return {'version':1,'session_id':str(session['id']),'owner':value['owner'],'action':value['action'],
         'task_sha256':digest(value),'answers_sha256':digest(submitted),'review_sha256':digest(review),'score':score}
