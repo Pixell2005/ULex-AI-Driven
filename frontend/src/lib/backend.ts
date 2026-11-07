@@ -260,6 +260,8 @@ export interface LearningReview {
     listening_native?: boolean;
     question_type?: string;
     selected_explanation?: string | null;
+    question_id?: string;
+    reading_evidence?: unknown;
   }[];
   criteria_reviews?: {
     criterion: string; score: number; what_was_good: string; issue: string | null;
