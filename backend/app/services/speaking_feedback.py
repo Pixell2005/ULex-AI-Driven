@@ -179,6 +179,10 @@ async def evaluate(question,transcript,level,source=None):
         diag.observe(category='PROVIDER_UNAVAILABLE')
         raise RuntimeError('Speaking evaluation service is unavailable.') from None
     try:
+        from app.services.speaking_source import BoundSource
+        if isinstance(source,BoundSource):
+            from app.services.speaking_structured_feedback import evaluate as structured_evaluate
+            return await structured_evaluate(client,question,transcript,level,source)
         return await _evaluate(client,question,transcript,level,source)
     finally:
         await close_client(client)

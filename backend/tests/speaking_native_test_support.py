@@ -140,7 +140,12 @@ class Harness:
         self.calls.append((role,payload))
         if role=='evaluation':
             data=feedback(scores=self.feedback_scores,answer=self.stt_text);data['improved_version']=TRANSCRIPT
-            if self.feedback_invalid>0:self.feedback_invalid-=1;data['criteria_reviews'][0]['evidence_from_student_answer']='Invented original quote.'
+            if payload['response_format']['json_schema']['name']=='ulex_speaking_assessment_v2':
+                from speaking_structured_test_support import compact
+                contexts=json.loads(payload['messages'][1]['content'])['transcript_evidence']
+                data=compact(data,contexts)
+                if self.feedback_invalid>0:self.feedback_invalid-=1;data['criteria_reviews'][0]['positive_evidence_id']='invented'
+            elif self.feedback_invalid>0:self.feedback_invalid-=1;data['criteria_reviews'][0]['evidence_from_student_answer']='Invented original quote.'
         else:
             data=decision('feedback')
             if self.feedback_reject>0:self.feedback_reject-=1;data=decision('feedback','praise_supported','UNSUPPORTED_PRAISE')

@@ -121,5 +121,7 @@ def project(row,read=supabase_get_one):
         return {'review':None,'score_breakdown':None,'strengths':[],'improvements':[],
             'feedback':'Detailed Speaking review could not be confirmed. Your saved score is shown.',
             'speaking_context':public_context}
+    from app.services.speaking_structured_feedback import projection as corrections_projection
     return {'review':detail,'score_breakdown':row.get('score_breakdown'),'strengths':row.get('strengths'),
-        'improvements':row.get('improvements'),'feedback':row.get('feedback') or '', 'speaking_context':public_context}
+        'improvements':row.get('improvements'),'feedback':row.get('feedback') or '', 'speaking_context':public_context,
+        **corrections_projection(row,detail,tokens[0] if len(tokens)==1 else None)}

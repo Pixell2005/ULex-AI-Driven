@@ -54,6 +54,8 @@ class EvaluateResponse(BaseModel):
     reading_context: Optional[dict] = None
     writing_corrections: Optional[dict] = None
     writing_corrections_notice: Optional[str] = None
+    speaking_corrections: Optional[dict] = None
+    speaking_corrections_notice: Optional[str] = None
 
     @model_serializer(mode='wrap')
     def public(self,handler):
@@ -63,6 +65,8 @@ class EvaluateResponse(BaseModel):
         if self.skill!='reading' or self.reading_context is None:result.pop('reading_context',None)
         for key in ('writing_corrections', 'writing_corrections_notice'):
             if self.skill != 'writing' or result.get(key) is None:result.pop(key, None)
+        for key in ('speaking_corrections','speaking_corrections_notice'):
+            if self.skill != 'speaking' or result.get(key) is None:result.pop(key,None)
         return result
 
 
@@ -160,7 +164,9 @@ def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUse
         listening_context=listening_context if skill=='listening' else None,
         reading_context=reading_context if skill=='reading' else None,
         writing_corrections=safe.get('writing_corrections'),
-        writing_corrections_notice=safe.get('writing_corrections_notice'))
+        writing_corrections_notice=safe.get('writing_corrections_notice'),
+        speaking_corrections=safe.get('speaking_corrections'),
+        speaking_corrections_notice=safe.get('speaking_corrections_notice'))
 
 
 # ── Endpoint ──────────────────────────────────────────────────────────────────
@@ -388,6 +394,14 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         # Reserved metadata stores productive feedback only, never objective keys.
         saved_answers = (dict(session_row['answers']) if skill == 'speaking' else
                          {k: v for k, v in (body.answers or {}).items() if k != REVIEW_KEY})
+        if skill == 'speaking':
+            from app.services.speaking_structured_feedback import KEY as SPEAKING_CORRECTIONS_KEY, bind as bind_speaking_corrections
+            saved_answers.pop(SPEAKING_CORRECTIONS_KEY,None)  # Do not trust client/pre-existing unbound metadata.
+            metadata=getattr(evaluation,'speaking_corrections',None)
+            if metadata is not None:
+                saved_answers[SPEAKING_CORRECTIONS_KEY]=bind_speaking_corrections(metadata,review,
+                    {**session_row,'strengths':evaluation.strengths},source)
+                update_payload['writing_text']=session_row['writing_text']  # Preserve the receipted transcript exactly.
         if skill == 'writing':
             from app.services.writing_structured_feedback import KEY as CORRECTIONS_KEY, bind as bind_corrections
             saved_answers.pop(CORRECTIONS_KEY, None)  # Never accept client-authored correction metadata.

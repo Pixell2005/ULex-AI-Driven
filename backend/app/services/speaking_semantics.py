@@ -69,7 +69,7 @@ def strict_json(content):
     return json.loads(content,object_pairs_hook=pairs,parse_constant=constant)
 
 
-async def request(client,messages,*,tokens=2000,temperature=0,call_kind='GENERATION'):
+async def request(client,messages,*,tokens=2000,temperature=0,call_kind='GENERATION',response_format=None):
     feedback=call_kind=='FEEDBACK_VERIFIER'
     role='feedback_verifier' if feedback else 'evaluation' if call_kind=='EVALUATION' else None
     if role:provider_diag.started(role,tokens)
@@ -79,7 +79,7 @@ async def request(client,messages,*,tokens=2000,temperature=0,call_kind='GENERAT
         from app.services.speaking_models import complete
         response=await complete(client,
             'verifier' if call_kind in ('TASK_VERIFIER','FEEDBACK_VERIFIER') else 'evaluation' if call_kind=='EVALUATION' else 'generation',
-            messages,(task_response_format() if call_kind=='TASK_VERIFIER' else
+            messages,(response_format if response_format is not None else task_response_format() if call_kind=='TASK_VERIFIER' else
                       feedback_response_format() if feedback else evaluation_response_format() if call_kind=='EVALUATION' else {'type':'json_object'}),tokens)
         diagnostics.speaking_observe('provider_return',kind=call_kind)
         if feedback:evaluation_diag.observe(verifier_returned=True)
@@ -223,6 +223,9 @@ async def _verify(client,kind,payload,*,task_rejection=None,feedback_rejection=N
         'No explanations, reasoning or chain-of-thought. Contract: '+json.dumps(schema))
     if kind=='feedback':
         system+=' '+FEEDBACK_FIELD_ROLE_CONTRACT
+        if 'structured_corrections' in payload:
+            from app.services.speaking_structured_feedback import VERIFIER_CONTRACT
+            system+=' '+VERIFIER_CONTRACT
         system+=(' VERDICT_CONSISTENCY: First independently decide all twelve checks against the evidence. '
             'Then choose reason_code from those actual judgments: ACCEPTED is legal if and only if ALL twelve checks are true. '
             'A negative reason requires at least one false check identifying the real defect; uncertainty must mark the affected check false. '
