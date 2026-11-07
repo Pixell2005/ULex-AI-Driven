@@ -17,7 +17,7 @@ from app.services.listening_audio import generate_listening_audio, AudioFailure
 from app.core import listening_tts_diagnostics as tts_diagnostics
 from app.core.config import settings
 from app.core.auth import AuthenticatedUser
-from app.core.authorization import require_active_user, require_session_owner
+from app.core.authorization import require_active_user, require_matching_session_owner, require_student_session_owner
 from app.services.supabase_service import supabase_get_one, supabase_select, supabase_update_one
 import uuid
 
@@ -34,10 +34,15 @@ async def session_audio(session_id: str, user: AuthenticatedUser = Depends(requi
     except ValueError:
         raise HTTPException(400, 'Invalid session ID.')
     try:
-        session = supabase_get_one('practice_sessions', {'id': session_id}, 'id,student_id,material_id,skill,cefr_level_at_session,score,answers')
-        if not session:
+        identity = supabase_get_one('practice_sessions', {'id': session_id}, 'id,student_id')
+        if not identity:
             raise HTTPException(404, 'Practice session not found.')
-        require_session_owner(user, session)
+        require_student_session_owner(user, identity)
+        session = supabase_get_one('practice_sessions', {'id': session_id, 'student_id': user.user_id},
+                                   'id,student_id,material_id,skill,cefr_level_at_session,score,answers')
+        if not session:
+            raise HTTPException(409, 'Practice session changed or disappeared.')
+        require_matching_session_owner(user, session)
         if session.get('skill') != 'listening':
             raise HTTPException(400, 'This session is not a Listening practice.')
         question = supabase_get_one('exercise_questions', {'session_id': session_id, 'question_index': '0'}, 'reading_passage')

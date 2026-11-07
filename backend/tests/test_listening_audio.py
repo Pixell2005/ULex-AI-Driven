@@ -163,8 +163,20 @@ class SessionSecurityTests(unittest.TestCase):
 
     def request(self, *, owner=None, active=True, error=None):
         from test_phase16_security import ACTIVE, USER, SESSION
+        identity = {'id': SESSION, 'student_id': owner or USER}
+
+        def read_row(table, filters, columns):
+            if table == 'practice_sessions':
+                if columns == 'id,student_id':
+                    self.assertEqual(filters, {'id': SESSION})
+                    return identity
+                self.assertEqual(filters, {'id': SESSION, 'student_id': USER})
+                return {**identity, 'skill': 'listening', 'cefr_level_at_session': 'B1'}
+            self.assertEqual(table, 'exercise_questions')
+            return {'reading_passage': SCRIPT}
+
         with patch('app.core.authorization.supabase_get_one', return_value={**ACTIVE, 'status': 'Active' if active else 'Inactive'}), \
-             patch('app.routes.tts.supabase_get_one', side_effect=[{'id': SESSION, 'student_id': owner or USER, 'skill': 'listening', 'cefr_level_at_session': 'B1'}, {'reading_passage': SCRIPT}]) as read, \
+             patch('app.routes.tts.supabase_get_one', side_effect=read_row) as read, \
              patch('app.routes.tts.generate_listening_audio', new_callable=AsyncMock, return_value=fixture(), side_effect=error) as synth:
             response = self.client.post(f'/api/ai/tts/session/{SESSION}', json={'script': 'Client forgery', 'voice': 'fable'})
         return response, read, synth

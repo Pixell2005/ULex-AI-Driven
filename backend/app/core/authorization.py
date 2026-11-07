@@ -196,6 +196,19 @@ def require_session_owner(
         )
 
 
+def require_matching_session_owner(user: AuthenticatedUser, session_row: dict) -> None:
+    """Check an authoritative row against the authenticated actor."""
+    if str(session_row.get("student_id")) != user.user_id:
+        raise HTTPException(403, "Practice is available to the Student owner only.")
+
+
+def require_student_session_owner(user: AuthenticatedUser, session_row: dict) -> None:
+    """Authorize Student session operations that read private details or spend quota."""
+    require_matching_session_owner(user, session_row)
+    if _get_profile(user.user_id).get("role") != "student":
+        raise HTTPException(403, "Practice is available to the Student owner only.")
+
+
 # -- Active-user gate (Phase 15F) ----------------------------------------------
 
 def require_active_user(

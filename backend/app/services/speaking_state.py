@@ -5,7 +5,7 @@ import hashlib
 import threading
 import uuid
 from fastapi import HTTPException
-from app.core.authorization import _get_profile
+from app.core.authorization import require_student_session_owner
 
 KEY = '_ulex_speaking_stt_v1'
 FILTER = 'answers->' + KEY + '->>receipt'
@@ -19,9 +19,7 @@ def uuid_text(value):
         raise HTTPException(400, 'Invalid Speaking identifier.') from None
 
 def require_owner(user, row):
-    profile = _get_profile(user.user_id)
-    if profile.get('role') != 'student' or str(row.get('student_id')) != user.user_id:
-        raise HTTPException(403, 'Speaking is available to the Student owner only.')
+    require_student_session_owner(user, row)
     if row.get('skill') != 'speaking':
         raise HTTPException(400, 'This session is not a Speaking practice.')
     from app.services.speaking_lifecycle import require_active

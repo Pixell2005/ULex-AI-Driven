@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field, model_serializer
 from app.services.supabase_service import supabase_get_one, supabase_update_one, supabase_select
 from app.services.openai_service import evaluate_writing, evaluate_speaking, EvaluationResult
 from app.core.auth import get_current_user, AuthenticatedUser
-from app.core.authorization import require_session_owner, _get_profile
+from app.core.authorization import _get_profile, require_matching_session_owner, require_student_session_owner
 from app.services.learning_review import objective_review, REVIEW_KEY, stored_review
 from app.services import speaking_state as speaking
 from app.services.speaking_source import load as load_speaking_source
@@ -119,6 +119,7 @@ def _reading_projection(row,questions):
 
 def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUser, questions=None, *, writing_context=None) -> EvaluateResponse:
     """Recover only the same durable submission; zero is a completed score."""
+    require_matching_session_owner(user, row)
     if row.get('score') is None:
         raise HTTPException(409, 'Practice completion could not be confirmed. Please retry.')
     skill = row['skill']
@@ -148,7 +149,7 @@ def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUse
         raise HTTPException(409, 'This practice is already completed with a different submission. Start a new practice to try again.')
     safe={}
     if skill=='writing':
-        safe=_writing_projection(row, body.session_id, str(row['student_id']), writing_context)
+        safe=_writing_projection(row, body.session_id, user.user_id, writing_context)
         review=safe['review']
     elif skill=='speaking':
         safe=_speaking_projection(row)
@@ -159,7 +160,7 @@ def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUse
                               and listening_context.get('audio_review_available') is True)
     return EvaluateResponse(success=True, session_id=body.session_id, skill=skill, score=row['score'],
         feedback=safe.get('feedback',row.get('feedback') or ''), strengths=safe.get('strengths',row.get('strengths')), improvements=safe.get('improvements',row.get('improvements')),
-        score_breakdown=safe.get('score_breakdown',row.get('score_breakdown')), review=review if str(row['student_id']) == user.user_id else None,
+        score_breakdown=safe.get('score_breakdown',row.get('score_breakdown')), review=review,
         speaking_context=safe.get('speaking_context'),
         listening_context=listening_context if skill=='listening' else None,
         reading_context=reading_context if skill=='reading' else None,
@@ -208,30 +209,37 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         raise HTTPException(status_code=400, detail="session_id must be a valid UUID.")
 
     # ── Step 2: Fetch the practice_sessions row ───────────────────────────────
-    # student_id fetched here for ownership check (Phase 15C).
+    # Read only identity until the actor is authorized to see saved answers.
     diag.observe(stage="SESSION_LOAD")
     SESSION_COLS = "id,student_id,material_id,skill,cefr_level_at_session,writing_text,question_count,score,feedback,strengths,improvements,score_breakdown,answers"
     try:
-        session_row = supabase_get_one(
+        identity = supabase_get_one(
             table="practice_sessions",
             filters={"id": body.session_id},
-            columns=SESSION_COLS,
+            columns="id,student_id",
         )
-    except (ValueError, RuntimeError) as exc:
-        raise HTTPException(status_code=502, detail=f"Supabase error fetching session: {exc}")
+    except (ValueError, RuntimeError):
+        raise HTTPException(502, "Could not retrieve practice session.") from None
 
+    if identity is None:
+        raise HTTPException(404, "Practice session not found.")
+
+    diag.observe(stage='OWNER_VALIDATE', owner_match=str(identity.get('student_id')) == _user.user_id)
+    require_student_session_owner(_user, identity)
+    owner_scope = {"id": body.session_id, "student_id": _user.user_id}
+    try:
+        session_row = supabase_get_one(table="practice_sessions", filters=owner_scope, columns=SESSION_COLS)
+    except (ValueError, RuntimeError):
+        raise HTTPException(502, "Could not retrieve practice session.") from None
     if session_row is None:
-        raise HTTPException(status_code=404, detail=f"Practice session '{body.session_id}' not found.")
-
-    # ── Step 2b: Ownership check — BEFORE OpenAI evaluation ──────────────────
-    diag.observe(stage='OWNER_VALIDATE', owner_match=str(session_row.get('student_id')) == _user.user_id)
+        raise HTTPException(409, "Practice session changed or disappeared.")
+    require_matching_session_owner(_user, session_row)
     if session_row.get('skill') == 'speaking':
-        speaking.require_owner(_user, session_row)
+        from app.services.speaking_lifecycle import require_active
+        require_active(session_row)
         if not speaking_locked:
             async with speaking.session_lock(body.session_id):
                 return await _evaluate_session(body, _user, speaking_locked=True)
-    else:
-        require_session_owner(user=_user, session_row=session_row)
 
     diag.observe(stage="SKILL_VALIDATE")
     skill = session_row.get("skill", "")
@@ -424,7 +432,7 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         update_payload["answers"] = saved_answers
 
     try:
-        completion_filters = {"id": body.session_id, "student_id": str(session_row["student_id"]), "score": None}
+        completion_filters = {**owner_scope, "score": None}
         if skill == 'speaking':
             from app.services.speaking_lifecycle import FILTER as lifecycle_filter
             completion_filters[lifecycle_filter] = None
@@ -438,31 +446,32 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
             filters=completion_filters,
             data=update_payload,
         )
-        if not persisted or str(persisted.get("id")) != body.session_id:
+        if (not persisted or str(persisted.get("id")) != body.session_id
+                or ("student_id" in persisted and str(persisted["student_id"]) != _user.user_id)):
             # A competing completion may have won; recover only matching input.
-            winner = supabase_get_one('practice_sessions', {'id': body.session_id}, SESSION_COLS)
-            if winner and str(winner.get('student_id')) == str(session_row['student_id']):
+            winner = supabase_get_one('practice_sessions', owner_scope, SESSION_COLS)
+            if winner and str(winner.get('student_id')) == _user.user_id:
                 return _completed_response(winner, body, _user, question_rows if skill in ('reading', 'listening') else None)
             raise HTTPException(409, "Practice session changed or disappeared; evaluation was not saved.")
     except (RuntimeError, ValueError):
         # PATCH can commit before its acknowledgement is lost. No second AI call.
         try:
-            winner = supabase_get_one('practice_sessions', {'id': body.session_id}, SESSION_COLS)
+            winner = supabase_get_one('practice_sessions', owner_scope, SESSION_COLS)
         except (RuntimeError, ValueError):
             winner = None
-        if winner and str(winner.get('student_id')) == str(session_row['student_id']) and winner.get('score') is not None:
+        if winner and str(winner.get('student_id')) == _user.user_id and winner.get('score') is not None:
             return _completed_response(winner, body, _user, question_rows if skill in ('reading', 'listening') else None)
         raise HTTPException(502, 'Could not confirm your saved result. Retry the same submission.')
 
     if skill=='reading' and reading_task is not None:
-        committed=supabase_get_one('practice_sessions',{'id':body.session_id},SESSION_COLS)
-        if not committed or str(committed.get('student_id'))!=str(session_row['student_id']):
+        committed=supabase_get_one('practice_sessions',owner_scope,SESSION_COLS)
+        if not committed or str(committed.get('student_id'))!=_user.user_id:
             raise HTTPException(409,'Reading result could not be confirmed.')
         return _completed_response(committed,body,_user,question_rows)
 
     if skill=='listening':
-        committed=supabase_get_one('practice_sessions',{'id':body.session_id},SESSION_COLS)
-        if not committed or str(committed.get('student_id'))!=str(session_row['student_id']):
+        committed=supabase_get_one('practice_sessions',owner_scope,SESSION_COLS)
+        if not committed or str(committed.get('student_id'))!=_user.user_id:
             raise HTTPException(409,'Listening result could not be confirmed.')
         return _completed_response(committed,body,_user,question_rows)
 
@@ -471,12 +480,12 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         committed = persisted
         if not isinstance(committed, dict) or not REQUIRED_ROW.issubset(committed):
             try:
-                committed = supabase_get_one('practice_sessions', {'id': body.session_id}, SESSION_COLS)
+                committed = supabase_get_one('practice_sessions', owner_scope, SESSION_COLS)
             except (RuntimeError, ValueError):
                 raise HTTPException(502, 'Could not confirm your saved Writing result.') from None
-        if not committed or str(committed.get('student_id')) != str(session_row['student_id']):
+        if not committed or str(committed.get('student_id')) != _user.user_id:
             raise HTTPException(409, 'Practice session changed or disappeared; evaluation was not saved.')
-        canonical = dict(session_id=body.session_id, owner_id=str(session_row['student_id']),
+        canonical = dict(session_id=body.session_id, owner_id=_user.user_id,
                          material_id=str(session_row.get('material_id')), level=level,
                          question=question_text, envelope=envelope)
         return _completed_response(committed, body, _user, writing_context=canonical)
@@ -485,9 +494,9 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         required={'id','student_id','skill','score','writing_text','score_breakdown','answers','material_id','cefr_level_at_session'}
         committed=persisted
         if not isinstance(committed,dict) or not required.issubset(committed):
-            try:committed=supabase_get_one('practice_sessions',{'id':body.session_id},SESSION_COLS)
+            try:committed=supabase_get_one('practice_sessions',owner_scope,SESSION_COLS)
             except (ValueError,RuntimeError):raise HTTPException(502,'Could not confirm your saved Speaking result.') from None
-        if not committed or str(committed.get('student_id'))!=str(session_row['student_id']):raise HTTPException(409,'Speaking practice changed; result could not be confirmed.')
+        if not committed or str(committed.get('student_id'))!=_user.user_id:raise HTTPException(409,'Speaking practice changed; result could not be confirmed.')
         diag.observe(stage='SUCCESS',persistence_succeeded=True)
         return _completed_response(committed,body,_user)
 
@@ -502,7 +511,7 @@ async def _evaluate_session(body, _user, *, speaking_locked=False):
         strengths=evaluation.strengths or None,
         improvements=evaluation.improvements or None,
         score_breakdown=evaluation.score_breakdown or None,
-        review=review if str(session_row["student_id"]) == _user.user_id else None,
+        review=review,
     )
 
 
