@@ -10,7 +10,7 @@ import { writingBand } from "../lib/writing-band";
 
 // Presentation only: data must come from the owning Student's completed review.
 export default function ResultExperience({ data, onNavigate, ownerId }: { data: EvaluateResponse; onNavigate: (path: string) => void; ownerId?: string }) {
-  if (data.skill === "speaking") return <SpeakingSavedResult data={data} onNavigate={onNavigate} />;
+  if (data.skill === "speaking") return <SpeakingSavedResult data={data} onNavigate={onNavigate} ownerId={ownerId} />;
   const model = resultExperience(data);
   const label = data.skill.charAt(0).toUpperCase() + data.skill.slice(1);
   const criteria = model.review?.criteria_reviews;

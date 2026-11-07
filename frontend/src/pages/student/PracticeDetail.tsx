@@ -212,7 +212,7 @@ export default function PracticeDetail() {
       score_breakdown:session.score_breakdown, review:null,
       speaking_context:{version:1,prompt:null,transcript:null,transcript_origin:"unavailable",
         level:session.cefr_level_at_session,material_title:materialTitle,created_at:session.created_at,practice_seconds:session.duration_seconds}};
-    return <SpeakingSavedResult key={id} data={speakingResult ?? basic} notice={reviewError} onNavigate={navigate} />;
+    return <SpeakingSavedResult key={id} data={speakingResult ?? basic} notice={reviewError} onNavigate={navigate} ownerId={user?.id} />;
   }
 
   const skillLabel = capitalize(session.skill);

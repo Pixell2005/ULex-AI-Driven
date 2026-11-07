@@ -58,5 +58,8 @@ export function speakingSavedData(data: EvaluateResponse): EvaluateResponse {
     feedback:typeof data.feedback==="string" && data.feedback.length<=10000 ? data.feedback : "",
     strengths:list(data.strengths),improvements:list(data.improvements),
     score_breakdown:Object.keys(breakdown).length ? breakdown : null,
-    review:speakingReview(data),speaking_context:speakingContext(data.speaking_context)};
+    review:speakingReview(data),speaking_context:speakingContext(data.speaking_context),
+    ...(data.speaking_corrections != null ? {speaking_corrections:data.speaking_corrections} : {}),
+    ...(typeof data.speaking_corrections_notice === "string" && data.speaking_corrections_notice.trim() && data.speaking_corrections_notice.length <= 500
+      ? {speaking_corrections_notice:data.speaking_corrections_notice} : {})};
 }
