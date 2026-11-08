@@ -62,10 +62,9 @@ class StartNewTests(unittest.TestCase):
         self.assertEqual(self.fixture.writes,[])
 
     def test_persisted_action_reuse_rejected(self):
-        original=self.fixture.select
-        def select(table,params):return [{'action_id':fixtures.ACTION}] if table=='practice_generation_actions' else original(table,params)
-        with patch('app.services.speaking_lifecycle.supabase_select',side_effect=select):response=self.request()
-        self.assertEqual(response.status_code,409);self.assertEqual(self.traces[-1]['category'],'ACTION_ALREADY_USED')
+        with patch('app.services.generation_singleflight.generation_rpc',return_value={'version':1,'status':'CONFLICT'}):
+            response=self.request()
+        self.assertEqual(response.status_code,409);self.assertEqual(self.traces[-1]['category'],'EXPECTED_SESSION_STALE')
         self.assertEqual(self.fixture.writes,[])
 
     def test_replay_is_canonical_not_second_retirement(self):
@@ -74,14 +73,14 @@ class StartNewTests(unittest.TestCase):
         self.assertFalse(self.traces[-1]['retirement_started']);self.assertTrue(self.traces[-1]['replacement_authorized'])
 
     def test_cas_failure_never_authorizes(self):
-        with patch('app.services.speaking_lifecycle.supabase_update_one',return_value=None):response=self.request()
+        with patch('app.services.generation_singleflight.generation_rpc',return_value={'version':1,'status':'CONFLICT'}):response=self.request()
         self.assertEqual(response.status_code,409);trace=self.traces[-1]
-        self.assertEqual(trace['category'],'CAS_RETIRE_FAILED');self.assertFalse(trace['replacement_authorized'])
+        self.assertEqual(trace['category'],'EXPECTED_SESSION_STALE');self.assertFalse(trace['replacement_authorized'])
         self.assertFalse(trace['retirement_completed']);self.fixture.fixture.provider.assert_not_called()
 
     def test_ambiguous_write_error_safe_category(self):
-        with patch('app.services.speaking_lifecycle.supabase_update_one',side_effect=RuntimeError('PRIVATE_SENTINEL')):response=self.request()
-        self.assertEqual(response.status_code,502);self.assertEqual(self.traces[-1]['category'],'CAS_RETIRE_AMBIGUOUS')
+        with patch('app.services.generation_singleflight.generation_rpc',side_effect=RuntimeError('PRIVATE_SENTINEL')):response=self.request()
+        self.assertEqual(response.status_code,502);self.assertEqual(self.traces[-1]['category'],'REPLACEMENT_AUTH_FAILED')
         self.assertNotIn('PRIVATE_SENTINEL',json.dumps(self.traces));self.assertFalse(self.traces[-1]['replacement_authorized'])
 
     def test_diagnostic_privacy_fixed_keys_and_context_reset(self):

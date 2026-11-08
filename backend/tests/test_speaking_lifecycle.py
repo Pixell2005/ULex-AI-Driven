@@ -1,12 +1,13 @@
-from speaking_native_legacy_test_support import legacy_generation_route
 """In-memory owned lifecycle fixtures; no real provider/database access."""
 import asyncio
 import copy
 import json
+import threading
 import unittest
 from unittest.mock import patch, AsyncMock
 from types import SimpleNamespace as NS
 from fastapi import HTTPException
+from app.core.config import settings
 from app.services import speaking_lifecycle as life
 from app.services import speaking_state as stt
 import test_speaking_pending as pending
@@ -21,11 +22,35 @@ THIRD='33333333-3333-4333-8333-333333333333'
 class LifecycleTests(unittest.TestCase):
     def setUp(self):
         self.fixture=pending.RecoveryTests();self.fixture.setUp();self.addCleanup(self.fixture.doCleanups)
-        self.rows=[self.fixture.row];self.writes=[]
-        self.fixture.stack.enter_context(patch('app.services.speaking_lifecycle.supabase_select',side_effect=self.select))
+        self.rows=[self.fixture.row];self.writes=[];self.prepares=[];self.scope_lock=threading.Lock()
+        self.fixture.stack.enter_context(patch.object(settings,'GENERATION_SINGLE_FLIGHT_ENABLED',True))
+        self.fixture.stack.enter_context(patch('app.services.generation_singleflight.generation_rpc',side_effect=self.prepare_rpc))
         self.fixture.stack.enter_context(patch('app.services.speaking_lifecycle.supabase_get_one',side_effect=self.read))
         self.fixture.stack.enter_context(patch('app.services.speaking_lifecycle.supabase_update_one',side_effect=self.write))
         self.fixture.stack.enter_context(patch('app.routes.speaking_pending.supabase_select',side_effect=self.pending_select))
+
+    def prepare_rpc(self,name,params):
+        assert name=='prepare_speaking_generation'
+        assert params['p_owner']==USER and params['p_material']==MATERIAL
+        self.prepares.append(params)
+        # Synthetic RPC response for route tests. PostgreSQL exercises the
+        # actual transaction, durable state and cross-worker behavior.
+        with self.scope_lock:
+            action=params['p_action'];expected=params['p_expected']
+            rows=[r for r in self.rows if r['material_id']==MATERIAL and r['score'] is None]
+            rows.sort(key=lambda r:(r['created_at'],r['id']),reverse=True)
+            active=[r for r in rows if not life.abandoned(r)]
+            conflict={'version':1,'status':'CONFLICT'}
+            if active:
+                if not params['p_fresh'] and expected!=active[0]['id']:return conflict
+                for row in active:
+                    answers=row['answers']|{life.KEY:{'version':1,'state':'ABANDONED','replacement_action':action}}
+                    self.write('practice_sessions',{'id':row['id']},{'answers':answers})
+            elif rows and life.abandoned(rows[0]):
+                if expected and expected!=rows[0]['id']:return conflict
+                action=rows[0]['answers'][life.KEY]['replacement_action']
+            elif expected:return conflict
+            return {'version':1,'status':'READY','action_id':action,'retired':len(active)}
 
     def select(self,table,params):
         if table!='practice_sessions':return []
@@ -100,16 +125,10 @@ class LifecycleTests(unittest.TestCase):
         self.post()
         with self.assertRaises(HTTPException) as caught:stt.require_owner(pending.IDENTITY,self.rows[0])
         self.assertEqual(caught.exception.status_code,409)
-        with self.assertRaises(HTTPException):life.before_generation(USER,MATERIAL,ACTION,{'session_id':SESSION})
-        life.before_generation(USER,MATERIAL,ACTION)
-        with self.assertRaises(HTTPException):life.before_generation(USER,MATERIAL,SECOND)
-
-    def test_generation_guard_refuses_new_action_while_active(self):
-        with self.assertRaises(HTTPException):life.before_generation(USER,MATERIAL,ACTION)
-        self.fixture.provider.assert_not_called()
+        with self.assertRaises(HTTPException):life.require_recoverable(USER,MATERIAL,{'session_id':SESSION})
 
     def test_failed_cas_never_authorizes_and_does_not_score(self):
-        with patch('app.services.speaking_lifecycle.supabase_update_one',return_value=None):
+        with patch('app.services.generation_singleflight.generation_rpc',return_value={'version':1,'status':'CONFLICT'}):
             self.assertEqual(self.post().status_code,409)
         self.assertFalse(life.abandoned(self.rows[0]));self.assertIsNone(self.rows[0]['score'])
         self.fixture.provider.assert_not_called()
@@ -141,14 +160,27 @@ class LifecycleTests(unittest.TestCase):
             result=safe_rpc(name,params);result['session_id']=SECOND;stored[params['p_action']]=result
             self.rows.append({**copy.deepcopy(self.rows[0]),'id':SECOND,'created_at':'2026-10-16','answers':{},'writing_text':None})
             return result
+        def scoped(name,params):
+            if name=='prepare_speaking_generation':return self.prepare_rpc(name,params)
+            assert name=='coordinate_speaking_generation'
+            op=params['p_operation']
+            if op=='claim':
+                result=stored.get(params['p_action'])
+                if result:return {'version':1,'status':'COMPLETED','response':result}
+                if any(not life.abandoned(r) for r in self.rows):return {'version':1,'status':'PENDING'}
+                return {'version':1,'status':'ACQUIRED','fence':1,'lease_seconds':120}
+            if op=='reserve':return {'version':1,'status':'STARTED'}
+            assert op=='persist' and params['p_fence']==1
+            return rpc('persist_generated_practice',params|params['p_payload']|{'p_skill':'speaking'})
         snapshot=self.fixture.snapshot
         exercise=NS(question=snapshot['task'],instruction=snapshot['instruction'],speaking_provenance=snapshot,
                     passage=None,script=None,questions=[])
         with patch('app.routes.ai.require_material_access'), \
-             patch('app.routes.ai.supabase_get_one',side_effect=lambda table,*a,**k:{'id':MATERIAL,'file_url':'private.pdf'} if table=='materials' else {**ACTIVE,'cefr_level':'B1'}), \
+             patch('app.routes.ai.supabase_get_one',side_effect=lambda table,*a,**k:{'id':MATERIAL,'class_id':MATERIAL,'file_url':'private.pdf'} if table=='materials' else {**ACTIVE,'cefr_level':'B1'}), \
              patch('app.routes.ai.generation_rpc',side_effect=rpc), \
+             patch('app.services.generation_singleflight.generation_rpc',side_effect=scoped), \
              patch('app.routes.ai.load_recent_context',return_value=([],[])), \
-             legacy_generation_route(),patch('app.routes.ai.extract_from_private_storage',return_value=NS(text='Synthetic source text.')), \
+             patch('app.services.writing_pdf.fetch',return_value=b'synthetic PDF'), \
              patch('app.services.speaking_pdf.generate',new_callable=AsyncMock,return_value=exercise) as generate:
             body={'material_id':MATERIAL,'skill':'speaking','level':'B1','action_id':ACTION}
             self.assertEqual(self.fixture.client.post('/api/ai/exercise',json=body).status_code,409)

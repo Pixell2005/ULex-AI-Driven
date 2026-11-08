@@ -37,7 +37,7 @@ export async function startNewSpeaking(materialId: string, expectedSessionId: st
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ expected_session_id: expectedSessionId, action_id: actionId }),
   });
-  if (!response.ok) throw safeError(null, response.status);
+  if (!response.ok) throw safeError(await response.json().catch(() => null), response.status, response.headers?.get("Retry-After"));
   const value = await response.json();
   if (value?.success !== true || !uuid(value.action_id)) throw new UserSafeError("TEMPORARY_SERVICE");
   return value.action_id;
@@ -70,7 +70,7 @@ export async function prepareFreshSpeaking(materialId: string, actionId: string)
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action_id: actionId, fresh: true }),
   });
-  if (!response.ok) throw safeError(null, response.status);
+  if (!response.ok) throw safeError(await response.json().catch(() => null), response.status, response.headers?.get("Retry-After"));
   const value = await response.json();
   if (value?.success !== true || !uuid(value.action_id)) throw new UserSafeError("TEMPORARY_SERVICE");
   return value.action_id;

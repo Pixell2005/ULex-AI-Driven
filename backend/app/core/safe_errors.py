@@ -9,6 +9,8 @@ GENERATION_COORDINATION_MESSAGES = {
     'generation_coordination_unavailable': 'Practice coordination could not be confirmed. Check History, then retry this same practice.',
     'generation_in_progress': 'This exercise is already being prepared. Wait, then retry this same practice.',
     'generation_recovery_required': 'This attempt cannot safely generate again. Check History, or return to Practice and explicitly start a new exercise.',
+    'speaking_generation_recovery_required': 'Speaking generation needs recovery. Check History for a saved result or contact support before starting another attempt.',
+    'speaking_generation_pending': 'An unfinished Speaking practice exists. Choose Resume or Start New.',
     'generation_claim_lost': 'This attempt stopped because its ownership could not be confirmed. Check History before retrying.',
     'generation_deadline': 'This attempt stopped at its time limit. Check History; this attempt will not generate again automatically.',
 }

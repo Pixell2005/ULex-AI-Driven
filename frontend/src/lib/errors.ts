@@ -40,6 +40,8 @@ export function safeError(error: unknown, status?: number, retryAfter?: string |
   if (status === 409 && backendCode === "evaluation_context_changed") return new UserSafeError("EVALUATION_CONFLICT", status);
   if (status === 503 && backendCode === "evaluation_coordination_unavailable") return new UserSafeError("EVALUATION_UNAVAILABLE", status);
   if (status === 409 && backendCode === "generation_in_progress") return new UserSafeError("VALIDATION", status, "This exercise is already being prepared. Wait, then retry this same practice.");
+  if (status === 409 && backendCode === "speaking_generation_recovery_required") return new UserSafeError("VALIDATION", status, "Speaking generation needs recovery. Check History for a saved result or contact support before starting another attempt.");
+  if (status === 409 && backendCode === "speaking_generation_pending") return new UserSafeError("VALIDATION", status, "An unfinished Speaking practice exists. Choose Resume or Start New.");
   if (status === 409 && backendCode === "generation_recovery_required") return new UserSafeError("VALIDATION", status, "This attempt cannot safely generate again. Check History, or return to Practice and explicitly start a new exercise.");
   if ((status === 503 || status === 504) && ["generation_coordination_unavailable", "generation_claim_lost", "generation_deadline"].includes(backendCode as string)) return new UserSafeError("TEMPORARY_SERVICE", status, "This attempt stopped safely. Check History, then retry the same practice to check its status. A new exercise must be started explicitly.");
   const message = typeof detail === "string" ? detail : typeof (detail as any)?.message === "string" ? (detail as any).message : typeof value?.message === "string" ? value.message : "";

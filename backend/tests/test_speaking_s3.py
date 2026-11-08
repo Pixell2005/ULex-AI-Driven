@@ -260,7 +260,7 @@ class RouteTests(unittest.TestCase):
             if name=='recover_generated_practice':return saved[0] if saved else None
             result=safe_rpc(name,params);saved.append(result);return result
         fake,call=client([EVIDENCE_TASK,decision()])
-        with (patch('app.services.speaking_lifecycle.before_generation'),patch('app.routes.ai.require_material_access'),patch('app.routes.ai.supabase_get_one',side_effect=lambda table,*a,**k:
+        with (patch('app.routes.ai.require_material_access'),patch('app.routes.ai.supabase_get_one',side_effect=lambda table,*a,**k:
             {'id':MATERIAL,'file_url':'private.pdf'} if table=='materials' else {**ACTIVE,'cefr_level':'B1'}),
             patch('app.routes.ai.load_recent_context',return_value=([],[])),legacy_generation_route(),patch('app.routes.ai.extract_from_private_storage',return_value=NS(text=SOURCE)),
             patch('app.routes.ai.generation_rpc',side_effect=rpc) as persist,patch('app.services.openai_service._get_client',return_value=fake)):

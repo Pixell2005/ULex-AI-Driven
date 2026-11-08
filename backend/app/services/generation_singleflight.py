@@ -35,6 +35,15 @@ async def invoke(name,params):
     return await asyncio.to_thread(generation_rpc,name,params)
 
 
+def reject_speaking_scope(result):
+    if status_is(result, 'SCOPE_RECOVERY_REQUIRED'):
+        raise problem(409, 'speaking_generation_recovery_required')
+    if status_is(result, 'PENDING'):
+        raise problem(409, 'speaking_generation_pending')
+    if status_is(result, 'BUSY'):
+        raise problem(409, 'generation_in_progress', headers={'Retry-After': '10'})
+
+
 @dataclass
 class Claim:
     context: dict
@@ -47,17 +56,39 @@ class Claim:
     def parameters(self):
         return {**self.context,**self.binding,'p_token':self.token,'p_fence':self.fence}
 
+    async def call(self, operation, rpc, **extra):
+        params = self.parameters()
+        if operation == 'claim':
+            params.pop('p_fence')
+        if self.context['p_skill'] == 'speaking':
+            params.pop('p_skill')
+            return await invoke('coordinate_speaking_generation', {**params, 'p_operation': operation, **extra})
+        if operation == 'finish':
+            params = {**self.context, 'p_token': self.token, 'p_fence': self.fence}
+        if operation == 'persist':
+            extra = extra['p_payload']
+        elif operation in ('reserve', 'renew'):
+            extra = {'p_reserve_provider': operation == 'reserve'}
+        return await invoke(rpc, {**params, **extra})
+
     async def start_provider(self):
         # Write-ahead permission, not a claim that a provider call really started.
         try:
-            result=await invoke('touch_practice_generation',{**self.parameters(),'p_reserve_provider':True})
+            result=await self.call('reserve', 'touch_practice_generation')
         except HTTPException:raise
         except Exception:raise unavailable() from None
+        if self.context['p_skill'] == 'speaking':
+            reject_speaking_scope(result)
         if not status_is(result,'STARTED'):raise unavailable()
 
     async def persist(self,params):
-        result=await invoke('persist_claimed_practice',{**params,**self.binding,'p_token':self.token,'p_fence':self.fence})
+        payload = {key: params[key] for key in ('p_instruction', 'p_questions', 'p_passage')}
+        result=await self.call('persist', 'persist_claimed_practice', p_payload=payload)
         if type(result) is not dict:raise RuntimeError('Practice persistence was not confirmed.')
+        if self.context['p_skill'] == 'speaking':
+            reject_speaking_scope(result)
+            if not isinstance(result.get('session_id'), str):
+                raise unavailable()
         self.committed=True
         return result
 
@@ -70,12 +101,14 @@ async def guard(context,material):
     except (KeyError,TypeError,ValueError,AttributeError):raise unavailable() from None
     claim=Claim(dict(context),binding,str(uuid.uuid4()))
     try:
-        result=await invoke('claim_practice_generation',{**context,**binding,'p_token':claim.token})
+        result=await claim.call('claim', 'claim_practice_generation')
     except HTTPException:raise
     except Exception:raise unavailable() from None
     if type(result) is not dict or type(result.get('version')) is not int or result['version']!=1:
         raise unavailable()
     state=result.get('status')
+    if context['p_skill'] == 'speaking':
+        reject_speaking_scope(result)
     if state=='COMPLETED' and set(result)=={'version','status','response'} and type(result['response']) is dict:
         claim.response=result['response'];claim.committed=True
         yield claim
@@ -96,7 +129,7 @@ async def guard(context,material):
         try:
             while True:
                 await asyncio.sleep(HEARTBEAT_SECONDS)
-                response=await invoke('touch_practice_generation',{**claim.parameters(),'p_reserve_provider':False})
+                response=await claim.call('renew', 'touch_practice_generation')
                 if not status_is(response,'RENEWED'):raise RuntimeError('Claim lost.')
         except asyncio.CancelledError:raise
         except Exception:
@@ -121,8 +154,7 @@ async def guard(context,material):
         if not claim.committed:
             # Cleanup failure never grants another worker permission. Database
             # expiry + irreversible reservation determine the next safe state.
-            params={**claim.context,'p_token':claim.token,'p_fence':claim.fence,'p_outcome':outcome}
-            task=asyncio.create_task(invoke('finish_practice_generation',params))
+            task=asyncio.create_task(claim.call('finish', 'finish_practice_generation', p_outcome=outcome))
             try:await asyncio.wait_for(asyncio.shield(task),CLEANUP_SECONDS)
             except (Exception,asyncio.CancelledError):
                 # Retrieve late errors without logging params/private exceptions.

@@ -44,6 +44,7 @@ class Harness:
         self.generated=0;self.transcribed=0;self.completed=0;self.pdf=PDF;self.candidate=copy.deepcopy(CANDIDATE)
         self.verdicts=[];self.generator_invalid=0;self.feedback_invalid=0;self.feedback_reject=0;self.stt_text=TRANSCRIPT
         self.wire_failure=None;self.write_mode='normal';self.source_downloads=0;self.feedback_scores=(90,85,85,80)
+        self.scope_calls=[]
 
     def __enter__(self):
         self.stack=ExitStack();self.old_overrides=dict(app.dependency_overrides)
@@ -53,12 +54,14 @@ class Harness:
         def patch_name(name,**kwargs):return self.stack.enter_context(patch(name,**kwargs))
         for module in ('app.routes.ai','app.routes.evaluate','app.routes.transcribe','app.routes.speaking_pending','app.services.speaking_lifecycle','app.core.authorization'):
             patch_name(module+'.supabase_get_one',side_effect=self.read)
-        for module in ('app.routes.evaluate','app.routes.speaking_pending','app.services.speaking_lifecycle','app.services.speaking_source'):
+        for module in ('app.routes.evaluate','app.routes.speaking_pending','app.services.speaking_source'):
             patch_name(module+'.supabase_select',side_effect=self.select)
         for module in ('app.routes.evaluate','app.routes.transcribe','app.services.speaking_lifecycle'):
             patch_name(module+'.supabase_update_one',side_effect=self.update)
         patch_name('app.services.evaluation_singleflight.rpc', side_effect=EvaluationRpcFixture())
         patch_name('app.routes.ai.generation_rpc',side_effect=self.rpc)
+        patch_name('app.core.config.settings.GENERATION_SINGLE_FLIGHT_ENABLED',new=True)
+        patch_name('app.services.generation_singleflight.generation_rpc',side_effect=self.scoped_rpc)
         patch_name('app.routes.ai.load_recent_context',return_value=([],[]))
         patch_name('app.routes.ai.extract_from_private_storage',side_effect=AssertionError('LOCAL_PDF_EXTRACTION_FORBIDDEN'))
         patch_name('app.services.speaking_source.select_speaking_source',side_effect=AssertionError('LOCAL_TEXT_SELECTION_FORBIDDEN'))
@@ -91,6 +94,22 @@ class Harness:
 
     def download(self,bucket,path):
         assert bucket=='materials' and path=='private/lesson.pdf';self.source_downloads+=1;return self.pdf
+
+    def scoped_rpc(self, name, params):
+        assert name=='coordinate_speaking_generation' and 'p_skill' not in params
+        op=params['p_operation']
+        self.scope_calls.append(op)
+        context={**{k:params[k] for k in ('p_action','p_owner','p_material','p_level')},'p_skill':'speaking'}
+        if op=='claim':
+            response=self.rpc('recover_generated_practice',context)
+            if response is not None:return {'version':1,'status':'COMPLETED','response':response}
+            if self.row and self.row['score'] is None:return {'version':1,'status':'PENDING'}
+            return {'version':1,'status':'ACQUIRED','fence':1,'lease_seconds':120}
+        assert params['p_fence']==1
+        if op=='persist':
+            assert 'reserve' in self.scope_calls
+            return self.rpc('persist_generated_practice',context|params['p_payload'])
+        return {'version':1,'status':{'reserve':'STARTED','renew':'RENEWED','finish':'FINISHED'}[op]}
 
     def rpc(self,name,params):
         if name=='recover_generated_practice':

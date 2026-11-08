@@ -146,7 +146,6 @@ class ExerciseResponse(BaseModel):
 
 
 @router.post("/exercise", response_model=ExerciseResponse)
-@lifecycle.generation_guard
 async def generate_exercise_endpoint(
     body: ExerciseRequest,
     _user: AuthenticatedUser = Depends(get_current_user),
@@ -164,6 +163,10 @@ async def generate_exercise_endpoint(
 
     The OpenAI API key and Supabase service-role key are never returned.
     """
+    if body.skill == 'speaking':
+        from app.services import speaking_state
+        body = body.model_copy(update={'material_id': speaking_state.uuid_text(body.material_id)})
+
     # ── Step 1: UUID validation ───────────────────────────────────────────────
     diagnostics.note(action_id=body.action_id, material_id=body.material_id, skill=body.skill, cefr=body.level)
     diagnostics.stage('MATERIAL_VALIDATION')
@@ -220,6 +223,9 @@ async def generate_exercise_endpoint(
 async def _generate_with_coordination(body, _user, profile, row, level):
     context = {'p_action': str(body.action_id), 'p_owner': _user.user_id,
                'p_material': body.material_id, 'p_skill': body.skill, 'p_level': level}
+    if body.skill == 'speaking' and not settings.GENERATION_SINGLE_FLIGHT_ENABLED:
+        from app.services.generation_singleflight import unavailable
+        raise unavailable()
     if settings.GENERATION_SINGLE_FLIGHT_ENABLED:
         from app.services.generation_singleflight import guard
         async with guard(context,row) as claim:
@@ -228,7 +234,7 @@ async def _generate_with_coordination(body, _user, profile, row, level):
                     diagnostics.note(cefr=level,recovery_checked=True)
                     diagnostics.stage('ACTION_RECOVERY')
                     if body.skill=='speaking' and profile.get('role')=='student':
-                        lifecycle.before_generation(_user.user_id,body.material_id,str(body.action_id),claim.response)
+                        lifecycle.require_recoverable(_user.user_id,body.material_id,claim.response)
                     diagnostics.note(durable_action_found=True)
                     return ExerciseResponse(**public_response(claim.response))
                 except (ValueError,RuntimeError):
@@ -242,9 +248,9 @@ async def _generate_authorized(body,_user,profile,row,level,context,claim=None):
         diagnostics.note(cefr=level, recovery_checked=True)
         diagnostics.stage('ACTION_RECOVERY')
         existing = generation_rpc('recover_generated_practice', context)
-        if body.skill=='speaking' and profile.get('role')=='student':
-            lifecycle.before_generation(_user.user_id,body.material_id,str(body.action_id),existing)
         if existing is not None:
+            if body.skill=='speaking' and profile.get('role')=='student':
+                lifecycle.require_recoverable(_user.user_id,body.material_id,existing)
             diagnostics.note(durable_action_found=True)
             return ExerciseResponse(**public_response(existing))
         diagnostics.stage('HISTORY_LOAD')

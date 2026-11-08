@@ -41,8 +41,6 @@ def fixture_pdf(text=b'Private fixture describes a quiet garden. Neighbors share
 class PrivateGenerationTests(unittest.TestCase):
     def setUp(self):
         app.dependency_overrides.clear()
-        lifecycle=patch('app.services.speaking_lifecycle.before_generation')
-        lifecycle.start();self.addCleanup(lifecycle.stop)
         app.dependency_overrides[get_current_user] = lambda: IDENTITY
         self.client = TestClient(app)
         from generation_test_support import safe_rpc

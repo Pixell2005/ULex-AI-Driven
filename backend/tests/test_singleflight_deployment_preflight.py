@@ -11,7 +11,7 @@ from speaking_native_test_support import Harness
 
 
 class CompletedRecoveryTests(unittest.TestCase):
-    def test_active_and_superseded_speaking_recovery_have_identical_gate_on_and_off(self):
+    def test_speaking_generation_recovery_requires_scope_enabled_and_never_calls_provider(self):
         for retired in (False,True):
             for enabled in (False,True):
                 with self.subTest(retired=retired,singleflight=enabled),Harness() as h:
@@ -23,7 +23,7 @@ class CompletedRecoveryTests(unittest.TestCase):
                     before=len(h.calls)
                     with patch.object(settings,'GENERATION_SINGLE_FLIGHT_ENABLED',enabled),patch('app.services.generation_singleflight.guard',new=guard):
                         result=h.generate()
-                    self.assertEqual(result.status_code,409 if retired else 200,result.text)
+                    self.assertEqual(result.status_code,(409 if retired else 200) if enabled else 503,result.text)
                     self.assertEqual(len(h.calls),before)
 
     def test_completed_shortcut_keeps_safe_error_when_lifecycle_read_unavailable(self):
@@ -33,7 +33,7 @@ class CompletedRecoveryTests(unittest.TestCase):
             @asynccontextmanager
             async def guard(*args):yield SimpleNamespace(response=response)
             before=len(h.calls)
-            with patch.object(settings,'GENERATION_SINGLE_FLIGHT_ENABLED',True),patch('app.services.generation_singleflight.guard',new=guard),patch.object(lifecycle,'before_generation',side_effect=RuntimeError('PRIVATE_LOOKUP_ERROR')):
+            with patch.object(settings,'GENERATION_SINGLE_FLIGHT_ENABLED',True),patch('app.services.generation_singleflight.guard',new=guard),patch.object(lifecycle,'require_recoverable',side_effect=RuntimeError('PRIVATE_LOOKUP_ERROR')):
                 result=h.generate()
             self.assertEqual(result.status_code,502,result.text)
             self.assertEqual(result.json()['detail']['code'],'practice_unavailable')
