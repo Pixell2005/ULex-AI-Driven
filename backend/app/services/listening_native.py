@@ -24,6 +24,7 @@ from app.services.writing_pdf import validate_pdf, obj, string
 from app.services.writing_models import private_request
 
 PREFIX = 'ULEX_LISTENING_NATIVE_V1:'
+V2_PREFIX = 'ULEX_LISTENING_NATIVE_V2:'
 AUDIO_KEY = '_ulex_listening_audio_v1'
 MAX_CALLS = 4
 MAX_SNAPSHOT_CHARS = 30000
@@ -41,9 +42,10 @@ ITEM_CONTRACT = (
     'After a script edit, check every evidence span again. Return only the existing schema.')
 CHECKS = ('pdf_support', 'script_factual', 'audio_answerable', 'keys_supported',
           'distractors_distinct', 'cefr_suitable', 'no_ambiguity', 'no_hidden_obligations')
-QUESTION = obj({'id': string(2), 'type': string(30), 'question': string(500),
+QUESTION_CORE = {'id': string(2), 'type': string(30), 'question': string(500),
     'options': {'type': 'array', 'items': string(250), 'minItems': 4, 'maxItems': 4},
-    'correct_index': {'type': 'integer', 'minimum': 0, 'maximum': 3},
+    'correct_index': {'type': 'integer', 'minimum': 0, 'maximum': 3}}
+QUESTION = obj({**QUESTION_CORE,
     'evidence': string(600), 'explanation': string(800),
     'option_explanations': {'type':'array','items':string(400),'minItems':4,'maxItems':4}})
 SCHEMA = obj({'objective': string(400), 'script': string(3000),
@@ -109,7 +111,7 @@ def strict(raw):
 
 def validate(value, *, require_all_types=True, generation=False):
     metadata.validation_stage('SNAPSHOT_FIELDS')
-    if type(value) is not dict or set(value) != {'version','owner','material','action','level','source','objective','script','questions'} or type(value['version']) is not int or value['version'] != 1:
+    if type(value) is not dict or set(value) != {'version','owner','material','action','level','source','objective','script','questions'} or type(value['version']) is not int or value['version'] not in (1, 2):
         raise ValueError('Invalid Listening snapshot.')
     metadata.validation_stage('CANONICAL_BINDING')
     for k in ('owner','material','action'):
@@ -121,60 +123,86 @@ def validate(value, *, require_all_types=True, generation=False):
         raise ValueError('Invalid Listening provenance.')
     metadata.validation_stage('SCRIPT_CONTENT')
     text(value['objective'],400); text(value['script'],3000)
+    segments = spoken_segments(value['script'], legacy=value['version'] == 1, generation=generation)
+    validate_questions(value['questions'], level, require_all_types=require_all_types, audible_segments=segments)
+    return value
+
+
+def spoken_segments(script, *, legacy, generation=False):
     from app.services.listening_spoken import validate_script, validate_generated_script
     from app.services.listening_audio import parse_turns
     from app.services.listening_narration import narration_chunks
     metadata.validation_stage('SCRIPT_FORMAT')
-    (validate_generated_script if generation else validate_script)(value['script'])
-    if not parse_turns(value['script']): narration_chunks(value['script'])
-    rows=value['questions']
+    if generation or not legacy:
+        validate_generated_script(script, legacy_language=legacy)
+    else:
+        validate_script(script)
+    turns = parse_turns(script)
+    if not turns:
+        narration_chunks(script, legacy_language=legacy)
+    # V1 evidence historically bound to the full script. V2 evidence cannot
+    # refer to a private speaker label or cross a turn boundary.
+    return tuple(turn.text for turn in turns) if turns and not legacy else (script,)
+
+
+def validate_questions(rows, level, *, require_all_types=False, audible_segments=None):
+    fields = QUESTION_CORE if audible_segments is None else QUESTION['properties']
     metadata.validation_stage('QUESTIONS')
     if type(rows) is not list or len(rows)!=5: raise ValueError('Invalid Listening questions.')
     for i,q in enumerate(rows):
         metadata.validation_stage('QUESTIONS',i+1)
-        if type(q) is not dict or set(q)!=set(QUESTION['properties']) or q['id']!=f'Q{i+1}' or q['type'] not in LEVELS[level][1]: raise ValueError('Invalid Listening question identity.')
+        if type(q) is not dict or set(q)!=set(fields) or q['id']!=f'Q{i+1}' or q['type'] not in LEVELS[level][1]: raise ValueError('Invalid Listening question identity.')
         text(q['question'],500)
-        metadata.validation_stage('EVIDENCE',i+1)
-        text(q['evidence'],600)
-        metadata.validation_stage('QUESTIONS',i+1)
-        text(q['explanation'],800)
-        if type(q['option_explanations']) is not list or len(q['option_explanations'])!=4: raise ValueError('Invalid Listening option explanations.')
-        for explanation in q['option_explanations']: text(explanation,400)
-        metadata.validation_stage('EVIDENCE',i+1)
-        if q['evidence'] not in value['script']: raise ValueError('Listening evidence must be audible.')
+        if audible_segments is not None:
+            metadata.validation_stage('EVIDENCE',i+1)
+            text(q['evidence'],600)
+            metadata.validation_stage('QUESTIONS',i+1)
+            text(q['explanation'],800)
+            if type(q['option_explanations']) is not list or len(q['option_explanations'])!=4: raise ValueError('Invalid Listening option explanations.')
+            for explanation in q['option_explanations']: text(explanation,400)
+            metadata.validation_stage('EVIDENCE',i+1)
+            if not any(q['evidence'] in segment for segment in audible_segments):
+                raise ValueError('Listening evidence must be audible.')
         metadata.validation_stage('KEY',i+1)
         if type(q['correct_index']) is not int or not 0<=q['correct_index']<4 or type(q['options']) is not list or len(q['options'])!=4: raise ValueError('Invalid Listening answer key.')
         for option in q['options']: text(option,250)
         if len({o.strip().casefold() for o in q['options']})!=4: raise ValueError('Duplicate Listening options.')
     metadata.validation_stage('BLUEPRINT')
     if len({q['question'].strip().casefold() for q in rows})!=5 or (require_all_types and {q['type'] for q in rows}!=set(LEVELS[level][1])): raise ValueError('Invalid Listening blueprint.')
-    return value
 
 
 def encode(value):
-    # Saved readers accept allowed-type selections; legacy Generation still
-    # requires its one-of-each blueprint before reaching this shared codec.
-    encoded=PREFIX+json.dumps(validate(value,require_all_types=False), ensure_ascii=False, separators=(',', ':'))
+    validate(value, require_all_types=False)
+    prefix = PREFIX if value['version'] == 1 else V2_PREFIX
+    encoded=prefix+json.dumps(value, ensure_ascii=False, separators=(',', ':'))
     if len(encoded)>MAX_SNAPSHOT_CHARS:raise ValueError('Invalid Listening snapshot size.')
     return encoded
 
 
 def decode(raw):
-    if not isinstance(raw,str) or not raw.startswith(PREFIX):
+    if not isinstance(raw,str) or not raw.startswith((PREFIX, V2_PREFIX)):
         if isinstance(raw,str) and raw.startswith('ULEX_LISTENING_'): raise ValueError('Invalid Listening snapshot marker.')
         return None
     if len(raw)>MAX_SNAPSHOT_CHARS: raise ValueError('Invalid Listening snapshot size.')
-    return validate(strict(raw[len(PREFIX):]),require_all_types=False)
+    prefix, version = (PREFIX, 1) if raw.startswith(PREFIX) else (V2_PREFIX, 2)
+    value = validate(strict(raw[len(prefix):]), require_all_types=False)
+    if value['version'] != version:
+        raise ValueError('Invalid Listening snapshot marker.')
+    return value
 
 
-async def request(client, content, role, prompt, packet, schema, *, phase=None):
+async def request(client, content, role, prompt, packet, schema, *, phase=None, v3=False):
     from app.core import generation_diagnostics as diag
     if phase is not None and (phase,role) not in (('SCRIPT','generation'),('QUESTIONS','generation'),('FINAL_VERIFIER','verifier')):
         raise ValueError('Invalid Listening pilot phase.')
     # The pilot splits the existing 7000-token Generator ceiling, rather than
     # assigning 7000 to each new stage. Normal summed output caps stay 10000.
-    cap={'SCRIPT':2000,'QUESTIONS':5000}.get(phase,7000 if role=='generation' else 3000)
-    name=('ulex_listening_hybrid_'+phase.lower()+'_v1') if phase in ('SCRIPT','QUESTIONS') else 'ulex_listening_pdf_'+role+'_v1'
+    if v3:
+        cap = 4500 if role == 'generation' else 5500
+        name = 'ulex_listening_pdf_' + role + '_v3'
+    else:
+        cap = {'SCRIPT':2000,'QUESTIONS':5000}.get(phase,7000 if role=='generation' else 3000)
+        name = ('ulex_listening_hybrid_'+phase.lower()+'_v1') if phase in ('SCRIPT','QUESTIONS') else 'ulex_listening_pdf_'+role+'_v1'
     parts=[{'type':'input_text','text':json.dumps(packet,ensure_ascii=False)}]
     if phase!='QUESTIONS':
         parts.insert(0,{'type':'input_file','filename':'material.pdf',
@@ -249,8 +277,8 @@ def accepted(data):
     return result
 
 
-def _vary_option_positions(value):
-    """New validated legacy candidates only; move complete option/explanation pairs.
+def _vary_option_positions(value, *, include_explanations=True):
+    """Move options and their key before independent review.
 
     All four positions occur in five questions, with one position used twice.
     Nothing is rewritten, and the Verifier reviews this exact final ordering.
@@ -264,13 +292,15 @@ def _vary_option_positions(value):
         order=[i for i in range(4) if i!=q['correct_index']]
         rng.shuffle(order)
         order.insert(target,q['correct_index'])
-        rows.append({**q,'options':[q['options'][i] for i in order],
-                     'option_explanations':[q['option_explanations'][i] for i in order],
-                     'correct_index':target})
+        reordered = {**q, 'options': [q['options'][i] for i in order], 'correct_index': target}
+        if include_explanations:
+            reordered['option_explanations'] = [q['option_explanations'][i] for i in order]
+        rows.append(reordered)
     return {**value,'questions':rows}
 
 
 async def generate(content, level, identity, recent=None, scores=None):
+    """Historical Joint/Hybrid experiments. New HTTP generation uses V3."""
     if settings.LISTENING_HYBRID_PILOT:
         from app.services.listening_hybrid import generate as hybrid_generate
         return await hybrid_generate(content,level,identity,recent,scores)

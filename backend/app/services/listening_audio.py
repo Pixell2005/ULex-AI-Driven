@@ -344,11 +344,11 @@ async def dialogue_responses(plan, arguments, cache_counts):
             await close_client(client)
 
 
-async def synthesize(script: str, level: str, narrator) -> bytes:
+async def synthesize(script: str, level: str, narrator, *, legacy_language=True) -> bytes:
     observe.stage('LISTENING_TTS_PARSE')
     turns = parse_turns(script)
     observe.stage('LISTENING_TTS_PARSE', turn_count=len(turns))
-    chunks = narration_chunks(script) if not turns else ()
+    chunks = narration_chunks(script, legacy_language=legacy_language) if not turns else ()
     # Local codec readiness is checked before incurring any provider call.
     observe.stage('LISTENING_TTS_SETUP')
     try:
@@ -436,11 +436,11 @@ async def synthesize(script: str, level: str, narrator) -> bytes:
             await close_client(client)
 
 
-async def generate_listening_audio(script: str, level: str, narrator) -> bytes:
+async def generate_listening_audio(script: str, level: str, narrator, *, legacy_language=True) -> bytes:
     token = observe.begin()
     try:
         # Whole-operation limit, in addition to bounded turns and per-call timeout.
-        audio = await asyncio.wait_for(synthesize(script, level, narrator), timeout=180)
+        audio = await asyncio.wait_for(synthesize(script, level, narrator, legacy_language=legacy_language), timeout=180)
         observe.result('SUCCESS')
         return audio
     except ValueError:

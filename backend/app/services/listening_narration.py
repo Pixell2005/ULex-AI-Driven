@@ -16,9 +16,9 @@ class Chunk:
     pause_ms: int
 
 
-def narration_chunks(script):
+def narration_chunks(script, *, legacy_language=True):
     from app.services.listening_spoken import narration_units
-    units=narration_units(script)
+    units=narration_units(script, legacy_language=legacy_language)
     paragraphs=[]; paragraph=[]
     for start,end in units:
         if paragraph and re.search(r'\n\s*\n',script[paragraph[-1][1]:start]):

@@ -214,6 +214,10 @@ async def generate_exercise_endpoint(
         raise HTTPException(503, {'code': 'generation_unavailable',
                                   'message': 'Exercise generation is temporarily unavailable. Please retry.'})
 
+    return await _generate_with_coordination(body, _user, profile, row, level)
+
+
+async def _generate_with_coordination(body, _user, profile, row, level):
     context = {'p_action': str(body.action_id), 'p_owner': _user.user_id,
                'p_material': body.material_id, 'p_skill': body.skill, 'p_level': level}
     if settings.GENERATION_SINGLE_FLIGHT_ENABLED:
@@ -283,10 +287,10 @@ async def _generate_authorized(body,_user,profile,row,level,context,claim=None):
                 {'owner_id':_user.user_id,'material_id':str(body.material_id),'action_id':str(body.action_id)},
                 recent_questions, recent_scores)
         elif body.skill == 'listening':
-            from app.services.listening_native import generate as generate_listening_pdf
+            from app.services.listening_generation_v3 import generate as generate_listening_pdf
             exercise = await generate_listening_pdf(pdf_bytes, level,
                 {'owner':_user.user_id,'material':str(body.material_id),'action':str(body.action_id)},
-                recent_questions, recent_scores)
+                recent_questions, recent_scores, provider_reserved=claim is not None)
         else:
             from app.services.reading_native import generate as generate_reading_pdf
             exercise = await generate_reading_pdf(pdf_bytes, level,

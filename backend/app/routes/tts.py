@@ -59,13 +59,13 @@ async def session_audio(session_id: str, user: AuthenticatedUser = Depends(requi
             native = bound(session, rows)
             canonical(session, native, supabase_get_one)
         script = native['script'] if native is not None else question['reading_passage']
-        if native is not None:
-            from app.services.listening_spoken import validate_script as validate_spoken
-            validate_spoken(script)
-        else: validate_script(script)
+        if native is None:
+            validate_script(script)
+        # bound() already validated the native script under its saved version.
+        audio_options = {'legacy_language': False} if native is not None and native['version'] == 2 else {}
         from app.services.listening_native import private_transport
         with private_transport():
-            audio = await generate_listening_audio(script, session.get('cefr_level_at_session') or 'B1', generate_tts)
+            audio = await generate_listening_audio(script, session.get('cefr_level_at_session') or 'B1', generate_tts, **audio_options)
         if native is not None:
             from app.services.listening_mp3 import inspect_mp3
             if type(audio) is not bytes: raise ValueError('Invalid Listening audio.')

@@ -11,7 +11,7 @@ from app.services.listening_source import MAX_SCRIPT_CHARS, MIN_WORDS, ENGLISH, 
 REASONS = frozenset(('SCRIPT_TYPE', 'SCRIPT_LENGTH', 'SCRIPT_CONTROL_CHARACTER',
     'SCRIPT_WORD_COUNT', 'SCRIPT_NON_ENGLISH', 'SCRIPT_ENGLISH_SIGNAL_LOW',
     'SCRIPT_METADATA_OR_LIST', 'SCRIPT_DIALOGUE_FORMAT', 'SCRIPT_INCOMPLETE_SENTENCE',
-    'SCRIPT_SENTENCE_COUNT', 'SCRIPT_PARAGRAPH_LIMIT'))
+    'SCRIPT_SENTENCE_COUNT', 'SCRIPT_PARAGRAPH_LIMIT', 'SCRIPT_REPETITIVE'))
 PARSER_REASONS = frozenset(('PENDING_AT_PARAGRAPH', 'PUNCTUATION_ONLY_UNIT', 'TRAILING_UNTERMINATED_TEXT'))
 _END = re.compile(r'(?:\.(?:[ \t]+\.){2,}|[.!?]+|\u2026+)')
 LENGTH_BUCKETS = frozenset(('NOT_TEXT','BELOW_1000','FROM_1000_TO_1999','FROM_2000_TO_2799',
@@ -74,7 +74,7 @@ def _abbreviation(text, start, end, following, unit_start):
     return False
 
 
-def _units(text):
+def _units(text, *, legacy_language=True):
     """Exact spoken spans: newlines wrap; blank lines require a completed unit.
 
     Unlike the PDF selector this never ends a piece at a physical line or stops
@@ -101,7 +101,9 @@ def _units(text):
             if following and following[0].islower() and (
                     any(c in '\"\'' or unicodedata.category(c)=='Pf' for c in terminal) or match[0].count('.') >= 3 or '\u2026' in match[0]):
                 continue  # quoted attribution or an ellipsis inside an utterance
-            if not _words(fragment) and not re.search(r'[0-9]', fragment):
+            has_content = (_words(fragment) or re.search(r'[0-9]', fragment)) if legacy_language else any(
+                c.isalnum() for c in fragment)
+            if not has_content:
                 raise ScriptInvalid('SCRIPT_INCOMPLETE_SENTENCE', parser_reason='PUNCTUATION_ONLY_UNIT')
             units.append((cursor, end)); cursor = end
             while cursor < right and text[cursor].isspace(): cursor += 1
@@ -111,49 +113,58 @@ def _units(text):
     return units
 
 
-def inspect_script(script):
+def inspect_script(script, *, legacy_language=True):
     if type(script) is not str: raise ScriptInvalid('SCRIPT_TYPE')
     if not 60 <= len(script) <= MAX_SCRIPT_CHARS: raise ScriptInvalid('SCRIPT_LENGTH')
-    if any(ord(c) < 32 and c not in '\n\t\r' for c in script): raise ScriptInvalid('SCRIPT_CONTROL_CHARACTER')
+    if any((ord(c) < 32 and c not in '\n\t\r') or
+           (not legacy_language and unicodedata.category(c) in ('Cc', 'Cf', 'Cs') and c not in '\n\t\r')
+           for c in script):
+        raise ScriptInvalid('SCRIPT_CONTROL_CHARACTER')
     from app.services.listening_audio import parse_turns
     try: turns = parse_turns(script)
     except ValueError: raise ScriptInvalid('SCRIPT_DIALOGUE_FORMAT') from None
     # Labels are not spoken and must not inflate the language evidence.
     language = '\n'.join(t.text for t in turns) if turns else script
-    words = _words(language)
+    words = (_words(language) if legacy_language else
+             re.findall(r"[^\W\d_]+(?:['’][^\W\d_]+)?", language))
     if len(words) < MIN_WORDS: raise ScriptInvalid('SCRIPT_WORD_COUNT')
-    if not _language_ok(language, whole=True):
+    if legacy_language and not _language_ok(language, whole=True):
         letters = [c for c in language if c.isalpha()]
         foreign = sum(w in FOREIGN and w not in ENGLISH for w in words)
         if not letters or sum(c.isascii() for c in letters) / len(letters) < .90 or foreign / len(words) >= .08:
             raise ScriptInvalid('SCRIPT_NON_ENGLISH')
         raise ScriptInvalid('SCRIPT_ENGLISH_SIGNAL_LOW')
-    for text in ([t.text for t in turns] if turns else [script]):
+    if not legacy_language and not any(unicodedata.name(c, '').startswith('LATIN ') for c in language if c.isalpha()):
+        raise ScriptInvalid('SCRIPT_NON_ENGLISH')
+    pieces = [t.text for t in turns] if turns else [script]
+    for text in pieces:
         for line in text.splitlines():
             if META.search(line.strip()) or _MARKUP.search(line):
                 raise ScriptInvalid('SCRIPT_METADATA_OR_LIST')
-    if turns:
-        if sum(len(_units(t.text)) for t in turns) < 2: raise ScriptInvalid('SCRIPT_SENTENCE_COUNT')
-        return (), True
-    paragraphs = [p for p in re.split(r'\n\s*\n', script) if p.strip()]
-    if len(paragraphs) > 6: raise ScriptInvalid('SCRIPT_PARAGRAPH_LIMIT')
-    units = _units(script)
-    if len(units) < 2: raise ScriptInvalid('SCRIPT_SENTENCE_COUNT')
-    return tuple(units), False
+    if not turns:
+        paragraphs = [p for p in re.split(r'\n\s*\n', script) if p.strip()]
+        if len(paragraphs) > 6: raise ScriptInvalid('SCRIPT_PARAGRAPH_LIMIT')
+    units = [_units(piece, legacy_language=legacy_language) for piece in pieces]
+    if sum(map(len, units)) < 2: raise ScriptInvalid('SCRIPT_SENTENCE_COUNT')
+    if not legacy_language:
+        distinct = {''.join(c for c in piece[start:end].casefold() if c.isalnum())
+                    for piece, spans in zip(pieces, units) for start, end in spans}
+        if len(distinct) < 2: raise ScriptInvalid('SCRIPT_REPETITIVE')
+    return ((), True) if turns else (tuple(units[0]), False)
 
 
 def validate_script(script):
     inspect_script(script)
 
 
-def validate_generated_script(script):
-    """New Joint output must resolve pauses; saved readers retain old scripts.
+def validate_generated_script(script, *, legacy_language=True):
+    """New output must resolve pauses; V1 reads retain their old rules.
 
     An ellipsis is a pause, not evidence that a paragraph/turn is complete.
     ASCII and Unicode forms have identical rules without rewriting either.
     Grammar and meaning still require the mandatory PDF Semantic Verifier.
     """
-    validate_script(script)
+    inspect_script(script, legacy_language=legacy_language)
     from app.services.listening_audio import parse_turns
     turns = parse_turns(script)
     pieces = [t.text for t in turns] if turns else re.split(r'\n\s*\n', script)
@@ -164,7 +175,7 @@ def validate_generated_script(script):
             raise ScriptInvalid('SCRIPT_INCOMPLETE_SENTENCE', parser_reason='TRAILING_UNTERMINATED_TEXT')
 
 
-def narration_units(script):
-    units, dialogue = inspect_script(script)
+def narration_units(script, *, legacy_language=True):
+    units, dialogue = inspect_script(script, legacy_language=legacy_language)
     if dialogue: raise ScriptInvalid('SCRIPT_DIALOGUE_FORMAT')
     return units

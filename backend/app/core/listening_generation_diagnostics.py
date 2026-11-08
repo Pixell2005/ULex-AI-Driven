@@ -2,7 +2,7 @@
 from app.core import generation_diagnostics as diag
 from app.core import listening_metadata as metadata
 from app.services.listening_spoken import REASONS as SCRIPT_REASONS, PARSER_REASONS, LENGTH_BUCKETS, ENDING_CATEGORIES
-CHECKS = frozenset('pdf_support script_factual audio_answerable keys_supported distractors_distinct cefr_suitable no_ambiguity no_hidden_obligations QUESTION_UNSUPPORTED QUESTION_UNANSWERABLE'.split())
+CHECKS = frozenset('pdf_support script_factual audio_answerable keys_supported distractors_distinct cefr_suitable no_ambiguity no_hidden_obligations spoken_english coherent_script QUESTION_UNSUPPORTED QUESTION_UNANSWERABLE'.split())
 MESSAGES = {
     'Invalid Listening content.': 'CONTENT_INVALID',
     'Invalid Listening snapshot.': 'SNAPSHOT_SCHEMA_INVALID',
@@ -15,6 +15,7 @@ MESSAGES = {
     'Invalid Listening option explanations.': 'OPTION_EXPLANATIONS_INVALID',
     'Listening evidence must be audible.': 'EVIDENCE_NOT_IN_SCRIPT',
     'Invalid Listening answer key.': 'KEY_OR_OPTIONS_INVALID',
+    'Listening author and verifier keys disagree.': 'INDEPENDENT_KEY_MISMATCH',
     'Duplicate Listening options.': 'DUPLICATE_OPTIONS',
     'Invalid Listening blueprint.': 'BLUEPRINT_INVALID',
     'Listening material has no suitable English excerpt.': 'SCRIPT_INVALID',

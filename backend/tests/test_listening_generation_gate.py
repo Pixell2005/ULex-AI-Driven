@@ -10,10 +10,10 @@ from test_listening_script_evidence import history
 
 
 class ListeningGenerationGateTests(unittest.TestCase):
-    def test_gate_defaults_off(self):
-        with patch.dict('os.environ', {'LISTENING_NEW_GENERATION_DISABLED': 'false'}):
-            self.assertFalse(Settings(_env_file=None).LISTENING_NEW_GENERATION_DISABLED)
-        self.assertIs(Settings.model_fields['LISTENING_NEW_GENERATION_DISABLED'].default, False)
+    def test_gate_defaults_closed_without_a_release_setting(self):
+        with patch.dict('os.environ', {}, clear=True):
+            self.assertTrue(Settings(_env_file=None).LISTENING_NEW_GENERATION_DISABLED)
+        self.assertIs(Settings.model_fields['LISTENING_NEW_GENERATION_DISABLED'].default, True)
 
     def test_joint_and_hybrid_stop_before_claim_rpc_pdf_and_provider(self):
         for hybrid in (False, True):

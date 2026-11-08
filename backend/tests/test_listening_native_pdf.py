@@ -43,6 +43,9 @@ def verdict():
 
 
 class Harness:
+    # Existing Joint/Hybrid assertions exercise the archived contracts. V3 has
+    # its own wire and integration tests, with this override explicitly off.
+    historical_authoring = True
     def __init__(self,level='B1'):
         self.level=level; self.row=None; self.rows=[]; self.action=None; self.calls=[]; self.writes=0; self.downloads=0
         self.data=candidate(level); self.decision=verdict(); self.lost_ack=False; self.fail=None; self.options=[]; self.tts_calls=[]
@@ -60,6 +63,11 @@ class Harness:
         at('app.routes.ai.extract_from_private_storage',side_effect=AssertionError('LOCAL_EXTRACTION_FORBIDDEN'))
         at('app.services.supabase_service.supabase_download_object',side_effect=self.download)
         at('app.services.openai_service._get_client',side_effect=self.client)
+        if self.historical_authoring:
+            async def archived_generation(content, level, identity, recent, scores, *, provider_reserved):
+                return await native.generate(content, level, identity, recent, scores)
+
+            at('app.services.listening_generation_v3.generate',new=archived_generation)
         self.audio=at('app.routes.tts.generate_listening_audio',new_callable=AsyncMock,return_value=mp3())
         self.browser=self.stack.enter_context(TestClient(app,raise_server_exceptions=True))
         return self
