@@ -35,11 +35,14 @@ class FormatRegressionTests(unittest.TestCase):
                     else: h.decision['verdict'] = 'UNSUPPORTED' if mode == 'unsupported' else 'UNCERTAIN'
                     self.assertEqual(h.generate().status_code, 422)
                     self.assertIsNone(h.row)
+                    if Harness is ReadingHarness:
+                        self.assertEqual(len(h.calls), 1 if mode == 'missing' else 2)
+                        continue
                     self.assertLessEqual(len(h.calls), 4)
                     retry = json.loads(h.calls[2 if mode != 'missing' else 1]['input'][0]['content'][1]['text'])
                     self.assertEqual(retry['previous_rejection']['code'],
                         'VERIFIER_REJECTED' if mode != 'missing' else
-                        'EVIDENCE_NOT_IN_PASSAGE' if Harness is ReadingHarness else 'EVIDENCE_NOT_IN_SCRIPT')
+                        'EVIDENCE_NOT_IN_SCRIPT')
                     self.assertNotIn('Invented', json.dumps(retry['previous_rejection']))
 
     def test_all_answer_positions_keep_keys_reviews_and_grading_aligned(self):

@@ -21,7 +21,6 @@ from app.services.generation_pedagogy import policy, instructions as pedagogical
 
 PREFIX='ULEX_READING_NATIVE_V1:'
 BINDING_KEY='_ulex_reading_native_v1'
-MAX_CALLS=4
 MODELS={role:'READING_'+role.upper()+'_MODEL' for role in ('generation','verifier','evaluation')}
 CHECKS=('pdf_support','passage_accurate','visible_answerability','unique_keys',
         'distractors_valid','cefr_suitable','reading_suitable','clear_distinct_questions','explanations_supported')
@@ -220,36 +219,30 @@ async def generate(content,level,identity,recent=None,scores=None):
     prompt+=pedagogical_instructions('reading')
     verifier+=pedagogical_instructions('reading',verifier=True)
     pedagogy=policy('reading',level)
-    feedback=None
     try:
-        for attempt in (1,2):
-            diag.begin_attempt(attempt)
-            observe('attempt')
-            try:
-                candidate=await request(client,content,'generation',prompt,{'level':level,'level_rule':LEVELS[level][0],
-                    'allowed_types':LEVELS[level][1],'difficulty_band':difficulty_band(scores or []),'recent_questions':(recent or [])[:20],
-                    'previous_rejection':feedback,'pedagogy':pedagogy},SCHEMA)
-                if type(candidate) is not dict or set(candidate)!=set(SCHEMA['properties']):
-                    observe('schema',status='FAIL')
-                    raise ValueError('Invalid Reading candidate.')
-                observe('schema',status='PASS')
-                candidate=canonical_candidate(candidate,'passage')
-                value=validate({'version':1,**identity,'level':level,'source':{'kind':'NATIVE_PDF','sha256':digest(content),'byte_count':len(content)},**candidate},approved=False)
-                decision=await request(client,content,'verifier',verifier,{'level':level,'level_rule':LEVELS[level][0],
-                    'allowed_types':LEVELS[level][1],'pedagogy':pedagogy,'candidate':candidate},VERDICT)
-                value=verified(value,decision)
-                if value is None:
-                    feedback={'code':'VERIFIER_REJECTED','failed_checks':[k for k in CHECKS if decision[k] is False]}
-                    continue
+        diag.begin_attempt(1)
+        observe('attempt')
+        try:
+            candidate=await request(client,content,'generation',prompt,{'level':level,'level_rule':LEVELS[level][0],
+                'allowed_types':LEVELS[level][1],'difficulty_band':difficulty_band(scores or []),'recent_questions':(recent or [])[:20],
+                'pedagogy':pedagogy},SCHEMA)
+            if type(candidate) is not dict or set(candidate)!=set(SCHEMA['properties']):
+                observe('schema',status='FAIL')
+                raise ValueError('Invalid Reading candidate.')
+            observe('schema',status='PASS')
+            candidate=canonical_candidate(candidate,'passage')
+            value=validate({'version':1,**identity,'level':level,'source':{'kind':'NATIVE_PDF','sha256':digest(content),'byte_count':len(content)},**candidate},approved=False)
+            decision=await request(client,content,'verifier',verifier,{'level':level,'level_rule':LEVELS[level][0],
+                'allowed_types':LEVELS[level][1],'pedagogy':pedagogy,'candidate':candidate},VERDICT)
+            value=verified(value,decision)
+            if value is not None:
                 result=ExerciseData('',encode(value),None,None,value['passage'],None)
                 result.questions=[ExerciseQuestion(q['question'],q['options'],q['correct_index'],q['type'],'standard',{'quote':q['evidence']},m) for q,m in zip(value['questions'],value['reviews'])]
                 observe('accepted')
                 return result
-            except (ValueError,TypeError,KeyError) as exc:
-                feedback={'code':reason(exc)}
-                observe('rejection',code=feedback['code'])
-                continue
-        raise ValueError('No grounded, student-answerable Reading task could be prepared.')
+        except (ValueError,TypeError,KeyError) as exc:
+            observe('rejection',code=reason(exc))
+        raise ValueError('No grounded, student-answerable Reading task could be prepared.') from None
     finally:await close_client(client)
 
 

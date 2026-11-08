@@ -60,9 +60,9 @@ class PartialDetailTests(unittest.TestCase):
             h.data['questions'][0]['type'] = 'detail'
             self.assertEqual(h.generate().status_code, 422)
             self.assertIsNone(h.row)
-            self.assertEqual(len(h.calls), 4)
+            self.assertEqual(len(h.calls), 2)
 
-    def test_pdf_accuracy_rejection_still_fails_closed_within_four_calls(self):
+    def test_pdf_accuracy_rejection_still_fails_closed_within_two_calls(self):
         for status in ('UNSUPPORTED', 'UNCERTAIN'):
             with self.subTest(status=status), Harness() as h:
                 partial_detail(h)
@@ -71,7 +71,7 @@ class PartialDetailTests(unittest.TestCase):
                 with patch.object(diag, '_emit', side_effect=lambda d: traces.append(copy.deepcopy(d))):
                     self.assertEqual(h.generate().status_code, 422)
                 self.assertIsNone(h.row)
-                self.assertEqual(len(h.calls), 4)
+                self.assertEqual(len(h.calls), 2)
                 for attempt in traces[-1]['reading_native']['attempts']:
                     self.assertEqual(attempt['local_validation_rejection_code'], 'VERIFIER_REJECTED')
                     self.assertEqual(attempt['verifier_failed_check_category'], ['passage_accurate', 'pdf_support'])
@@ -88,7 +88,7 @@ class PartialDetailTests(unittest.TestCase):
                 partial_detail(h); change(h)
                 self.assertEqual(h.generate().status_code, 422)
                 self.assertIsNone(h.row)
-                self.assertLessEqual(len(h.calls), 4)
+                self.assertLessEqual(len(h.calls), 2)
 
 
 if __name__ == '__main__': unittest.main()

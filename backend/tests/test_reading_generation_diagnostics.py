@@ -57,7 +57,8 @@ class DiagnosticsTests(unittest.TestCase):
             self.assertEqual(response.status_code, expected)
             record = traces[-1]['reading_native']
             self.assertEqual(record['total_provider_calls'], len(h.calls))
-            self.assertLessEqual(len(h.calls), 4)
+            self.assertLessEqual(len(h.calls), 2)
+            self.assertEqual(len(record['attempts']), 1)
             self.assertEqual(record['persistence_reached'], expected == 200)
             if expected != 200: self.assertIsNone(h.row)
             return record, response.json(), len(h.calls)
@@ -97,7 +98,7 @@ class DiagnosticsTests(unittest.TestCase):
         for status in ('UNSUPPORTED', 'UNCERTAIN'):
             with self.subTest(status=status):
                 record, _, count = self.run_case(lambda h: h.decision.update(verdict=status, pdf_support=False))
-                self.assertEqual(count, 4)
+                self.assertEqual(count, 2)
                 for attempt in record['attempts']:
                     self.assertEqual(attempt['verifier_verdict_category'], status)
                     self.assertEqual(attempt['verifier_failed_check_category'], ['pdf_support'])
@@ -121,7 +122,7 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertEqual(record['attempts'][0]['verifier_parse_status'], 'FAIL')
         self.assertEqual(record['attempts'][0]['local_validation_rejection_code'], 'JSON_INVALID')
 
-    def test_three_calls_keep_distinct_attempt_reasons_and_roles(self):
+    def test_invalid_first_candidate_does_not_start_another_generator(self):
         original = Harness.respond
         def respond(h, request):
             if not h.calls:
@@ -131,18 +132,18 @@ class DiagnosticsTests(unittest.TestCase):
             return original(h, request)
         with patch.object(Harness, 'respond', respond):
             record, _, count = self.run_case(lambda h: h.decision.update(pdf_support=False))
-        self.assertEqual(count, 3)
-        self.assertEqual([a['attempt'] for a in record['attempts']], [1, 2])
-        self.assertEqual([a['model_role'] for a in record['attempts']], ['generation', 'verifier'])
+        self.assertEqual(count, 1)
+        self.assertEqual([a['attempt'] for a in record['attempts']], [1])
+        self.assertEqual([a['model_role'] for a in record['attempts']], ['generation'])
         self.assertEqual([a['local_validation_rejection_code'] for a in record['attempts']],
-                         ['JSON_INVALID', 'VERIFIER_REJECTED'])
+                         ['JSON_INVALID'])
 
     def test_refusal_incomplete_and_transport_preserve_existing_error_budget(self):
         for mode, status, code, expected, calls in (
-            ('refusal', 'REFUSED', 'REFUSED_OUTPUT', 422, 2),
+            ('refusal', 'REFUSED', 'REFUSED_OUTPUT', 422, 1),
             ('incomplete', 'INCOMPLETE', 'INCOMPLETE_OR_ERROR_ENVELOPE', 502, 1),
             ('timeout', 'ERROR', 'PROVIDER_API_OR_TRANSPORT_ERROR', 502, 1),
-            ('missing_output', 'INVALID', 'PROVIDER_ENVELOPE_INVALID', 422, 2),
+            ('missing_output', 'INVALID', 'PROVIDER_ENVELOPE_INVALID', 422, 1),
         ):
             with self.subTest(mode=mode):
                 record, _, count = self.run_case(lambda h: setattr(h, 'wire_mode', mode), expected)
@@ -155,14 +156,14 @@ class DiagnosticsTests(unittest.TestCase):
                                     (1, 'SUPPORTED', 'SEMANTIC_REVIEW_MULTIPLE_SUPPORTED_OPTIONS')):
             with self.subTest(code=code):
                 record, _, count = self.run_case(lambda h: h.decision['questions'][0]['option_assessments'][index].update(assessment=status))
-                self.assertEqual(count, 4)
+                self.assertEqual(count, 2)
                 self.assertEqual(record['attempts'][0]['local_validation_rejection_code'], code)
 
     def test_legacy_vocabulary_gate_false_rejection_reproduced_in_memory(self):
         with patch.object(native, 'validate', legacy_vocabulary_validator()):
             record, _, count = self.run_case(vocabulary)
-        self.assertEqual(count, 4)
-        self.assertEqual([a['local_validation_rejection_code'] for a in record['attempts']], ['TYPE_STYLE_GATE']*2)
+        self.assertEqual(count, 2)
+        self.assertEqual([a['local_validation_rejection_code'] for a in record['attempts']], ['TYPE_STYLE_GATE'])
 
     def test_applied_vocabulary_fix_accepts_previously_rejected_valid_explanation(self):
         record, _, count = self.run_case(vocabulary, 200)
@@ -199,7 +200,7 @@ class DiagnosticsTests(unittest.TestCase):
                 h.decision['pdf_support'] = False
                 self.assertEqual(h.generate().status_code, 422)
                 self.assertIsNone(h.row)
-                self.assertEqual(len(h.calls), 4)
+                self.assertEqual(len(h.calls), 2)
         token = diag._current.set(None)
         try: observation.observe('call', role='generation')
         finally: diag._current.reset(token)

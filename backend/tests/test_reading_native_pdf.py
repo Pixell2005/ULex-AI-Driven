@@ -101,11 +101,11 @@ class NativeTests(unittest.TestCase):
             h.decision=verdict(h.data)
             self.assertEqual(h.generate().status_code,200)
             self.assertIn('do NOT force every type',h.calls[0]['instructions'])
-    def test_missing_uncertain_negative_and_nonboolean_verdict_fail_closed_within_four_calls(self):
+    def test_missing_uncertain_negative_and_nonboolean_verdict_fail_closed_within_two_calls(self):
         for delta in ({'verdict':'UNCERTAIN'},{'visible_answerability':False},{'pdf_support':True,'unique_keys':1},{'questions':[]}):
             with self.subTest(delta=delta),Harness() as h:
                 h.decision.update(delta);self.assertEqual(h.generate().status_code,422)
-                self.assertIsNone(h.row);self.assertLessEqual(len(h.calls),4)
+                self.assertIsNone(h.row);self.assertLessEqual(len(h.calls),2)
     def test_duplicate_question_options_hidden_evidence_and_bad_key_never_persist(self):
         for mode in ('question','options','hidden','key','type','id'):
             with self.subTest(mode=mode),Harness() as h:
@@ -116,7 +116,7 @@ class NativeTests(unittest.TestCase):
                 if mode=='key':q['correct_index']=True
                 if mode=='type':q['type']='unsupported'
                 if mode=='id':q['id']='Q5'
-                self.assertEqual(h.generate().status_code,422);self.assertIsNone(h.row);self.assertEqual(len(h.calls),2)
+                self.assertEqual(h.generate().status_code,422);self.assertIsNone(h.row);self.assertEqual(len(h.calls),1)
     def test_invalid_review_or_multiple_supported_options_rejected_before_rpc(self):
         for mode in ('multiple','duplicate_index','missing','wrong_type_status','generic'):
             with self.subTest(mode=mode),Harness() as h:
@@ -126,7 +126,7 @@ class NativeTests(unittest.TestCase):
                 if mode=='missing':row.pop('correct_answer_explanation')
                 if mode=='wrong_type_status':row['option_assessments'][1]['assessment']='WRONG_CONTEXTUAL_SENSE'
                 if mode=='generic':row['correct_answer_explanation']='The correct answer is option A.'
-                self.assertEqual(h.generate().status_code,422);self.assertIsNone(h.row);self.assertLessEqual(len(h.calls),4)
+                self.assertEqual(h.generate().status_code,422);self.assertIsNone(h.row);self.assertLessEqual(len(h.calls),2)
     def test_passage_questions_keys_metadata_class_and_chapter_tampering_rejected(self):
         for mode in ('passage','key','metadata','boolean_index','class','chapter','owner','action'):
             with self.subTest(mode=mode),Harness() as h:
@@ -178,7 +178,7 @@ class NativeTests(unittest.TestCase):
                 q.update(type='main_idea',question='"'*499+str(i),evidence=h.data['passage'],
                     options=['"'*249+str(j) for j in range(4)])
             h.decision=verdict(h.data)
-            self.assertEqual(h.generate().status_code,422);self.assertIsNone(h.row);self.assertLessEqual(len(h.calls),4)
+            self.assertEqual(h.generate().status_code,422);self.assertIsNone(h.row);self.assertLessEqual(len(h.calls),2)
     def test_debug_logging_hides_pdf_output_and_private_storage_locator(self):
         output=io.StringIO();handler=logging.StreamHandler(output);loggers=[logging.getLogger(n) for n in ('openai._base_client','httpx')]
         levels=[l.level for l in loggers]
@@ -194,7 +194,7 @@ class NativeTests(unittest.TestCase):
             with self.subTest(mode=mode),Harness() as h:
                 h.wire_mode=mode;traces=[]
                 with patch('app.core.generation_diagnostics._emit',side_effect=traces.append):response=h.generate()
-                self.assertIn(response.status_code,(422,502));self.assertIsNone(h.row);self.assertLessEqual(len(h.calls),4)
+                self.assertIn(response.status_code,(422,502));self.assertIsNone(h.row);self.assertLessEqual(len(h.calls),2)
                 self.assertNotIn('PRIVATE_SYNTHETIC',response.text)
                 self.assertEqual(traces[-1]['provider_call_count'],len(h.calls))
                 if mode in ('timeout','failed','incomplete','error'):self.assertEqual(len(h.calls),1)
@@ -206,7 +206,7 @@ class NativeTests(unittest.TestCase):
                 if mode=='wrong_id':h.decision['questions'][1]['id']='Q1'
                 if mode=='negative_question':h.decision['questions'][1]['visible_answerable']=False
                 if mode=='extra':h.decision['unexpected']='PRIVATE_SYNTHETIC_PROVIDER_ERROR'
-                self.assertEqual(h.generate().status_code,422);self.assertIsNone(h.row);self.assertEqual(len(h.calls),4)
+                self.assertEqual(h.generate().status_code,422);self.assertIsNone(h.row);self.assertEqual(len(h.calls),2)
     def test_bad_pdf_and_invalid_canonical_chapter_reject_before_provider(self):
         with Harness() as h,patch('app.services.supabase_service.supabase_download_object',return_value=b'not PDF'):
             self.assertEqual(h.generate().status_code,422);self.assertFalse(h.calls)

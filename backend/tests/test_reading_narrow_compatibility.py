@@ -89,7 +89,7 @@ class NarrowCompatibilityTests(unittest.TestCase):
                 h.decision['questions'][0]['correct_answer_explanation']='A model: a simplified representation of a real-world system.'
                 h.decision['verdict']=verdict
                 self.assertEqual(h.generate().status_code,422)
-                self.assertIsNone(h.row);self.assertEqual(len(h.calls),4)
+                self.assertIsNone(h.row);self.assertEqual(len(h.calls),2)
 
     def test_ordinary_terms_change_only_the_bare_term_rejection(self):
         for text in (

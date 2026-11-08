@@ -175,7 +175,7 @@ class ReadingV1ProposalTests(unittest.TestCase):
                 if mode=='extra':h.decision['questions'][0]['unexpected']='not allowed'
                 with patch.object(current_review,'explanation',new=draft.explanation):
                     self.assertEqual(h.generate().status_code,422)
-                self.assertIsNone(h.row);self.assertLessEqual(len(h.calls),4)
+                self.assertIsNone(h.row);self.assertLessEqual(len(h.calls),2)
 
 
     def test_v1_narrow_patch_requires_paired_sql_review(self):
