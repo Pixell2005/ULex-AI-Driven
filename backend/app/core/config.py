@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     READING_VERIFIER_MODEL: str = "gpt-5.5"
     READING_EVALUATION_MODEL: str = "gpt-5.5"
     LISTENING_GENERATION_MODEL: str = "gpt-5.5"
+    # Opt-in server restriction for new exercises. Saved sessions remain available.
+    LISTENING_NEW_GENERATION_DISABLED: bool = False
     # Opt-in request-local pilot. Never enabled by client input or automatic fallback.
     LISTENING_HYBRID_PILOT: bool = False
     LISTENING_VERIFIER_MODEL: str = "gpt-5.5"

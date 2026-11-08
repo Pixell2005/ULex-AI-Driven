@@ -208,6 +208,12 @@ async def generate_exercise_endpoint(
     except (ValueError, RuntimeError):
         raise HTTPException(502, 'Could not load personalized practice context.')
 
+    if body.skill == 'listening' and settings.LISTENING_NEW_GENERATION_DISABLED:
+        # A Singleflight claim can write even on recovery. Leave saved sessions
+        # to their existing endpoints while this Generation endpoint is closed.
+        raise HTTPException(503, {'code': 'generation_unavailable',
+                                  'message': 'Exercise generation is temporarily unavailable. Please retry.'})
+
     context = {'p_action': str(body.action_id), 'p_owner': _user.user_id,
                'p_material': body.material_id, 'p_skill': body.skill, 'p_level': level}
     if settings.GENERATION_SINGLE_FLIGHT_ENABLED:
