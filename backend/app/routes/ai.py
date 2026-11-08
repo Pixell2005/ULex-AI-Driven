@@ -221,29 +221,27 @@ async def generate_exercise_endpoint(
 
 
 async def _generate_with_coordination(body, _user, profile, row, level):
+    from app.services.generation_singleflight import guard, unavailable
+
+    if not settings.GENERATION_SINGLE_FLIGHT_ENABLED:
+        raise unavailable()
     context = {'p_action': str(body.action_id), 'p_owner': _user.user_id,
                'p_material': body.material_id, 'p_skill': body.skill, 'p_level': level}
-    if body.skill == 'speaking' and not settings.GENERATION_SINGLE_FLIGHT_ENABLED:
-        from app.services.generation_singleflight import unavailable
-        raise unavailable()
-    if settings.GENERATION_SINGLE_FLIGHT_ENABLED:
-        from app.services.generation_singleflight import guard
-        async with guard(context,row) as claim:
-            if claim.response is not None:
-                try:
-                    diagnostics.note(cefr=level,recovery_checked=True)
-                    diagnostics.stage('ACTION_RECOVERY')
-                    if body.skill=='speaking' and profile.get('role')=='student':
-                        lifecycle.require_recoverable(_user.user_id,body.material_id,claim.response)
-                    diagnostics.note(durable_action_found=True)
-                    return ExerciseResponse(**public_response(claim.response))
-                except (ValueError,RuntimeError):
-                    raise HTTPException(502, {'code':'practice_unavailable','message':'Could not prepare your practice. Retry this practice action.'}) from None
-            return await _generate_authorized(body,_user,profile,row,level,context,claim)
-    return await _generate_authorized(body,_user,profile,row,level,context)
+    async with guard(context,row) as claim:
+        if claim.response is not None:
+            try:
+                diagnostics.note(cefr=level,recovery_checked=True)
+                diagnostics.stage('ACTION_RECOVERY')
+                if body.skill=='speaking' and profile.get('role')=='student':
+                    lifecycle.require_recoverable(_user.user_id,body.material_id,claim.response)
+                diagnostics.note(durable_action_found=True)
+                return ExerciseResponse(**public_response(claim.response))
+            except (ValueError,RuntimeError):
+                raise HTTPException(502, {'code':'practice_unavailable','message':'Could not prepare your practice. Retry this practice action.'}) from None
+        return await _generate_authorized(body,_user,profile,row,level,context,claim)
 
 
-async def _generate_authorized(body,_user,profile,row,level,context,claim=None):
+async def _generate_authorized(body,_user,profile,row,level,context,claim):
     try:
         diagnostics.note(cefr=level, recovery_checked=True)
         diagnostics.stage('ACTION_RECOVERY')
@@ -280,8 +278,7 @@ async def _generate_authorized(body,_user,profile,row,level,context,claim=None):
 
     # Generate only from the authorized canonical native PDF. No local-text fallback.
     try:
-        if claim is not None:
-            await claim.start_provider()
+        await claim.start_provider()
         if body.skill == 'writing':
             from app.services.writing_pdf import generate as generate_writing_pdf
             exercise = await generate_writing_pdf(pdf_bytes, level,
@@ -296,7 +293,7 @@ async def _generate_authorized(body,_user,profile,row,level,context,claim=None):
             from app.services.listening_generation_v3 import generate as generate_listening_pdf
             exercise = await generate_listening_pdf(pdf_bytes, level,
                 {'owner':_user.user_id,'material':str(body.material_id),'action':str(body.action_id)},
-                recent_questions, recent_scores, provider_reserved=claim is not None)
+                recent_questions, recent_scores, provider_reserved=True)
         else:
             from app.services.reading_native import generate as generate_reading_pdf
             exercise = await generate_reading_pdf(pdf_bytes, level,
@@ -339,7 +336,7 @@ async def _generate_authorized(body,_user,profile,row,level,context,claim=None):
             instruction=encode_writing_task(exercise.writing_envelope)
         packet={**context, 'p_instruction': instruction,'p_questions': questions,
             'p_passage': exercise.passage if body.skill == 'reading' else exercise.script}
-        saved = await claim.persist(packet) if claim is not None else generation_rpc('persist_generated_practice',packet)
+        saved = await claim.persist(packet)
         if saved is None:
             raise RuntimeError('Unconfirmed practice')
         diagnostics.note(persistence_succeeded=True)

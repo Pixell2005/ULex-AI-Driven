@@ -51,7 +51,7 @@ def build_record(app):
     # functions is harmless and does not authorize or execute Generation.
     from app.core.config import settings
     from app.routes import ai
-    from app.services import generation_singleflight as sf, listening_native
+    from app.services import generation_singleflight as sf, listening_generation_v3, listening_native
     routes=[r for r in app.routes if getattr(r,'path',None)=='/api/ai/exercise'
             and 'POST' in (getattr(r,'methods',None) or ())]
     if len(routes)!=1:raise ValueError('Generation route is not unique')
@@ -59,14 +59,17 @@ def build_record(app):
     functions={
         'generation.endpoint':fingerprint(endpoint,unwrap=False),
         'generation.dispatcher':fingerprint(endpoint),
+        'generation.coordination':fingerprint(ai._generate_with_coordination),
         'generation.authorized':fingerprint(ai._generate_authorized),
+        'generation.listening_v3':fingerprint(listening_generation_v3.generate),
         'singleflight.guard_wrapper':fingerprint(sf.guard,unwrap=False),
         **{'singleflight.'+name:fingerprint(getattr(sf,name))
            for name in ('guard','invoke','problem','unavailable','status_is')},
         **{'singleflight.Claim.'+name:fingerprint(getattr(sf.Claim,name))
-           for name in ('parameters','start_provider','persist')},
+           for name in ('parameters','call','start_provider','persist')},
     }
     flags={'GENERATION_SINGLE_FLIGHT_ENABLED':ai.settings.GENERATION_SINGLE_FLIGHT_ENABLED,
+           'LISTENING_NEW_GENERATION_DISABLED':ai.settings.LISTENING_NEW_GENERATION_DISABLED,
            'LISTENING_HYBRID_PILOT':listening_native.settings.LISTENING_HYBRID_PILOT}
     if any(type(value) is not bool for value in flags.values()):raise TypeError('Invalid runtime flag type')
     return {'version':1,'pid':os.getpid(),'timestamp_utc':datetime.now(timezone.utc).isoformat(),

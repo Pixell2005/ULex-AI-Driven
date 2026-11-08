@@ -71,8 +71,8 @@ class SecurityTests(unittest.TestCase):
             require_session_owner(IDENTITY, {"student_id": OTHER})
 
     def test_teacher_material_owner_allowed(self):
-        with patch("app.core.authorization.supabase_get_one", return_value={**ACTIVE, "role": "teacher"}):
-            require_material_access(IDENTITY, {"added_by": USER})
+        with patch("app.core.authorization.supabase_get_one", side_effect=[{**ACTIVE, "role": "teacher"}, {"teacher_id": USER}]):
+            require_material_access(IDENTITY, {"class_id": OTHER, "added_by": OTHER})
 
     def test_inactive_material_owner_denied(self):
         with patch("app.core.authorization.supabase_get_one", return_value={**ACTIVE, "status": "Inactive"}):

@@ -43,9 +43,10 @@ class PrivateGenerationTests(unittest.TestCase):
         app.dependency_overrides.clear()
         app.dependency_overrides[get_current_user] = lambda: IDENTITY
         self.client = TestClient(app)
-        from generation_test_support import safe_rpc
+        from generation_test_support import safe_rpc, synthetic_claim
         rpc=patch('app.routes.ai.generation_rpc',side_effect=safe_rpc)
         self.rpc=rpc.start(); self.addCleanup(rpc.stop)
+        self.enterContext(synthetic_claim(self.rpc))
         context=patch("app.routes.ai.load_recent_context", return_value=([], []))
         passages=patch("app.routes.ai.load_recent_passages",return_value=[])
         snapshot=patch("app.services.reading_variety._snapshots",new_callable=OrderedDict)

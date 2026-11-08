@@ -84,6 +84,7 @@ vi.mock("recharts", () => {
 
 import { AppProvider } from "../src/context/AppContext";
 import { router as applicationRouter } from "../src/routes";
+import { syntheticIntegrationFixture } from "./four-skill-synthetic-fixture";
 
 type Skill = "reading" | "listening" | "writing" | "speaking";
 type Run = {
@@ -107,7 +108,7 @@ type Fixture = {
   rows: Run[];
 };
 const fixturePath = process.env.ULEX_INTEGRATION_FIXTURE;
-const fixture: Fixture | undefined = fixturePath ? JSON.parse(readFileSync(fixturePath, "utf8")) : undefined;
+const fixture: Fixture = fixturePath ? JSON.parse(readFileSync(fixturePath, "utf8")) : syntheticIntegrationFixture;
 let host: HTMLDivElement;
 let root: Root;
 let router: ReturnType<typeof createMemoryRouter> | undefined;
@@ -156,14 +157,15 @@ function fill(input: HTMLInputElement | HTMLTextAreaElement, value: string) {
 const json = (value: unknown) => new Response(JSON.stringify(value), { headers: { "Content-Type": "application/json" } });
 const label = (skill: Skill) => skill[0].toUpperCase() + skill.slice(1);
 
-it.skipIf(!fixture)("has a complete synthetic database export", () => {
-  expect(new Set(fixture!.rows.map(row => row.skill + row.level)).size).toBe(24);
-  expect(fixture!.history).toHaveLength(26);
+it("has a complete synthetic integration fixture", () => {
+  expect(new Set(fixture.rows.map(row => row.skill + row.level)).size).toBe(24);
+  expect(fixture.history).toHaveLength(26);
 });
 
-for (const run of fixture?.rows ?? []) {
-  it(run.level + " " + run.skill + " login to saved Progress using PostgreSQL-backed HTTP contract replay", async () => {
-    const data = fixture!;
+for (const run of fixture.rows) {
+  const source = fixturePath ? "PostgreSQL export" : "deterministic fixture";
+  it(run.level + " " + run.skill + " login to saved Progress using " + source, async () => {
+    const data = fixture;
     const index = data.rows.indexOf(run);
     const completed = new Set(data.rows.slice(0, index).map(row => row.session.id));
     const active = data.history.filter(row => completed.has(row.id));

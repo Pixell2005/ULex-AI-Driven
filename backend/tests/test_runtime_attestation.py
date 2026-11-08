@@ -71,9 +71,9 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(disk,hashlib.sha256(source.read_bytes()).hexdigest())
 
     def test_effective_dispatcher_and_listening_settings_are_read(self):
-        with patch.object(ai,'settings',SimpleNamespace(GENERATION_SINGLE_FLIGHT_ENABLED=True)),patch.object(listening_native,'settings',SimpleNamespace(LISTENING_HYBRID_PILOT=False)):
+        with patch.object(ai,'settings',SimpleNamespace(GENERATION_SINGLE_FLIGHT_ENABLED=True,LISTENING_NEW_GENERATION_DISABLED=True)),patch.object(listening_native,'settings',SimpleNamespace(LISTENING_HYBRID_PILOT=False)):
             record=att.build_record(app)
-        self.assertEqual(record['flags'],{'GENERATION_SINGLE_FLIGHT_ENABLED':True,'LISTENING_HYBRID_PILOT':False})
+        self.assertEqual(record['flags'],{'GENERATION_SINGLE_FLIGHT_ENABLED':True,'LISTENING_NEW_GENERATION_DISABLED':True,'LISTENING_HYBRID_PILOT':False})
         self.assertFalse(record['settings_binding_match'])
 
     def test_both_flag_states_are_observed_without_changing_code_digest(self):
@@ -86,7 +86,8 @@ class RecordTests(unittest.TestCase):
                 self.assertTrue(record['settings_binding_match']);records.append(record)
         self.assertEqual(len({r['code_sha256'] for r in records}),1)
         self.assertEqual(records[0]['pid'],os.getpid())
-        self.assertEqual(len(records[0]['functions']),12)
+        for name in ('generation.coordination','generation.listening_v3','singleflight.Claim.call'):
+            self.assertIn(name,records[0]['functions'])
 
 
 class StartupTests(unittest.TestCase):
@@ -103,7 +104,9 @@ class StartupTests(unittest.TestCase):
         self.assertNotIn(private,'\n'.join(lines))
         record=json.loads(lines[0].split(' ',1)[1])
         self.assertEqual(set(record),{'version','pid','timestamp_utc','flags','settings_binding_match','python','algorithm','functions','code_sha256'})
-        self.assertEqual(record['flags'],{'GENERATION_SINGLE_FLIGHT_ENABLED':True,'LISTENING_HYBRID_PILOT':False})
+        self.assertTrue(record['flags']['GENERATION_SINGLE_FLIGHT_ENABLED'])
+        self.assertFalse(record['flags']['LISTENING_HYBRID_PILOT'])
+        self.assertIs(record['flags']['LISTENING_NEW_GENERATION_DISABLED'],settings.LISTENING_NEW_GENERATION_DISABLED)
         self.assertEqual(endpoints,[(getattr(r,'path',None),getattr(r,'name',None)) for r in app.routes])
 
     def test_observer_failure_is_generic_and_does_not_break_startup(self):

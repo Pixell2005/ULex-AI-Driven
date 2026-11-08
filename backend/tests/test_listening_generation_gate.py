@@ -41,8 +41,7 @@ class ListeningGenerationGateTests(unittest.TestCase):
     def test_existing_session_audio_evaluation_and_history_continue_without_regeneration(self):
         for hybrid in (False, True):
             with self.subTest(hybrid=hybrid), HybridHarness('B1', hybrid) as h, \
-                 patch.object(settings, 'LISTENING_NEW_GENERATION_DISABLED', False), \
-                 patch.object(settings, 'GENERATION_SINGLE_FLIGHT_ENABLED', False):
+                 patch.object(settings, 'LISTENING_NEW_GENERATION_DISABLED', False):
                 self.assertEqual(h.generate().status_code, 200)
                 original = copy.deepcopy(h.rows)
                 saved_action = copy.deepcopy(h.action)
@@ -68,8 +67,7 @@ class ListeningGenerationGateTests(unittest.TestCase):
     def test_gate_enabled_does_not_block_other_skills(self):
         from test_cefr_native_generation_matrix import MatrixTests
 
-        with patch.object(settings, 'LISTENING_NEW_GENERATION_DISABLED', True), \
-             patch.object(settings, 'GENERATION_SINGLE_FLIGHT_ENABLED', False):
+        with patch.object(settings, 'LISTENING_NEW_GENERATION_DISABLED', True):
             for skill in ('reading', 'speaking', 'writing'):
                 with self.subTest(skill=skill):
                     MatrixTests().run_combination('B1', skill, 'pilot', 'valid')

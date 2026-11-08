@@ -20,7 +20,7 @@ from app.core.config import settings
 from app.core.auth import get_current_user
 from app.core import generation_diagnostics as diag
 from app.services import writing_pdf as native, writing_task as task, openai_service as provider
-from generation_test_support import safe_rpc
+from generation_test_support import safe_rpc, synthetic_claim
 from test_phase16_security import IDENTITY, MATERIAL, SESSION
 
 
@@ -80,6 +80,7 @@ def route(*, level='B1', candidate=CANDIDATE, verdict=None, invalid=0, wire=None
              patch('app.routes.ai.require_material_access',side_effect=None if authorized else HTTPException(403,'Denied')),\
              patch('app.routes.ai.load_recent_context',return_value=([],[])),\
              patch('app.routes.ai.generation_rpc',side_effect=rpc) as persisted,\
+             synthetic_claim(persisted),\
              patch('app.services.supabase_service.supabase_download_object',side_effect=RuntimeError('PRIVATE') if storage_error else None,return_value=pdf) as download,\
              patch('app.routes.ai.extract_from_private_storage',side_effect=AssertionError('LOCAL_EXTRACTION_FORBIDDEN')),\
              patch('app.services.writing_source.select_writing_source',side_effect=AssertionError('LOCAL_WINDOWS_FORBIDDEN')),TestClient(app) as browser:

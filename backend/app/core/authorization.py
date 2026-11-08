@@ -7,7 +7,7 @@ Responsibilities:
   - Fetch the user's profile (role, status) from public.profiles.
   - Check material access by role:
       admin   → always allowed
-      teacher → material.added_by == user OR material.class_id in teacher's classes
+      teacher → material.class_id in teacher's current classes
       student → material.class_id in student's enrolled classes (class_students)
   - Check practice_session ownership:
       practice_sessions.student_id must equal current user.
@@ -89,16 +89,9 @@ def _check_student_material_access(user_id: str, class_id: str) -> None:
 
 def _check_teacher_material_access(user_id: str, material_row: dict) -> None:
     """
-    Teacher is allowed if:
-      - material.added_by == user_id  (they uploaded it), OR
-      - classes.teacher_id == user_id  (they own the class the material belongs to)
+    Teacher is allowed while assigned to the material's class.
     Raises HTTP 403 otherwise.
     """
-    # Fast path: teacher uploaded the material themselves
-    if str(material_row.get("added_by", "")) == user_id:
-        return
-
-    # Slower path: teacher owns the class
     class_id = str(material_row.get("class_id", ""))
     try:
         cls = supabase_get_one(
@@ -132,7 +125,7 @@ def require_material_access(
 
     Args:
         user:         The verified AuthenticatedUser from get_current_user.
-        material_row: The full row dict from public.materials (must include class_id, added_by).
+        material_row: The full row dict from public.materials (must include class_id).
 
     Raises:
         HTTP 403 — insufficient permission.

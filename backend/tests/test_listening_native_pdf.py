@@ -16,7 +16,7 @@ from app.core.config import settings
 from app.services import listening_native as native
 from test_writing_native_pdf import synthetic_pdf
 from test_listening_audio import fixture as mp3
-from generation_test_support import safe_rpc
+from generation_test_support import safe_rpc, synthetic_claim
 
 OWNER='11111111-1111-4111-8111-111111111111'
 MATERIAL='22222222-2222-4222-8222-222222222222'
@@ -64,6 +64,7 @@ class Harness:
         at('app.services.supabase_service.supabase_download_object',side_effect=self.download)
         at('app.services.openai_service._get_client',side_effect=self.client)
         if self.historical_authoring:
+            self.stack.enter_context(synthetic_claim(lambda name, params: self.rpc(name, params)))
             async def archived_generation(content, level, identity, recent, scores, *, provider_reserved):
                 return await native.generate(content, level, identity, recent, scores)
 

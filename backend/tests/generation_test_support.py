@@ -1,4 +1,29 @@
-"""Safe RPC transport fixture; real transaction semantics are tested in PGlite."""
+"""Synthetic RPC and provider fixtures for Generation."""
+from contextlib import asynccontextmanager, contextmanager
+from types import SimpleNamespace
+from unittest.mock import patch
+
+
+@contextmanager
+def synthetic_claim(persist):
+    """Supply an acquired claim for tests that isolate model/transport behavior."""
+    from app.core.config import settings
+
+    async def reserve():
+        pass
+
+    async def save(packet):
+        return persist('persist_generated_practice', packet)
+
+    @asynccontextmanager
+    async def guard(context, material):
+        yield SimpleNamespace(response=None, start_provider=reserve, persist=save)
+
+    with patch.object(settings, 'GENERATION_SINGLE_FLIGHT_ENABLED', True), \
+         patch('app.services.generation_singleflight.guard', new=guard):
+        yield
+
+
 def safe_rpc(name, params):
     if name == 'recover_generated_practice':
         return None

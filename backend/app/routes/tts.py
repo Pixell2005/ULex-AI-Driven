@@ -15,16 +15,14 @@ from pydantic import BaseModel, Field
 from app.services.openai_service import generate_tts, TTS_MAX_CHARS
 from app.services.listening_audio import generate_listening_audio, AudioFailure
 from app.core import listening_tts_diagnostics as tts_diagnostics
-from app.core.config import settings
 from app.core.auth import AuthenticatedUser
 from app.core.authorization import require_active_user, require_matching_session_owner, require_student_session_owner
+from app.routes.admin import require_admin
+from app.routes.ai import require_development
 from app.services.supabase_service import supabase_get_one, supabase_select, supabase_update_one
 import uuid
 
 router = APIRouter(prefix="/api/ai", tags=["AI"])
-
-_VALID_LEVELS = {"A1", "A2", "B1", "B2", "C1", "C2"}
-
 
 @router.post('/tts/session/{session_id}', response_class=Response)
 async def session_audio(session_id: str, user: AuthenticatedUser = Depends(require_active_user)) -> Response:
@@ -119,10 +117,11 @@ class TTSRequest(BaseModel):
 )
 async def text_to_speech(
     body: TTSRequest,
-    _user: AuthenticatedUser = Depends(require_active_user),
+    _user: AuthenticatedUser = Depends(require_admin),
+    _development: None = Depends(require_development),
 ) -> Response:
     """
-    Convert a listening script into MP3 audio via OpenAI TTS.
+    Synthesize an arbitrary sample for an active development Admin.
 
     Request body:
         {
@@ -147,10 +146,10 @@ async def text_to_speech(
     """
     try:
         audio_bytes = await generate_tts(text=body.text, level=body.level)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    except RuntimeError as exc:
-        raise HTTPException(status_code=502, detail=str(exc))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Listening audio source is invalid.") from None
+    except RuntimeError:
+        raise HTTPException(status_code=502, detail="Listening audio could not be generated.") from None
 
     return Response(
         content=audio_bytes,
@@ -160,7 +159,6 @@ async def text_to_speech(
             "Content-Disposition": "inline; filename=\"listening.mp3\"",
             # Expose size so clients can show progress.
             "Content-Length": str(len(audio_bytes)),
-            # Allow frontend (different origin) to read the audio.
-            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "no-store",
         },
     )
