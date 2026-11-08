@@ -31,6 +31,21 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'Evaluation singleflight prerequisites or explicit review missing';
   END IF;
+
+  -- A browser write to a score or task would bypass the authoritative claim
+  -- and binding checks. Require the source tables to retain their read-only
+  -- browser boundary, including inherited and column-level privileges.
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.pg_class AS c
+    WHERE c.oid IN ('public.practice_sessions'::regclass, 'public.exercise_questions'::regclass)
+      AND (NOT c.relrowsecurity OR EXISTS (
+        SELECT 1 FROM (VALUES ('anon'), ('authenticated')) AS r(role_name)
+        WHERE pg_catalog.has_table_privilege(r.role_name, c.oid, 'INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
+           OR pg_catalog.has_any_column_privilege(r.role_name, c.oid, 'INSERT,UPDATE')
+      ))
+  ) THEN
+    RAISE EXCEPTION 'Evaluation source tables require RLS and no browser writes';
+  END IF;
 END $$;
 
 CREATE SCHEMA ulex_evaluation_private;
