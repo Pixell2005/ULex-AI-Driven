@@ -75,10 +75,9 @@ export function computeProgress(input: (Omit<SessionRow, "score"> & { score: num
   const weekMap = new Map<string, Record<string, number[]>>();
   for (const r of sorted) {
     const d = new Date(r.created_at);
-    // ISO week label
     const weekStart = new Date(d);
     weekStart.setDate(d.getDate() - d.getDay());
-    const label = weekStart.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const label = weekStart.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     if (!weekMap.has(label)) weekMap.set(label, { listening: [], speaking: [], reading: [], writing: [] });
     weekMap.get(label)![r.skill]?.push(r.score);
   }

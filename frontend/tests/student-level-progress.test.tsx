@@ -13,7 +13,7 @@ vi.mock("../src/lib/supabase",()=>({supabase:{from:(table:string)=>{
     then:(resolve:any,reject:any)=>(pending&&table==="practice_sessions"?pending:Promise.resolve(result())).then(resolve,reject)};
   return q;
 }}}));
-vi.mock("recharts",()=>{const C=({children}:any)=><div>{children}</div>;return {ResponsiveContainer:C,LineChart:C,Line:()=>null,XAxis:()=>null,YAxis:()=>null,CartesianGrid:()=>null,Tooltip:()=>null};});
+vi.mock("recharts",()=>{const C=({children}:any)=><div>{children}</div>;return {ResponsiveContainer:C,LineChart:({data}:any)=><div data-testid="weekly-trend" data-points={JSON.stringify(data)}/>,Line:()=>null,XAxis:()=>null,YAxis:()=>null,CartesianGrid:()=>null,Tooltip:()=>null};});
 import { currentLevelSessions } from "../src/lib/level-progress";
 import Dashboard from "../src/pages/student/Dashboard";
 import Progress from "../src/pages/student/Progress";
@@ -48,6 +48,25 @@ it.each([Dashboard,Progress])("new C2 shows 0 percent without deleting B1 result
 it.each([Dashboard,Progress])("C2 averages exclude B1 and include a genuine zero",async Page=>{
  state.rows=[session("B1",100),session("C2",0),session("C2",80),session("C2",null)];await mount(Page);
  expect(host.textContent).toContain("40%");expect(host.textContent).not.toContain("60%");
+});
+it.each([Dashboard,Progress])("keeps productive-skill weeks from different years separate",async Page=>{
+ state.rows=[
+  {...session("C2",40,"writing"),created_at:new Date(2025,0,5,12).toISOString()},
+  {...session("C2",80,"writing"),created_at:new Date(2031,0,5,12).toISOString()},
+  {...session("C2",60,"speaking"),created_at:new Date(2024,11,29,12).toISOString()},
+  {...session("C2",100,"speaking"),created_at:new Date(2025,0,1,12).toISOString()},
+ ];
+ await mount(Page);
+ if(Page===Dashboard){
+  const expand=[...host.querySelectorAll("button")].find(button=>button.textContent?.includes("See more"));
+  await act(async()=>expand!.click());
+ }
+ const chart=host.querySelector('[data-testid="weekly-trend"]');
+ expect(JSON.parse(chart?.getAttribute("data-points")??"[]")).toEqual([
+  {label:"Dec 29, 2024",listening:null,speaking:80,reading:null,writing:null},
+  {label:"Jan 5, 2025",listening:null,speaking:null,reading:null,writing:40},
+  {label:"Jan 5, 2031",listening:null,speaking:null,reading:null,writing:80},
+ ]);
 });
 it("History continues to show completed sessions from both B1 and C2",async()=>{
  state.rows=[session("B1",90),session("C2",80)];await mount(History);
