@@ -273,20 +273,24 @@ class RouteTests(unittest.TestCase):
         self.assertIn(source.PREFIX,persist.call_args_list[1].args[1]['p_instruction'])
         self.assertEqual(len(persist.call_args_list[1].args[1]['p_questions']),1)
     def test_evaluation_uses_saved_source_receipt_and_no_browser_metadata(self):
-        from test_phase16_security import USER,SESSION,ACTIVE
+        from test_phase16_security import USER,SESSION,ACTIVE,MATERIAL
         from speaking_test_support import established,RECEIPT
-        row=established({'id':SESSION,'student_id':USER,'skill':'speaking','cefr_level_at_session':'B1','score':None},TRANSCRIPT)
+        from evaluation_singleflight_test_support import EvaluationRpcFixture
+        row=established({'id':SESSION,'student_id':USER,'material_id':MATERIAL,'skill':'speaking','cefr_level_at_session':'B1','score':None},TRANSCRIPT)
         evidence=source.prepare(TASK,SOURCE,'B1')
         def read(table,*a,**k):return {'question_text':TASK['question']} if table=='exercise_questions' else copy.deepcopy(row)
         def commit(**kwargs):row.update(copy.deepcopy(kwargs['data']));return copy.deepcopy(row)
         fake,call=client([feedback(),decision('feedback')])
         with (patch('app.core.authorization.supabase_get_one',return_value=ACTIVE),patch('app.routes.evaluate.supabase_get_one',side_effect=read),
             patch('app.routes.evaluate.load_speaking_source',return_value=evidence) as load,
+            patch('app.services.evaluation_singleflight.rpc',side_effect=EvaluationRpcFixture()) as rpc,
             patch('app.routes.evaluate.supabase_update_one',side_effect=commit),patch('app.services.openai_service._get_client',return_value=fake)):
             body={'session_id':SESSION,'transcription_receipt':RECEIPT,'answers':{'source':'forged','level':'C2','score':100}}
             first=self.client.post('/api/ai/evaluate',json=body);second=self.client.post('/api/ai/evaluate',json=body)
         self.assertEqual(first.status_code,200,first.text);self.assertEqual(second.json(),first.json())
         self.assertEqual(call.await_count,2);self.assertEqual(load.call_count,1)
+        self.assertEqual([c.args[0] for c in rpc.call_args_list],[
+            'claim_practice_evaluation','touch_practice_evaluation','touch_practice_evaluation','complete_claimed_evaluation'])
         payload=json.loads(call.await_args_list[0].kwargs['messages'][1]['content'])
         self.assertEqual(payload['trusted_source'],evidence);self.assertEqual(payload['transcript'],TRANSCRIPT)
         self.assertNotIn('forged',json.dumps(payload));self.assertNotIn(source.PREFIX,first.text)

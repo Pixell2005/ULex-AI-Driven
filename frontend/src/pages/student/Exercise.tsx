@@ -638,6 +638,7 @@ function ExerciseSession() {
                 <div className="flex items-center gap-4 mb-4">
                   <button
                     onClick={toggleAudio}
+                    aria-label={audioPlaying ? "Pause" : "Play"}
                     className="w-12 h-12 rounded-full bg-listen flex items-center justify-center text-white hover:opacity-90 transition-opacity"
                   >
                     {audioPlaying ? <Pause size={20} /> : <Play size={20} />}
