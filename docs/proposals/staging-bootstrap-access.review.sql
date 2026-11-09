@@ -50,6 +50,26 @@ BEGIN
 END
 $column_acl$;
 GRANT SELECT ON public.registrations TO authenticated;
+
+-- 002 relies on PostgreSQL's built-in PUBLIC EXECUTE for its helpers. Restrict
+-- these exact signatures without changing global defaults for managed schemas.
+REVOKE EXECUTE ON FUNCTION public.rls_user_role(), public.rls_is_active_role(text),
+  public.rls_is_admin(), public.rls_is_teacher(), public.rls_is_student(),
+  public.rls_student_in_class(uuid), public.rls_teacher_of_class(uuid),
+  public.rls_teacher_sees_student(uuid) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.rls_is_admin(), public.rls_is_teacher(), public.rls_is_student(),
+  public.rls_student_in_class(uuid), public.rls_teacher_of_class(uuid),
+  public.rls_teacher_sees_student(uuid) TO authenticated;
+
+-- Browser writes follow the current Class form and Teacher recommendation form.
+-- Backend-mediated materials, approval and recommendation decisions have no direct DML.
+REVOKE INSERT, UPDATE ON public.classes, public.level_recommendations FROM authenticated;
+REVOKE INSERT, DELETE ON public.materials FROM authenticated;
+GRANT INSERT (name, description, teacher_id, capacity, status), UPDATE (name, description, teacher_id)
+  ON public.classes TO authenticated;
+GRANT INSERT (student_id, teacher_id, current_level, recommended_level, reason, status, performance_snapshot, trend_note)
+  ON public.level_recommendations TO authenticated;
+
 CREATE POLICY ulex_stage_registration_admin_read ON public.registrations AS RESTRICTIVE
   FOR SELECT TO anon, authenticated USING (public.rls_is_admin());
 CREATE POLICY ulex_stage_registration_no_insert ON public.registrations AS RESTRICTIVE
@@ -79,8 +99,7 @@ GRANT SELECT ON public.profiles, public.classes, public.class_students, public.c
 GRANT INSERT (id, name, email, role, phone, status) ON public.profiles TO service_role;
 GRANT UPDATE (name, nim, phone, cefr_level, status) ON public.profiles TO service_role;
 GRANT INSERT, DELETE ON public.class_students, public.materials TO service_role;
--- After 007 creates deletion_state, review and apply the single-column grant in the runbook.
-GRANT INSERT ON public.registrations TO service_role;
+-- The guarded post-007 companion handles deletion_state and the 005/006 journals.
 GRANT UPDATE (score, feedback, strengths, improvements, score_breakdown, writing_text, duration_seconds, answers)
   ON public.practice_sessions TO service_role;
 GRANT SELECT ON storage.buckets TO service_role;
