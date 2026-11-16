@@ -2,12 +2,18 @@
 import asyncio
 import concurrent.futures
 from contextlib import ExitStack
+from datetime import datetime, timezone
+import json
 import threading
+from types import SimpleNamespace
 import unittest
 import uuid
 from unittest.mock import patch
 
+import httpx
 from fastapi import HTTPException
+from starlette.responses import Response
+from app.core import generation_diagnostics as diag
 from app.core.config import settings
 from app.services import generation_singleflight as sf
 from test_listening_hybrid import HybridHarness
@@ -61,6 +67,132 @@ class LeaseTests(unittest.IsolatedAsyncioTestCase):
                 exc,names,finished=await self.exercise(mode)
                 self.assertEqual(exc.status_code,status)
                 self.assertEqual(finished[0]['p_outcome'],'failed' if mode=='invalid' else 'uncertain')
+
+
+    async def test_renewal_metadata_is_emitted_before_provider_cancellation(self):
+        cases = (
+            ('renewed', 'RENEWED', None, None),
+            ('timeout', 'ERROR', 'TIMEOUT', None),
+            ('transport', 'ERROR', 'TRANSPORT_ERROR', None),
+            ('exception', 'ERROR', 'OTHER_EXCEPTION', None),
+            ('context', 'ERROR', 'CONTEXT_REJECTED', 400),
+            ('access', 'ERROR', 'CONTEXT_REJECTED', 403),
+            ('gateway', 'ERROR', 'RPC_HTTP_ERROR', 503),
+            ('lost', 'LOST', None, None),
+            ('invalid_shape', 'INVALID_RESPONSE', None, None),
+            ('invalid_json', 'INVALID_RESPONSE', 'INVALID_RESPONSE', 200),
+        )
+        actual_invoke = sf.invoke
+        for mode, status, exception, http_status in cases:
+            with self.subTest(mode=mode):
+                provider_started = asyncio.Event()
+                renewal_returned = asyncio.Event()
+                cancelled_with = []
+                traces = []
+                posts = []
+
+                def transport(request):
+                    posts.append(request.method)
+                    if mode == 'timeout':
+                        raise httpx.ReadTimeout('PRIVATE_RPC_BODY', request=request)
+                    if mode == 'transport':
+                        raise httpx.ConnectError('PRIVATE_RPC_BODY', request=request)
+                    if mode == 'exception':
+                        raise RuntimeError('PRIVATE_RPC_BODY')
+                    if mode == 'context':
+                        return httpx.Response(400, json={'code': '23514', 'message': 'PRIVATE_RPC_BODY'})
+                    if mode == 'access':
+                        return httpx.Response(403, json={'code': '42501', 'message': 'PRIVATE_RPC_BODY'})
+                    if mode == 'gateway':
+                        return httpx.Response(503, text='PRIVATE_RPC_BODY')
+                    if mode == 'invalid_json':
+                        return httpx.Response(200, text='PRIVATE_RPC_BODY')
+                    reply = {'version': 1, 'status': 'LOST' if mode == 'lost' else 'RENEWED'}
+                    if mode == 'invalid_shape':
+                        reply.update(detail='PRIVATE_RPC_BODY')
+                    return httpx.Response(200, json=reply)
+
+                async def invoke(name, params):
+                    if name == 'claim_practice_generation':
+                        return {'version': 1, 'status': 'ACQUIRED', 'fence': 1, 'lease_seconds': 120}
+                    if name == 'finish_practice_generation':
+                        self.assertEqual(params['p_outcome'], 'uncertain')
+                        return {'version': 1, 'status': 'FINISHED'}
+                    if params.get('p_reserve_provider'):
+                        return {'version': 1, 'status': 'STARTED'}
+                    await provider_started.wait()
+                    try:
+                        return await actual_invoke(name, params)
+                    finally:
+                        renewal_returned.set()
+
+                async def call_next(_):
+                    try:
+                        async with sf.guard(context(), {'class_id': CLASS, 'file_url': 'private/lesson.pdf'}) as lease:
+                            await lease.start_provider()
+                            provider_started.set()
+                            try:
+                                await renewal_returned.wait()
+                                if mode != 'renewed':
+                                    self.fail('A failed renewal must cancel the provider task.')
+                            except asyncio.CancelledError:
+                                cancelled_with.extend(diag._current.get().data['singleflight_renewals'])
+                                raise
+                    except HTTPException as exc:
+                        self.assertEqual(exc.detail['code'], 'generation_claim_lost')
+                        return Response(status_code=exc.status_code)
+                    return Response()
+
+                request = SimpleNamespace(method='POST', url=SimpleNamespace(path='/api/ai/exercise'))
+                client = httpx.Client(transport=httpx.MockTransport(transport))
+                with patch.multiple(settings, APP_ENV='staging-full', GENERATION_DIAGNOSTICS=True,
+                                    SUPABASE_URL='https://offline.invalid', SUPABASE_SERVICE_ROLE_KEY='sb_secret_PRIVATE_KEY'), \
+                        patch.object(httpx, 'Client', return_value=client), patch.object(sf, 'invoke', new=invoke), \
+                        patch.object(sf, 'HEARTBEAT_SECONDS', .01), patch.object(sf, 'REQUEST_SECONDS', 3), \
+                        patch.object(diag, '_emit', side_effect=traces.append):
+                    response = await diag.middleware(request, call_next)
+
+                self.assertEqual(posts, ['POST'])
+                self.assertEqual(response.status_code, 200 if mode == 'renewed' else 503)
+                trace, = traces
+                self.assertEqual(trace['request_id'], response.headers['X-ULex-Request-ID'])
+                event, = trace['singleflight_renewals']
+                self.assertEqual(event['rpc_status'], status)
+                self.assertEqual(event['exception_category'], exception)
+                self.assertEqual(event['http_status'], http_status)
+                self.assertEqual(datetime.fromisoformat(event['started_at']).tzinfo, timezone.utc)
+                self.assertGreaterEqual(event['duration_ms'], 0)
+                self.assertEqual(event['cancelled_by_renewal'], mode != 'renewed')
+                self.assertEqual(cancelled_with, [] if mode == 'renewed' else [event])
+                self.assertNotIn('PRIVATE_', json.dumps(trace))
+                self.assertNotIn('private/lesson.pdf', json.dumps(trace))
+
+    async def test_request_deadline_cancels_in_flight_renewal_without_reporting_claim_loss(self):
+        pending = asyncio.Event()
+
+        async def invoke(name, params):
+            if name == 'claim_practice_generation':
+                return {'version': 1, 'status': 'ACQUIRED', 'fence': 1, 'lease_seconds': 120}
+            if name == 'finish_practice_generation':
+                self.assertEqual(params['p_outcome'], 'uncertain')
+                return {'version': 1, 'status': 'FINISHED'}
+            pending.set()
+            await asyncio.Future()
+
+        trace = diag.Trace(full_staging=True)
+        token = diag._current.set(trace)
+        try:
+            with patch.object(sf, 'invoke', new=invoke), patch.object(sf, 'HEARTBEAT_SECONDS', 0), \
+                    patch.object(sf, 'REQUEST_SECONDS', .1), self.assertRaises(HTTPException) as failure:
+                async with sf.guard(context(), {'class_id': CLASS, 'file_url': 'private/lesson.pdf'}):
+                    await pending.wait()
+                    await asyncio.Future()
+        finally:
+            diag._current.reset(token)
+        self.assertEqual(failure.exception.detail['code'], 'generation_deadline')
+        event, = trace.data['singleflight_renewals']
+        self.assertEqual(event['rpc_status'], 'CANCELLED')
+        self.assertFalse(event['cancelled_by_renewal'])
 
 
 class ConnectedTests(unittest.TestCase):

@@ -37,6 +37,8 @@ def _get_client(*, max_retries: int | None = None, timeout: float | None = None)
             "OPENAI_API_KEY is not set. Add it to backend/.env."
         )
     options = {}
+    if settings.APP_ENV == 'staging-full' and settings.STAGING_LIVE_AI_ENABLED:
+        options['base_url'] = 'https://api.openai.com/v1'
     if max_retries is not None:
         options['max_retries'] = max_retries
     if timeout is not None:

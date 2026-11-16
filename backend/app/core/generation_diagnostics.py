@@ -3,6 +3,7 @@ from contextvars import ContextVar
 from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from time import perf_counter
 import json
 import logging
 import threading
@@ -217,12 +218,15 @@ def _emit(data):
 
 
 class Trace:
-    def __init__(self):
+    def __init__(self, *, full_staging=False):
         self.data = {'timestamp': datetime.now(timezone.utc).isoformat(), 'request_id': str(uuid.uuid4()),
                      'provider_call_count': 0, 'attempts': [], 'stages': [],
                      'recovery_checked': False, 'durable_action_found': False,
                      'persistence_reached': False, 'persistence_succeeded': False,
                      'hard_valid_fallback_existed': False, 'fallback_used': False}
+        self.full_staging = full_staging
+        if full_staging:
+            self.data['environment'] = 'staging-full'
         self.attempt = None
 
     def note(self, fields):
@@ -230,6 +234,8 @@ class Trace:
         # errors. Unknown fields and arbitrary strings are never stored.
         for key, value in fields.items():
             if key in ('action_id', 'material_id'):
+                if self.full_staging:
+                    continue
                 try:
                     self.data[key] = str(uuid.UUID(str(value)))
                 except (ValueError, TypeError, AttributeError):
@@ -447,13 +453,38 @@ def rejected_exception(exc, scope='candidate'):
     reject(getattr(exc, 'diagnostic_category', 'OTHER_VALIDATION_FAILURE'), scope)
 
 
+@deep.harmless
+def renewal(started_at, started, *, status, exception_category=None, http_status=None):
+    trace = _current.get()
+    if trace is None or status not in ('RENEWED', 'LOST', 'INVALID_RESPONSE', 'ERROR', 'CANCELLED'):
+        return
+    events = trace.data.setdefault('singleflight_renewals', [])
+    # The 600-second request deadline and 20-second interval permit fewer than 32 renewals.
+    if len(events) >= 32:
+        return
+    events.append({
+        'started_at': started_at.isoformat(),
+        'duration_ms': max(0, round((perf_counter() - started) * 1000)),
+        'rpc_status': status,
+        'exception_category': exception_category if exception_category in (
+            None, 'TIMEOUT', 'TRANSPORT_ERROR', 'CONTEXT_REJECTED',
+            'INVALID_RESPONSE', 'RPC_HTTP_ERROR', 'OTHER_EXCEPTION',
+        ) else 'OTHER_EXCEPTION',
+        'http_status': http_status if type(http_status) is int and 100 <= http_status <= 599 else None,
+        'cancelled_by_renewal': status in ('LOST', 'INVALID_RESPONSE', 'ERROR'),
+    })
+
+
 async def middleware(request, call_next):
     from app.core.config import settings
-    if request.method != 'POST' or request.url.path != '/api/ai/exercise' or not settings.GENERATION_DIAGNOSTICS or settings.APP_ENV.strip().lower() not in ('development','test'):
+    environment = settings.APP_ENV.strip().lower()
+    if (request.method != 'POST' or request.url.path != '/api/ai/exercise'
+            or not settings.GENERATION_DIAGNOSTICS or environment not in ('development', 'test', 'staging-full')):
         return await call_next(request)
-    trace = Trace()
+    full_staging = environment == 'staging-full'
+    trace = Trace(full_staging=full_staging)
     token = _current.set(trace)
-    deep_token = deep.start(trace.data['request_id'])
+    deep_token = None if full_staging else deep.start(trace.data['request_id'])
     stage('REQUEST_RECEIVED')
     try:
         response = await call_next(request)
@@ -469,7 +500,8 @@ async def middleware(request, call_next):
         error('unexpected_failure')
         raise
     finally:
-        deep.finish(deep_token)
+        if deep_token is not None:
+            deep.finish(deep_token)
         try:
             _emit(trace.data)
         except Exception:

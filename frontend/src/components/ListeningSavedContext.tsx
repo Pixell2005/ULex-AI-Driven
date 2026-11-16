@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { generateSessionAudio, type EvaluateResponse } from "../lib/backend";
+import { panelistSavedOnly } from "../lib/panelist-mode";
 
 // Saved GET never synthesizes audio. Review audio requires an explicit action.
 export default function ListeningSavedContext({ data }: { data: EvaluateResponse }) {
@@ -16,7 +17,7 @@ export default function ListeningSavedContext({ data }: { data: EvaluateResponse
     <h2 className="font-700">Listening task · {context.level}</h2>
     <p className="text-sm text-gray-700">{context.objective}</p>
     <p className="text-xs text-gray-500">AI-generated voice. The transcript and explanations below belong to this saved task.</p>
-    {context.audio_review_available !== true ? <p className="text-xs text-gray-500">Review audio is unavailable for this saved practice.</p> : url ? <audio controls src={url} aria-label="Saved Listening review audio" /> : <button disabled={busy} className="text-sm font-700 text-brand-600" onClick={async () => {
+    {panelistSavedOnly || context.audio_review_available !== true ? <p className="text-xs text-gray-500">{panelistSavedOnly ? "Audio playback is disabled in the panelist demo. You can read the saved transcript below." : "Review audio is unavailable for this saved practice."}</p> : url ? <audio controls src={url} aria-label="Saved Listening review audio" /> : <button disabled={busy} className="text-sm font-700 text-brand-600" onClick={async () => {
       if (pending.current) return;
       pending.current = true;
       setBusy(true); setError("");

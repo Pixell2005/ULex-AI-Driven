@@ -1,6 +1,7 @@
 import type { EvaluateResponse, LearningReview } from "./backend";
 import { validReview } from "./review";
 import { writingPerformance } from "./writing-band";
+import { panelistSavedOnly } from "./panelist-mode";
 
 // Existing scale for other skills. Writing uses its validated saved rubric below.
 export function performance(score: number) {
@@ -64,7 +65,7 @@ export function questionFeedback(q: Question, listening = false, audioReviewAvai
 
 export function reviewAudioAvailable(data: EvaluateResponse) {
   const c = data.listening_context;
-  return data.skill === "listening" && c?.version === 1 && c.audio_review_available === true
+  return !panelistSavedOnly && data.skill === "listening" && c?.version === 1 && c.audio_review_available === true
     && typeof c.objective === "string" && ["A1", "A2", "B1", "B2", "C1", "C2"].includes(c.level);
 }
 

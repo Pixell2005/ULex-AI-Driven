@@ -21,6 +21,12 @@ CONTENT_FIELDS=frozenset(('objective','script'))
 CONTENT_REASONS=frozenset(('TYPE_INVALID','EMPTY','TOO_LONG','CONTROL_CHARACTER','BARE_CR','UNKNOWN'))
 SCRIPT_POINTS=frozenset(('PARSED_SCRIPT','FROZEN_INPUT','FROZEN_OUTPUT'))
 CONTRACT_HASHES=('prompt_sha256','schema_sha256','pedagogy_sha256','loaded_code_sha256','config_sha256')
+VERIFIER_REASON_CHECKS = {
+    'CEFR_TOO_EASY': 'cefr_suitable',
+    'CEFR_TOO_HARD': 'cefr_suitable',
+    'DISTRACTORS_OVERLAP': 'distractors_distinct',
+}
+MAX_VERIFIER_REASONS = 18  # Three codes at five question positions or set level.
 _MISSING=object()
 _validating=ContextVar('listening_metadata_validation',default=False)
 
@@ -111,6 +117,36 @@ def contract_passed(rows):
     a['verifier_contract_status']='PASS'
     a['verifier_failed_questions']=[{'ordinal':f'Q{i+1}','failed':[k for k in ('supported','audible_answer') if row[k] is False]}
         for i,row in enumerate(rows[:5]) if any(row[k] is False for k in ('supported','audible_answer'))]
+
+def _safe_verifier_reasons(rows, failed_checks):
+    if type(rows) is not list:
+        return []
+    seen = set()
+    safe = []
+    for row in rows[:MAX_VERIFIER_REASONS]:
+        if type(row) is not dict or row.keys() != {'reason_code', 'question_index'}:
+            continue
+        code, index = row['reason_code'], row['question_index']
+        check = VERIFIER_REASON_CHECKS.get(code) if type(code) is str else None
+        if check is None or check not in failed_checks:
+            continue
+        if index is not None and (type(index) is not int or not 0 <= index < 5):
+            continue
+        pair = (code, index)
+        if pair not in seen:
+            seen.add(pair)
+            safe.append({'reason_code': code, 'question_index': index})
+    return safe
+
+
+@harmless
+def verifier_rejection_reasons(rows, failed_checks):
+    _, attempt = _state()
+    if attempt is not None:
+        reasons = _safe_verifier_reasons(rows, failed_checks)
+        if reasons:
+            attempt['verifier_failure_reasons'] = reasons
+
 
 def _path(value,*keys):
     for key in keys:
@@ -323,6 +359,9 @@ def project(record):
                     'length_bucket':length if type(length) is str and length in LENGTH_BUCKETS else None,
                     'ending_category':ending if type(ending) is str and ending in ENDING_CATEGORIES else None})
         flags=a.get('verifier_failed_check_category');p['verifier_failed_check_category']=[k for k in sorted(CHECKS) if type(flags) is list and k in flags]
+        reasons = _safe_verifier_reasons(a.get('verifier_failure_reasons'), p['verifier_failed_check_category'])
+        if reasons:
+            p['verifier_failure_reasons'] = reasons
         events=a.get('events');p['events']=[v for v in events[:24] if type(v) is str and v in STAGES] if type(events) is list else []
         if type(events) is list and len(events)>24:out['overflow']=True
         for key in ('evidence','verifier_failed_questions'):

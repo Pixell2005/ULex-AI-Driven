@@ -8,6 +8,7 @@ import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Clock, Loader2, AlertCircle } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
+import { panelistSavedOnly } from "../../lib/panelist-mode";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -93,14 +94,14 @@ export default function PracticeDetail() {
       setReview(null); setReviewError("");
 
       // Fetch the practice session. RLS enforces ownership.
-      const { data, error: fetchErr } = await supabase
+      const sessionQuery = supabase
         .from("practice_sessions")
         .select(
           "id, skill, score, cefr_level_at_session, duration_seconds, feedback, strengths, improvements, score_breakdown, created_at, material_id"
         )
         .eq("id", id!)
-        .eq("student_id", user!.id)
-        .maybeSingle();
+        .eq("student_id", user!.id);
+      const { data, error: fetchErr } = await (panelistSavedOnly ? sessionQuery.not("score", "is", null) : sessionQuery).maybeSingle();
 
       if (!active) return;
       if (fetchErr) {
@@ -110,7 +111,7 @@ export default function PracticeDetail() {
         return;
       }
 
-      if (!data) {
+      if (!data || (panelistSavedOnly && data.score == null)) {
         setError("Practice session not found.");
         setLoading(false);
         return;
@@ -127,6 +128,9 @@ export default function PracticeDetail() {
       if (data.score != null) {
         try {
           const result = await getPracticeReview(id!);
+          if (panelistSavedOnly && (result.session_id !== id || result.skill !== data.skill || result.score !== data.score)) {
+            throw new Error("Saved result did not match History");
+          }
           if (active && data.skill === "writing" && (result.session_id !== id || result.skill !== "writing")) {
             throw new Error("Writing review context mismatch");
           }
@@ -138,6 +142,13 @@ export default function PracticeDetail() {
             if (data.skill === "reading" && result.skill === "reading") setReadingResult({ identity, data: result });
           }
         } catch (error) {
+          if (panelistSavedOnly) {
+            if (active) {
+              setError("This saved result could not be verified. Return to History to try again.");
+              setLoading(false);
+            }
+            return;
+          }
           if (active && data.skill === "speaking" && error instanceof UserSafeError && (error.code === "ACCESS_DENIED" || [401,403,404,409].includes(error.status ?? 0))) {
             setError(error.status === 409 ? "This practice has not been completed." : error.status === 404 ? "Practice session not found." : "You do not have permission to view this saved result.");
           }
@@ -373,12 +384,12 @@ export default function PracticeDetail() {
 
       {completed && <LearningReview key={id} review={review} writingData={session.skill === "writing" && writingResult?.identity === identity ? writingResult.data : undefined} ownerId={user?.id} />}
       {completed && reviewError && <p role="status" className="text-sm text-gray-500">{reviewError}</p>}
-      <button
+      {!panelistSavedOnly && <button
         onClick={() => navigate("/student/practice")}
         className="w-full bg-brand-600 text-white py-3 rounded-xl font-700 text-sm hover:bg-brand-700 transition-colors"
       >
         Practice Again
-      </button>
+      </button>}
     </div>
   );
 }

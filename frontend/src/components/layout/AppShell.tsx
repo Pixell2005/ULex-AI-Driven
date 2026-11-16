@@ -7,6 +7,7 @@ import {
   BookUser, School, Layers, Menu, X, LogOut, ChevronRight,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
+import { panelistSavedOnly } from "../../lib/panelist-mode";
 
 const studentNav = [
   { to: "/student", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -54,7 +55,8 @@ export default function AppShell() {
   // RequireRole only mounts this layout after a valid profile is loaded.
   if (!user) return null;
   const role = user.role;
-  const nav = role === "teacher" ? teacherNav : role === "admin" ? adminNav : studentNav;
+  const roleNav = role === "teacher" ? teacherNav : role === "admin" ? adminNav : studentNav;
+  const nav = panelistSavedOnly ? roleNav.filter(item => item.to === "/student/history") : roleNav;
 
   async function handleLogout() {
     await logout();
@@ -115,7 +117,8 @@ export default function AppShell() {
 
       {/* User profile */}
       <div className="p-4">
-        <div className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/10 transition-colors cursor-pointer" onClick={() => navigate(`/${role}/profile`)}>
+        <div className={`flex items-center gap-3 p-2 rounded-xl${panelistSavedOnly ? "" : " hover:bg-white/10 transition-colors cursor-pointer"}`}
+          onClick={panelistSavedOnly ? undefined : () => navigate(`/${role}/profile`)}>
           <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-700 flex-shrink-0">
             {initials}
           </div>
@@ -176,6 +179,10 @@ export default function AppShell() {
 
         {/* Page content */}
         <main className="flex-1 overflow-y-auto">
+          {panelistSavedOnly && <p className="border-b border-brand-100 bg-brand-50 px-4 py-3 text-sm text-brand-800" role="status">
+            Panelist demo · Saved results only. New practice and audio playback are unavailable.
+            {role !== "student" && " Use a Student account to view its saved practices."}
+          </p>}
           <Outlet />
         </main>
       </div>

@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { Sparkles } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { recoveryUserId, clearRecovery } from "../../lib/password-recovery";
+import { stagingEmailHold } from "../../lib/panelist-mode";
 
 export default function ResetPassword() {
   const navigate = useNavigate();
@@ -35,6 +36,7 @@ export default function ResetPassword() {
     setError("");
     if (password.length < 8) { setError("Password must be at least 8 characters."); return; }
     if (password !== confirm) { setError("Passwords do not match."); return; }
+    if (stagingEmailHold) { setError(stagingEmailHold); return; }
     pending.current = true; setLoading(true);
     let updated = false;
     try {

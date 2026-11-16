@@ -79,3 +79,91 @@ def questions(topic, level, kinds):
                          ('The visible account supports this statement: ' if j == key else 'The visible account does not establish this statement: ') + option
                          for j, option in enumerate(options)]})
     return rows
+
+
+# Each choice fits the same gap. The lesson distinguishes the keyed completion.
+LISTENING_CLOZE = {
+    'routine': {
+        'detail': ('Lina takes the ______ to university.', 'bus', 'car', 'train', 'bike'),
+        'main_idea': ('The account is about Lina’s ______.', 'travel and reading routine', 'library work schedule',
+                      'classroom reading assignment', 'weekend travel plans'),
+        'vocabulary': ('Here, arriving early means arriving ______.', 'before class starts', 'before the library opens',
+                       'after the first lesson', 'at the end of class'),
+        'sequence': ('Before class, Lina ______.', 'reads in the library', 'takes the bus home',
+                     'reads on the bus', 'asks about her next class'),
+        'purpose': ('The account mentions Lina’s early arrival to explain ______.', 'how she has time to read',
+                    'why she leaves class early', 'when she goes home', 'how she chooses her bus'),
+        'cause_effect': ('Lina can read before class because ______.', 'she gets to university early', 'her class was cancelled',
+                         'she stays late after class', 'the bus ride gives her time to read'),
+        'inference': ('Lina’s routine suggests she uses ______ to fit reading around class.', 'time after arriving on campus',
+                      'time after returning home', 'time spent on the bus', 'time during the class itself'),
+        'interpretation': ('The link between travel and reading is best understood as ______.',
+                           'an opportunity created by when Lina arrives', 'a benefit of reading during the journey',
+                           'an outcome attributed to the journey length', 'a result of how the university schedules classes'),
+        'implication': ('The account supports a claim about ______.', 'one student’s use of time', 'a typical student’s reading schedule',
+                        'how much reading time the bus creates on average', 'how students’ reading habits differ by transport'),
+    },
+    'pilot': {
+        'detail': ('Students joined the study ______.', 'by choice', 'by class assignment', 'by lottery', 'by invitation only'),
+        'main_idea': ('The report describes ______.', 'a bus timetable test with shorter reported waits',
+                      'a bus timetable test with longer reported waits', 'a move to a new timetable after proof of shorter waits',
+                      'a test of how students choose which bus to take'),
+        'vocabulary': ('In this report, a test is ______.', 'a trial comparing bus plans', 'a check of the bus engines',
+                       'a survey about class times', 'a test students take in class'),
+        'sequence': ('Before making a decision about the new plan, the report asks for ______.',
+                     'another test', 'a final vote', 'a longer bus route', 'a fixed timetable for participants'),
+        'purpose': ('The report says the plan’s effect is unproven to explain ______.',
+                    'why more testing is needed', 'why students waited longer', 'why everyone chose to join',
+                    'why the old plan should end immediately'),
+        'cause_effect': ('The shorter reported waits establish ______.', 'an observation without proof of cause',
+                         'a clear effect caused by the timetable', 'a direct effect of voluntary participation',
+                         'a causal difference that applies to every student'),
+        'inference': ('The recommendation suggests that the initial result is ______.',
+                      'a reason to investigate further', 'enough to justify adopting the plan',
+                      'a reason to end the comparison', 'a result that can already be generalized'),
+        'interpretation': ('The report treats shorter reported waits as ______.',
+                           'a credible observation whose causal meaning remains open', 'a demonstrated effect with uncertain scope',
+                           'a generalizable pattern whose effect size remains open', 'an observation it dismisses as inconclusive on waiting time'),
+        'implication': ('The call for another test makes adoption ______.',
+                        'conditional on further investigation', 'conditional only on approval from participants',
+                        'justified already with a later check on timing', 'premature only for students outside the trial'),
+    },
+}
+
+
+LISTENING_CLOZE_BY_LEVEL = {
+    ('routine', 'A1', 'purpose'): ('Lina reads before class because she gets there ______.',
+                                  'early', 'late', 'at noon', 'after class'),
+    ('routine', 'A2', 'detail'): ('Lina gets to university early and uses the extra time to ______.',
+                                  'read in the library', 'study on the bus', 'wait in the classroom', 'return home'),
+    ('routine', 'C2', 'vocabulary'): ('The account uses “individual” to qualify ______.',
+                                     'the range of conclusions the routine can support', 'the kind of reading Lina does',
+                                     'the reason Lina chooses the bus', 'the length of the interval before class'),
+    ('pilot', 'A1', 'main_idea'): ('In the bus test, the students said they waited ______.',
+                                  'less', 'longer', 'the same time', 'until the next day'),
+    ('pilot', 'C2', 'vocabulary'): ('Separating observation from a causal claim limits what the report ______.',
+                                   'attributes to the timetable itself', 'reports about shorter waits', 'says about when the test took place',
+                                   'states about whether participation was voluntary'),
+}
+
+
+def listening_cloze_questions(topic, level, kinds):
+    rows = questions(topic, level, kinds)
+    for row in rows:
+        kind = row['type']
+        stem, correct, *distractors = LISTENING_CLOZE_BY_LEVEL.get(
+            (topic, level, kind), LISTENING_CLOZE[topic][kind])
+        options = list(distractors)
+        options.insert(row['correct_index'], correct)
+        row.update(question=stem, options=options, explanation=stem.replace('______', correct),
+                   option_explanations=[stem.replace('______', correct) if option == correct else
+                       'The audio does not support this completion: ' + option for option in options])
+    return rows
+
+
+def listening_mixed_questions(topic, level, kinds):
+    """Current authoring fixtures with two gaps and three direct questions."""
+    rows = questions(topic, level, kinds)
+    cloze = listening_cloze_questions(topic, level, kinds)
+    rows[0], rows[2] = cloze[0], cloze[2]
+    return rows

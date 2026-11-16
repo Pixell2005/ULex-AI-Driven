@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getPaymentProofUrl } from "../../lib/backend";
+import { stagingOnboardingHold } from "../../lib/panelist-mode";
 
 interface Registration {
   id: string;
@@ -164,6 +165,7 @@ export default function RegistrationDetail() {
   // coordinates Auth invitation and atomic profile/optional enrollment finalization.
   async function handleApprove() {
     if (!registration || !paymentReviewed || !proofVisible || currentIssues.length || submitting) return;
+    if (stagingOnboardingHold) { setActionError(stagingOnboardingHold); return; }
     setSubmitting(true);
     setActionError(null);
 

@@ -1,6 +1,7 @@
 import type { EvaluateResponse } from "../lib/backend";
 import { speakingContext, speakingCriteria, speakingReview, speakingSavedData } from "../lib/speaking-review";
 import { performance } from "../lib/resultExperience";
+import { panelistSavedOnly } from "../lib/panelist-mode";
 import SpeakingCorrections, { orderedSpeakingFindings, useSpeakingCorrections } from "./SpeakingCorrections";
 
 // Saved data only: no recorder, Blob, provider call or evaluation action.
@@ -77,7 +78,7 @@ export default function SpeakingSavedResult({ data, onNavigate, notice, ownerId 
     </section> : <p role="status" className="text-sm text-gray-500">Detailed review unavailable; your saved score and feedback are shown.</p>}
     {review?.improved_version && <section className={card}><h2 className="font-700 text-gray-900">Improved Example</h2><p className="text-xs text-gray-500">An example response for learning.</p><p className="text-sm text-gray-700 whitespace-pre-wrap">{review.improved_version}</p></section>}
     <nav aria-label="Practice review actions" className="space-y-3">
-      <button onClick={()=>onNavigate("/student/practice")} className="w-full bg-brand-600 text-white py-3 rounded-xl font-700 text-sm">Try Another Practice</button>
+      {!panelistSavedOnly && <button onClick={()=>onNavigate("/student/practice")} className="w-full bg-brand-600 text-white py-3 rounded-xl font-700 text-sm">Try Another Practice</button>}
       <button onClick={()=>onNavigate("/student/history")} className="w-full bg-gray-100 text-gray-700 py-3 rounded-xl font-600 text-sm">Back to History</button>
     </nav>
   </div>;

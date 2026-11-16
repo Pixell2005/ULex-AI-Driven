@@ -6,12 +6,15 @@ have been used, automatic paid replay is forbidden, including after a crash.
 import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import datetime, timezone
 import hashlib
+from time import perf_counter
 import uuid
 
 from fastapi import HTTPException
-from app.services.generation_persistence import generation_rpc
+from app.core import generation_diagnostics as diagnostics
 from app.core.safe_errors import GENERATION_COORDINATION_MESSAGES
+from app.services.generation_persistence import GenerationRPCError, generation_rpc
 
 HEARTBEAT_SECONDS=20
 REQUEST_SECONDS=600
@@ -126,14 +129,32 @@ async def guard(context,material):
 
     async def heartbeat():
         nonlocal lost
-        try:
-            while True:
-                await asyncio.sleep(HEARTBEAT_SECONDS)
-                response=await claim.call('renew', 'touch_practice_generation')
-                if not status_is(response,'RENEWED'):raise RuntimeError('Claim lost.')
-        except asyncio.CancelledError:raise
-        except Exception:
-            lost=True;parent.cancel()
+        while True:
+            await asyncio.sleep(HEARTBEAT_SECONDS)
+            started_at, started = datetime.now(timezone.utc), perf_counter()
+            try:
+                response = await claim.call('renew', 'touch_practice_generation')
+                if status_is(response, 'RENEWED'):
+                    diagnostics.renewal(started_at, started, status='RENEWED')
+                    continue
+                status = 'LOST' if status_is(response, 'LOST') else 'INVALID_RESPONSE'
+                diagnostics.renewal(started_at, started, status=status)
+            except asyncio.CancelledError:
+                diagnostics.renewal(started_at, started, status='CANCELLED')
+                raise
+            except GenerationRPCError as exc:
+                status = 'INVALID_RESPONSE' if exc.category == 'INVALID_RESPONSE' else 'ERROR'
+                diagnostics.renewal(started_at, started, status=status,
+                                    exception_category=exc.category, http_status=exc.http_status)
+            except HTTPException as exc:
+                category = 'CONTEXT_REJECTED' if exc.status_code in (403, 409) else 'OTHER_EXCEPTION'
+                diagnostics.renewal(started_at, started, status='ERROR',
+                                    exception_category=category, http_status=getattr(exc, 'rpc_http_status', None))
+            except Exception:
+                diagnostics.renewal(started_at, started, status='ERROR', exception_category='OTHER_EXCEPTION')
+            lost = True
+            parent.cancel()
+            return
 
     pulse=asyncio.create_task(heartbeat())
     try:

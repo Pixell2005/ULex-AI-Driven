@@ -5,6 +5,7 @@ import { useApp } from "../../context/AppContext";
 import { useNavigate, useLocation } from "react-router";
 import { AlertCircle } from "lucide-react";
 import { UserSafeError } from "../../lib/errors";
+import { panelistSavedOnly } from "../../lib/panelist-mode";
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -15,6 +16,7 @@ export default function Result() {
   const userId = user?.id;
   const [verified, setVerified] = useState<{ userId: string; sessionId: string; data: EvaluateResponse } | null>(null);
   const [reviewError, setReviewError] = useState("");
+  const incompleteMessage = panelistSavedOnly ? "This practice has not been completed." : "This practice has not been completed. Open it from History or start another practice.";
   const sessionId = new URLSearchParams(location.search).get("session") ?? location.state?.sessionId;
   const [loadingReview, setLoadingReview] = useState(Boolean(sessionId));
   useEffect(() => {
@@ -24,11 +26,11 @@ export default function Result() {
       getPracticeReview(sessionId).then(data => {
         if (active && data.session_id === sessionId) setVerified({ userId, sessionId, data });
       })
-        .catch(error => { if (active) setReviewError(error instanceof UserSafeError && error.status === 409 ? "This practice has not been completed. Open it from History or start another practice." : error instanceof UserSafeError && error.code === "ACCESS_DENIED" ? "You do not have permission to view this saved result." : error instanceof UserSafeError && error.code === "NOT_FOUND" ? "Practice session not found." : "Saved review could not be loaded. Open this session from History to retry."); })
+        .catch(error => { if (active) setReviewError(error instanceof UserSafeError && error.status === 409 ? incompleteMessage : error instanceof UserSafeError && error.code === "ACCESS_DENIED" ? "You do not have permission to view this saved result." : error instanceof UserSafeError && error.code === "NOT_FOUND" ? "Practice session not found." : "Saved review could not be loaded. Open this session from History to retry."); })
         .finally(() => { if (active) setLoadingReview(false); });
     }
     return () => { active = false; };
-  }, [sessionId, userId]);
+  }, [sessionId, userId, incompleteMessage]);
   // Render-time identity check hides the previous response before effects run.
   const saved = userId && verified?.userId === userId && verified.sessionId === sessionId ? verified.data : null;
   if (loadingReview && userId && !saved) return <div className="p-6 text-sm text-gray-500">Loading saved result…</div>;
@@ -45,10 +47,10 @@ export default function Result() {
             {reviewError || "This page shows results after completing a practice exercise."}
           </p>
           <button
-            onClick={() => navigate("/student/practice")}
+            onClick={() => navigate(panelistSavedOnly ? "/student/history" : "/student/practice")}
             className="bg-brand-600 text-white px-6 py-2.5 rounded-xl font-700 text-sm hover:bg-brand-700 transition-colors"
           >
-            Start a Practice
+            {panelistSavedOnly ? "View History" : "Start a Practice"}
           </button>
         </div>
       </div>

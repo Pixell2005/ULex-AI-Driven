@@ -1,4 +1,5 @@
 import { act } from "react";
+import { readFileSync } from "node:fs";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
@@ -19,6 +20,8 @@ import Dashboard from "../src/pages/student/Dashboard";
 import Progress from "../src/pages/student/Progress";
 import History from "../src/pages/student/History";
 import UniversityLogo from "../src/components/UniversityLogo";
+import ResultExperience from "../src/components/ResultExperience";
+import type { EvaluateResponse } from "../src/lib/backend";
 let host:HTMLDivElement,root:Root,router:ReturnType<typeof createMemoryRouter>|undefined;
 const session=(level:string|null,score:number|null,skill="reading")=>({id:crypto.randomUUID(),student_id:"student",material_id:"material",cefr_level_at_session:level,score,skill,created_at:"2026-10-28T12:00:00Z"});
 beforeEach(()=>{
@@ -31,6 +34,39 @@ async function mount(Page:typeof Dashboard|typeof Progress|typeof History){
  router=createMemoryRouter([{path:"/test",element:<Page/>}],{initialEntries:["/test"]});
  await act(async()=>root.render(<RouterProvider router={router!}/>));
 }
+
+const integrationTape = process.env.ULEX_MOCK_AI_TAPE;
+it.skipIf(!integrationTape)("renders disposable API results and persisted History and Progress for all 24 cases", async () => {
+ const tape = JSON.parse(readFileSync(integrationTape!, "utf8")) as {
+  owner: string;
+  rows: { level: string; skill: string; session: Record<string, unknown>; saved: EvaluateResponse }[];
+ };
+ expect(tape.rows).toHaveLength(24);
+ expect(new Set(tape.rows.map(row => `${row.skill}/${row.level}`)).size).toBe(24);
+ state.user = { id: tape.owner, name: "Fixture Student", level: "A2" };
+ state.rows = tape.rows.map(row => row.session);
+ await mount(History);
+ expect(host.querySelectorAll("tbody tr")).toHaveLength(24);
+ await act(async()=>root.render(<div/>));
+ router?.dispose();
+ for (const level of ["A1","A2","B1","B2","C1","C2"]) {
+  state.user = {...state.user, level};
+  const cohort = tape.rows.filter(row => row.level === level);
+  expect(cohort).toHaveLength(4);
+  const overall = Math.round(cohort.reduce((total,row) => total + row.saved.score, 0) / cohort.length);
+  for (const Page of [Dashboard, Progress]) {
+   await mount(Page);
+   expect(host.textContent).toContain(`${overall}%`);
+   await act(async()=>root.render(<div/>));
+   router?.dispose();
+  }
+ }
+ router=undefined;
+ for (const row of tape.rows) {
+  await act(async()=>root.render(<ResultExperience data={row.saved} onNavigate={()=>{}} />));
+  expect(host.textContent).toContain(`${row.saved.score}%`);
+ }
+});
 it.each(["A1","A2","B1","B2","C1","C2"])("cohort %s contains only its own completed scored sessions",level=>{
  const rows=[...["A1","A2","B1","B2","C1","C2"].map(l=>session(l,80)),session(level,null),session(null,100)];
  const original=JSON.stringify(rows);expect(currentLevelSessions(rows,level)).toHaveLength(1);expect(JSON.stringify(rows)).toBe(original);

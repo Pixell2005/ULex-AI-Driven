@@ -203,6 +203,8 @@ async def generate_exercise_endpoint(
         profile = supabase_get_one('profiles', {'id': _user.user_id}, 'id,role,status,cefr_level')
         if not profile or profile.get('status') != 'Active':
             raise HTTPException(403, 'An active profile is required.')
+        if settings.APP_ENV == 'staging-full' and profile.get('role') != 'student':
+            raise HTTPException(403, 'Full Staging practice requires an active Student profile.')
         level = profile.get('cefr_level')
         if level not in LEVELS:
             if profile.get('role') == 'student':

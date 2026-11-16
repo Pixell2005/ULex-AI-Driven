@@ -5,6 +5,7 @@ import { readAdminRows, type AdminClassRow } from "../../lib/admin-data";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { BookUser, Plus, Check, X, Mail, Phone, RefreshCw } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { stagingOnboardingHold } from "../../lib/panelist-mode";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -38,6 +39,7 @@ function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
   async function handleCreate() {
     setTouched({ name: true, email: true, phone: true });
     if (Object.keys(accountErrors(fields)).length || saving) return;
+    if (stagingOnboardingHold) { setError(stagingOnboardingHold); return; }
     setSaving(true);
     setError(null);
 

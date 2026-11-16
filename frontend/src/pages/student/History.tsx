@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { ChevronRight, Filter, BookOpen, Loader2, AlertCircle } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
+import { panelistSavedOnly } from "../../lib/panelist-mode";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -163,7 +164,7 @@ export default function History() {
               onClick={() => window.location.reload()}
               className="text-xs text-red-600 underline mt-2"
             >
-              Retry
+              {panelistSavedOnly ? "Reload History" : "Retry"}
             </button>
           </div>
         </div>
@@ -175,7 +176,7 @@ export default function History() {
               ? "No completed practice sessions yet."
               : "No practice sessions found for this filter."}
           </p>
-          {rows.length === 0 && (
+          {!panelistSavedOnly && rows.length === 0 && (
             <button
               onClick={() => navigate("/student/practice")}
               className="mt-3 text-sm text-brand-600 font-600 hover:text-brand-700"

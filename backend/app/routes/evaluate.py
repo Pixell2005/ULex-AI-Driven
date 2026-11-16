@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, model_serializer
 from app.services.supabase_service import supabase_get_one, supabase_update_one, supabase_select
 from app.services.openai_service import evaluate_writing, evaluate_speaking, EvaluationResult
 from app.core.auth import get_current_user, AuthenticatedUser
+from app.core.config import settings
 from app.core.authorization import _get_profile, require_matching_session_owner, require_student_session_owner
 from app.services.learning_review import objective_review, REVIEW_KEY, stored_review
 from app.services import speaking_state as speaking
@@ -275,6 +276,9 @@ async def _evaluate_owned_session(body, _user, stack, *, retry_ticket=None, spea
     if session_row is None:
         raise HTTPException(409, "Practice session changed or disappeared.")
     require_matching_session_owner(_user, session_row)
+    if (settings.APP_ENV == 'staging-full' and not settings.STAGING_LIVE_AI_ENABLED
+            and session_row.get('skill') in ('writing', 'speaking') and session_row.get('score') is None):
+        raise HTTPException(503, {'code': 'staging_feature_disabled', 'message': 'AI provider actions are disabled in Full Staging.'})
     if session_row.get('skill') == 'speaking':
         from app.services.speaking_lifecycle import require_active
         require_active(session_row)

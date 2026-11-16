@@ -5,6 +5,7 @@ import { Link, useNavigate, useLocation } from "react-router";
 import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import type { Role } from "../../context/AppContext";
+import { panelistSavedOnly } from "../../lib/panelist-mode";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -123,9 +124,9 @@ export default function Login() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-sm font-500 text-gray-700">Password</label>
-                <Link to="/forgot-password" className="text-xs text-brand-600 hover:text-brand-700 font-500">
+                {!panelistSavedOnly && <Link to="/forgot-password" className="text-xs text-brand-600 hover:text-brand-700 font-500">
                   Forgot password?
-                </Link>
+                </Link>}
               </div>
               <div className="relative">
                 <input
@@ -155,12 +156,12 @@ export default function Login() {
           </form>
         </div>
 
-        <p className="text-center text-sm text-gray-500 mt-6">
+        {panelistSavedOnly ? <p className="text-center text-sm text-gray-500 mt-6">Sign in with your assigned panelist demo account.</p> : <p className="text-center text-sm text-gray-500 mt-6">
           New student?{" "}
           <Link to="/register" className="text-brand-600 font-600 hover:text-brand-700">
             Create an account
           </Link>
-        </p>
+        </p>}
       </div>
       </div>
     </div>

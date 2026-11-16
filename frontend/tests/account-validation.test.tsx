@@ -2,7 +2,7 @@
 import { File } from 'node:buffer';
 import { describe, expect, it, vi } from 'vitest';
 import { accountErrors, nameError, emailError, phoneError, nimError, normalizePhone, paymentFileError, paymentContentError, PAYMENT_MAX_BYTES } from '../../supabase/functions/_shared/account-validation';
-import { submitRegistration } from '../../supabase/functions/_shared/registration-submit';
+import { submitRegistration as submitWithIntake } from '../../supabase/functions/_shared/registration-submit';
 import { approveRegistration } from '../../supabase/functions/_shared/registration-approval';
 const valid={name:'  Fixture  ',email:' Fixture@Example.invalid ',nim:'4413',phone:'0812-3456-7890'};
 const png=()=>new File([new Uint8Array([137,80,78,71,13,10,26,10,1,2,3,4])],'fixture.png',{type:'image/png'});
@@ -24,15 +24,20 @@ function request(fields:Record<string,unknown>=valid,proof:File|null=png()){
  return new Request('https://offline.invalid',{method:'POST',body:form});
 }
 function service(){const upload=vi.fn().mockResolvedValue({error:null}),remove=vi.fn().mockResolvedValue({error:null}),insert=vi.fn().mockResolvedValue({error:null});const factory=vi.fn(()=>({storage:{from:vi.fn(()=>({upload,remove}))},from:vi.fn(()=>({insert}))}));return{upload,remove,insert,factory};}
+function submitRegistration(req: Request, factory: () => unknown) {
+ const signal = new AbortController().signal;
+ return submitWithIntake(req, factory, { signal, bodySignal: signal, claim: async () => "allowed" });
+}
 describe('Pending-only intake with mocked services',()=>{
  it.each([{...valid,name:'!!!'},{...valid,email:'daniel'},{...valid,phone:'0987654'},{...valid,nim:'!!!'}])('invalid bypass %j',async(fields)=>{const f=service();expect((await submitRegistration(request(fields),f.factory)).status).toBe(400);expect(f.factory).not.toHaveBeenCalled();});
  it('normalizes input and saves only Pending with own path',async()=>{const f=service();const r=await submitRegistration(request(),f.factory);expect(r.status).toBe(200);expect(f.insert).toHaveBeenCalledWith({...valid,name:'Fixture',email:'fixture@example.invalid',phone:'081234567890',payment_status:'Pending',status:'Pending',payment_proof_url:expect.stringMatching(/^[0-9a-f-]{36}\.png$/)});expect(f.upload).toHaveBeenCalledOnce();});
  it('missing/forged proof rejected before client',async()=>{for(const proof of [null,new File(['x'],'x.png',{type:'image/png'}),new File(['x'],'x.svg',{type:'image/svg+xml'})]){const f=service();expect((await submitRegistration(request(valid,proof),f.factory)).status).toBe(400);expect(f.factory).not.toHaveBeenCalled();}});
  it('cannot smuggle approval status',async()=>{const f=service();expect((await submitRegistration(request({...valid,status:'Approved'}),f.factory)).status).toBe(400);expect(f.factory).not.toHaveBeenCalled();});
  it('bounds body independently of Content-Length',async()=>{const f=service();const req=new Request('https://offline.invalid',{method:'POST',headers:{'content-type':'multipart/form-data; boundary=x'},body:new Uint8Array(PAYMENT_MAX_BYTES+65537)});expect((await submitRegistration(req,f.factory)).status).toBe(413);expect(f.factory).not.toHaveBeenCalled();});
- it('duplicate returns field errors and removes own proof',async()=>{const f=service();f.insert.mockResolvedValue({error:{code:'23505'}});const res=await submitRegistration(request(),f.factory);expect(res.status).toBe(409);expect((await res.json()).field_errors.nim).toBeTruthy();expect(f.remove).toHaveBeenCalledWith([f.upload.mock.calls[0][0]]);});
+ it('duplicate returns field errors and removes own proof',async()=>{const f=service();f.insert.mockResolvedValue({status:409,error:{code:'23505'}});const res=await submitRegistration(request(),f.factory);expect(res.status).toBe(409);expect((await res.json()).field_errors.nim).toBeTruthy();expect(f.remove).toHaveBeenCalledWith([f.upload.mock.calls[0][0]]);});
  it('upload failure stops before insert',async()=>{const f=service();f.upload.mockResolvedValue({error:{message:'offline'}});expect((await submitRegistration(request(),f.factory)).status).toBe(502);expect(f.insert).not.toHaveBeenCalled();});
  it('ambiguous insert does not delete possibly committed proof',async()=>{const f=service();f.insert.mockRejectedValue(new Error('offline'));const res=await submitRegistration(request(),f.factory);expect(res.status).toBe(502);expect((await res.json()).error).toContain('unconfirmed');expect(f.remove).not.toHaveBeenCalled();});
+ it('resolved PostgREST transport error does not delete proof',async()=>{const f=service();f.insert.mockResolvedValue({status:0,error:{code:''}});const res=await submitRegistration(request(),f.factory);expect(res.status).toBe(502);expect((await res.json()).error).toContain('unconfirmed');expect(f.remove).not.toHaveBeenCalled();});
 });
 describe('optional Class orchestration',()=>{
  it('manual review required before RPC/invite',async()=>{const rpc=vi.fn(),inviteUserByEmail=vi.fn();await expect(approveRegistration({rpc},{inviteUserByEmail} as any,'reg',null,'https://offline.invalid')).rejects.toMatchObject({status:400});expect(rpc).not.toHaveBeenCalled();expect(inviteUserByEmail).not.toHaveBeenCalled();});

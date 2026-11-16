@@ -7,6 +7,7 @@ import SpeakingSavedResult from "./SpeakingSavedResult";
 import ListeningResultReview from "./ListeningResultReview";
 import ReadingResultReview from "./ReadingResultReview";
 import { writingBand } from "../lib/writing-band";
+import { panelistSavedOnly } from "../lib/panelist-mode";
 
 // Presentation only: data must come from the owning Student's completed review.
 export default function ResultExperience({ data, onNavigate, ownerId }: { data: EvaluateResponse; onNavigate: (path: string) => void; ownerId?: string }) {
@@ -51,8 +52,8 @@ export default function ResultExperience({ data, onNavigate, ownerId }: { data: 
     {data.skill === "listening" ? <ListeningResultReview key={data.session_id} data={data} review={model.review} />
       : data.skill === "reading" ? <ReadingResultReview data={data} review={model.review} />
       : <LearningReview review={model.review} skill={data.skill} audioReviewAvailable={reviewAudioAvailable(data)} writingData={data.skill === "writing" ? data : undefined} ownerId={ownerId} />}
-    <nav aria-label="Next practice actions" className="space-y-3">
-      <button onClick={() => onNavigate("/student/practice")} className="w-full bg-brand-600 text-white py-3 px-4 rounded-xl font-700 text-sm hover:bg-brand-700 transition-colors flex items-center justify-center gap-2">Try Another Practice <ArrowRight size={16} /></button>
+    <nav aria-label={panelistSavedOnly ? "Saved result actions" : "Next practice actions"} className="space-y-3">
+      {!panelistSavedOnly && <button onClick={() => onNavigate("/student/practice")} className="w-full bg-brand-600 text-white py-3 px-4 rounded-xl font-700 text-sm hover:bg-brand-700 transition-colors flex items-center justify-center gap-2">Try Another Practice <ArrowRight size={16} /></button>}
       <button onClick={() => onNavigate("/student/history")} className="w-full bg-gray-100 text-gray-700 py-3 px-4 rounded-xl font-600 text-sm hover:bg-gray-200 transition-colors">View History</button>
     </nav>
   </div>;

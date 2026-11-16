@@ -24,6 +24,7 @@ EVALUATION_COORDINATION_MESSAGES = {
 }
 
 ALLOWED = frozenset(GENERATION_COORDINATION_MESSAGES.values()) | frozenset(EVALUATION_COORDINATION_MESSAGES.values()) | frozenset({
+    'AI provider actions are disabled in Full Staging.',
     'Writing assessment could not be completed reliably. Please retry.',
     'Recording is empty. Please record again.',
     'This recording format is not supported.',
@@ -142,7 +143,7 @@ ALLOWED = frozenset(GENERATION_COORDINATION_MESSAGES.values()) | frozenset(EVALU
     'session_id must be a valid UUID.',
 })
 
-ALLOWED_CODES = frozenset(GENERATION_COORDINATION_MESSAGES) | frozenset(EVALUATION_COORDINATION_MESSAGES) | frozenset(['generation_invalid', 'generation_unavailable', 'material_insufficient', 'material_unavailable', 'material_unreadable', 'practice_unavailable', 'practice_unconfirmed'])
+ALLOWED_CODES = frozenset(GENERATION_COORDINATION_MESSAGES) | frozenset(EVALUATION_COORDINATION_MESSAGES) | frozenset(['generation_invalid', 'generation_unavailable', 'material_insufficient', 'material_unavailable', 'material_unreadable', 'practice_unavailable', 'practice_unconfirmed', 'staging_feature_disabled'])
 
 def message_for(status):
     if status in (401, 403): return "You do not have permission to access this resource."

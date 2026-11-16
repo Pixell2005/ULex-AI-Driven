@@ -2,6 +2,7 @@ import UniversityLogo from "../../components/UniversityLogo";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { supabase } from "../../lib/supabase";
+import { stagingEmailHold } from "../../lib/panelist-mode";
 import { Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
 
 export default function ForgotPassword() {
@@ -16,6 +17,7 @@ export default function ForgotPassword() {
     if (pending.current) return;
     const address = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) { setError("Enter a valid email address."); return; }
+    if (stagingEmailHold) { setError(stagingEmailHold); return; }
     pending.current = true; setLoading(true); setError("");
     try {
       const { error: providerError } = await supabase.auth.resetPasswordForEmail(address, {

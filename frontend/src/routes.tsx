@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 import Landing from "./pages/auth/Landing";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
@@ -7,6 +7,7 @@ import ResetPassword from "./pages/auth/ResetPassword";
 import AcceptInvite from "./pages/auth/AcceptInvite";
 import AppShell from "./components/layout/AppShell";
 import RequireRole from "./components/auth/RequireRole";
+import { panelistSavedOnly } from "./lib/panelist-mode";
 
 // ── Dev / test pages (not in production navigation) ──────────────────────────
 import AITest from "./pages/dev/AITest";
@@ -46,7 +47,7 @@ import AdminRecommendations from "./pages/admin/Recommendations";
 import RecommendationReview from "./pages/admin/RecommendationReview";
 import AdminProfile from "./pages/admin/Profile";
 
-export const router = createBrowserRouter([
+const standardRoutes: RouteObject[] = [
   { path: "/", Component: Landing },
   { path: "/login", Component: Login },
   { path: "/register", Component: Register },
@@ -109,4 +110,26 @@ export const router = createBrowserRouter([
   ] : []),
 
   { path: "*", element: <Navigate to="/" replace /> },
-]);
+];
+
+export const appRoutes: RouteObject[] = panelistSavedOnly ? [
+  { path: "/login", Component: Login },
+  {
+    path: "/student",
+    element: <RequireRole role="student"><AppShell /></RequireRole>,
+    children: [
+      { index: true, element: <Navigate to="history" replace /> },
+      { path: "history", Component: History },
+      { path: "history/:id", Component: PracticeDetail },
+      { path: "result", Component: Result },
+      { path: "*", element: <Navigate to="/student/history" replace /> },
+    ],
+  },
+  ...(["teacher", "admin"] as const).map(role => ({
+    path: `/${role}/*`,
+    element: <RequireRole role={role}><AppShell /></RequireRole>,
+  })),
+  { path: "*", element: <Navigate to="/login" replace /> },
+] : standardRoutes;
+
+export const router = createBrowserRouter(appRoutes);

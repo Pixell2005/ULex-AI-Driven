@@ -15,6 +15,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router";
 import { Sparkles, Eye, EyeOff, CheckCircle2, AlertCircle } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { stagingOnboardingHold } from "../../lib/panelist-mode";
 import type { Session } from "@supabase/supabase-js";
 
 type PageState = "loading" | "form" | "success" | "error";
@@ -91,6 +92,7 @@ export default function AcceptInvite() {
       setFormError("Passwords do not match.");
       return;
     }
+    if (stagingOnboardingHold) { setFormError(stagingOnboardingHold); return; }
 
     setSubmitting(true);
 

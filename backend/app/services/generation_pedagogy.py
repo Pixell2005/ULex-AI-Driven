@@ -24,6 +24,13 @@ LEVEL_DEMAND = {
         'Discriminate closely competing interpretations through precise scope, stance, qualifications or rhetorical effects. Integrate evidence and critically evaluate what a claim warrants, including assumptions only when licensed by the context.',
         'Probe fine contextual differences in commitment, register, connotation or rhetorical function. An isolated easy synonym, technical term or rare word alone does not establish C2 demand.'),
 }
+LISTENING_B2_DEMAND = (
+    ' Judge the five questions as a set. A set answerable entirely by matching isolated facts or repeated wording '
+    'is too easy for B2, even if some questions are labelled as inference. B2 demand can come from following a line '
+    'of reasoning or interpreting a viewpoint and its qualifications. For example, ask why a speaker recommends '
+    'further testing despite a favourable result when the audio explains a limitation. Clear language, familiar '
+    'topics and explicit signposts can carry that demand. Individual questions about details can belong in a B2 set.'
+)
 SKILL_DEMAND = {
     'reading': 'Assess comprehension of the exact visible passage. At advanced levels, use the relationships and distinctions actually supported by that passage; five easy retrieval items do not become advanced by labelling them C2.',
     'listening': 'Assess understanding of the script that is actually spoken. Advanced challenge can involve supported stance, linked arguments and qualifications; never require private speaker labels, visual layout or PDF-only facts.',
@@ -55,6 +62,8 @@ SOURCE_FIT = (
 
 def policy(skill, level):
     demand, vocabulary = LEVEL_DEMAND[level]
+    if skill == 'listening' and level == 'B2':
+        demand += LISTENING_B2_DEMAND
     return {'version': 1, 'skill': skill, 'level': level, 'cognitive_demand': demand,
             'vocabulary_demand': vocabulary if skill in ('reading', 'listening') else PRODUCTIVE_VOCABULARY[level],
             'skill_demand': SKILL_DEMAND[skill],

@@ -1,11 +1,22 @@
 """
 ULex Backend — Application configuration.
 
-All settings are read from environment variables (or a .env file).
-No secrets are hardcoded here.
+Development reads the environment and .env. Local staging uses a separate file.
 """
 
+import os
+import re
+from pathlib import Path
+
+from dotenv import dotenv_values
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+STAGING_URL = "https://ykliudmkzuisbuesopel.supabase.co"
+STAGING_ENV_FILE = Path(__file__).resolve().parents[2] / ".env.staging.local"
+MOCK_AI_ENV = "local-mock-ai"
+MOCK_AI_SUPABASE_URL = "http://127.0.0.1:54321"
+MOCK_AI_ENV_FILE = STAGING_ENV_FILE.with_name(".env.mock-ai.local")
 
 
 class Settings(BaseSettings):
@@ -23,6 +34,8 @@ class Settings(BaseSettings):
     # Requires reviewed migration 012 and a coordinated ALL-worker rollout.
     # No fallback to unclaimed work if enabled but its RPCs are unavailable.
     GENERATION_SINGLE_FLIGHT_ENABLED: bool = False
+    PANELIST_SAVED_ONLY_MODE: bool = False
+    STAGING_LIVE_AI_ENABLED: bool = False
     API_HOST: str = "0.0.0.0"
     API_PORT: int = 8000
 
@@ -77,5 +90,96 @@ class Settings(BaseSettings):
     SPEAKING_STT_MODEL: str = "gpt-transcribe"
 
 
+class StagingSettings(Settings):
+    model_config = SettingsConfigDict(env_file=None, hide_input_in_errors=True)
+
+    @classmethod
+    def settings_customise_sources(cls, settings_cls, init_settings, env_settings, dotenv_settings, file_secret_settings):
+        return (init_settings,)
+
+
+def load_staging_settings(path: Path, *, full: bool = False) -> Settings:
+    if any(name.upper() == "OPENAI_API_KEY" and value for name, value in os.environ.items()):
+        raise RuntimeError("Clear OPENAI_API_KEY from the shell before starting ULex staging.")
+    if not path.is_file():
+        raise RuntimeError("Missing backend/.env.staging.local for ULex staging.")
+    try:
+        with path.open(encoding="utf-8-sig") as stream:
+            values = dotenv_values(stream=stream, interpolate=False)
+    except (OSError, UnicodeError):
+        raise RuntimeError("Could not read backend/.env.staging.local for ULex staging.") from None
+    if values.keys() - {"SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "STAGING_LIVE_AI_ENABLED",
+                        "OPENAI_API_KEY", "GENERATION_DIAGNOSTICS"}:
+        raise RuntimeError("Backend staging config contains an unsupported setting.")
+    if values.get("SUPABASE_URL") != STAGING_URL:
+        raise RuntimeError("Backend staging SUPABASE_URL must match the pinned staging project.")
+    key = values.get("SUPABASE_SERVICE_ROLE_KEY") or ""
+    if not re.fullmatch(r"sb_secret_[A-Za-z0-9_-]+", key):
+        raise RuntimeError("Supply a staging sb_secret_ key in backend/.env.staging.local.")
+    opt_in = values.get("STAGING_LIVE_AI_ENABLED", "false")
+    if opt_in not in ("true", "false"):
+        raise RuntimeError("STAGING_LIVE_AI_ENABLED must be true or false in backend/.env.staging.local.")
+    diagnostics = values.get("GENERATION_DIAGNOSTICS", "false")
+    if diagnostics not in ("true", "false"):
+        raise RuntimeError("GENERATION_DIAGNOSTICS must be true or false in backend/.env.staging.local.")
+    if "OPENAI_API_KEY" in values and "STAGING_LIVE_AI_ENABLED" not in values:
+        raise RuntimeError("Set STAGING_LIVE_AI_ENABLED explicitly when configuring an OpenAI key for staging.")
+    live_ai = full and opt_in == "true"
+    openai_key = values.get("OPENAI_API_KEY") or ""
+    if live_ai and (not openai_key or any(char.isspace() for char in openai_key)):
+        raise RuntimeError("Full Staging live AI requires an OpenAI key in backend/.env.staging.local.")
+    return StagingSettings(
+        APP_ENV="staging-full" if full else "staging",
+        SUPABASE_URL=STAGING_URL,
+        SUPABASE_SERVICE_ROLE_KEY=key,
+        API_HOST="127.0.0.1",
+        API_PORT=8101 if full else 8100,
+        CORS_ORIGINS_STR=f"http://127.0.0.1:{8544 if full else 8543}",
+        STAGING_LIVE_AI_ENABLED=live_ai,
+        OPENAI_API_KEY=openai_key if live_ai else "",
+        PANELIST_SAVED_ONLY_MODE=not full,
+        GENERATION_SINGLE_FLIGHT_ENABLED=live_ai,
+        LISTENING_NEW_GENERATION_DISABLED=not live_ai,
+        LISTENING_HYBRID_PILOT=False,
+        GENERATION_DIAGNOSTICS=full and diagnostics == "true",
+        GENERATION_DEEP_DIAGNOSTICS=False,
+    )
+
+
+def load_mock_ai_settings(path: Path) -> Settings:
+    if any(name.upper() == "OPENAI_API_KEY" and value for name, value in os.environ.items()):
+        raise RuntimeError("Clear OPENAI_API_KEY before starting the offline AI profile.")
+    try:
+        with path.open(encoding="utf-8-sig") as stream:
+            values = dotenv_values(stream=stream, interpolate=False)
+    except (OSError, UnicodeError):
+        raise RuntimeError("Create backend/.env.mock-ai.local for the disposable local Supabase stack.") from None
+    if values.keys() != {"SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"} or values["SUPABASE_URL"] != MOCK_AI_SUPABASE_URL:
+        raise RuntimeError("The offline AI profile accepts only the pinned loopback Supabase URL and its local key.")
+    key = values["SUPABASE_SERVICE_ROLE_KEY"] or ""
+    if not re.fullmatch(r"sb_secret_[A-Za-z0-9_-]+|[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+", key):
+        raise RuntimeError("Supply the service credential from the disposable local Supabase stack.")
+    return StagingSettings(
+        APP_ENV=MOCK_AI_ENV, SUPABASE_URL=MOCK_AI_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY=key,
+        API_HOST="127.0.0.1", API_PORT=8102, CORS_ORIGINS_STR="http://127.0.0.1:8545",
+        OPENAI_API_KEY="", GENERATION_SINGLE_FLIGHT_ENABLED=True, LISTENING_NEW_GENERATION_DISABLED=False,
+        LISTENING_HYBRID_PILOT=False, GENERATION_DIAGNOSTICS=False, GENERATION_DEEP_DIAGNOSTICS=False,
+    )
+
+
+def load_settings() -> Settings:
+    environment = os.environ.get("APP_ENV", "").strip().lower()
+    if environment == MOCK_AI_ENV:
+        return load_mock_ai_settings(MOCK_AI_ENV_FILE)
+    if environment in {"staging", "staging-full"}:
+        return load_staging_settings(STAGING_ENV_FILE, full=environment == "staging-full")
+    normal = Settings()
+    if normal.APP_ENV.strip().lower() == MOCK_AI_ENV:
+        raise RuntimeError("Start the offline AI profile with backend/run_mock_ai.py.")
+    if normal.APP_ENV.strip().lower() in {"staging", "staging-full"}:
+        raise RuntimeError("Select staging with APP_ENV=staging in the process or use backend/run_staging.py.")
+    return normal
+
+
 # Module-level singleton used by the rest of the app
-settings = Settings()
+settings = load_settings()

@@ -39,6 +39,9 @@ export function safeError(error: unknown, status?: number, retryAfter?: string |
   if (status === 409 && backendCode === "evaluation_retry_required") return new UserSafeError("EVALUATION_RETRY_REQUIRED", status);
   if (status === 409 && backendCode === "evaluation_context_changed") return new UserSafeError("EVALUATION_CONFLICT", status);
   if (status === 503 && backendCode === "evaluation_coordination_unavailable") return new UserSafeError("EVALUATION_UNAVAILABLE", status);
+  if (status === 503 && backendCode === "panelist_saved_only") return new UserSafeError("TEMPORARY_SERVICE", status, "This demo only supports saved results. Open History to view completed practice.");
+  if (status === 503 && backendCode === "staging_feature_disabled") return new UserSafeError("TEMPORARY_SERVICE", status, "AI provider actions are disabled in Full Staging.");
+  if (status === 503 && backendCode === "staging_email_blocked") return new UserSafeError("TEMPORARY_SERVICE", status, "Staging email and account setup require separate approval.");
   if (status === 409 && backendCode === "generation_in_progress") return new UserSafeError("VALIDATION", status, "This exercise is already being prepared. Wait, then retry this same practice.");
   if (status === 409 && backendCode === "speaking_generation_recovery_required") return new UserSafeError("VALIDATION", status, "Speaking generation needs recovery. Check History for a saved result or contact support before starting another attempt.");
   if (status === 409 && backendCode === "speaking_generation_pending") return new UserSafeError("VALIDATION", status, "An unfinished Speaking practice exists. Choose Resume or Start New.");

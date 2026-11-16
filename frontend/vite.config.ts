@@ -4,19 +4,26 @@ import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
+import { localStagingConfig } from './vite.staging'
 
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
+  const staging = mode === 'staging' || mode === 'staging-full' || mode === 'local-mock-ai'
+    ? localStagingConfig(__dirname, mode) : undefined
 
   return {
-    base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
+    base: staging?.base ?? (process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/'),
+    envDir: staging?.envDir,
+    envPrefix: staging?.envPrefix,
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
+      ...staging?.build,
     },
     plugins: [
+      ...(staging?.plugins ?? []),
       react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
@@ -34,10 +41,12 @@ export default defineConfig(({ mode }) => {
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
       watch: { ignored: ['**/.figma/**'] },
+      ...staging?.server,
     },
     preview: {
       host: '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
+      ...staging?.preview,
     },
   }
 })

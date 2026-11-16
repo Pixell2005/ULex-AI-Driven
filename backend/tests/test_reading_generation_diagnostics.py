@@ -63,6 +63,55 @@ class DiagnosticsTests(unittest.TestCase):
             if expected != 200: self.assertIsNone(h.row)
             return record, response.json(), len(h.calls)
 
+    def test_full_staging_matches_development_and_reports_the_actual_rejection(self):
+        settings = native.settings
+        for code, configure, calls, schema, verifier in (
+            ('JSON_INVALID', lambda h: setattr(h, 'wire_mode', 'bad_json'), 1, 'NOT_REACHED', 'NOT_REACHED'),
+            ('GENERATOR_SCHEMA_INVALID', lambda h: h.data.pop('objective'), 1, 'FAIL', 'NOT_REACHED'),
+            ('EVIDENCE_NOT_IN_PASSAGE', lambda h: h.data['questions'][0].update(evidence='PRIVATE_EVIDENCE'),
+             1, 'PASS', 'NOT_REACHED'),
+            ('VERIFIER_SCHEMA_INVALID', lambda h: h.decision.pop('verdict'), 2, 'PASS', 'NOT_REACHED'),
+            ('VERIFIER_REJECTED', lambda h: h.decision.update(verdict='UNSUPPORTED', pdf_support=False),
+             2, 'PASS', 'UNSUPPORTED'),
+        ):
+            with self.subTest(code=code):
+                responses = []
+                for environment in ('development', 'staging-full'):
+                    traces = []
+                    with patch.multiple(settings, APP_ENV=environment, STAGING_LIVE_AI_ENABLED=True,
+                                        PANELIST_SAVED_ONLY_MODE=False, GENERATION_DIAGNOSTICS=True,
+                                        GENERATION_DEEP_DIAGNOSTICS=True), Harness('A2') as h, \
+                            patch.object(diag, '_emit', side_effect=traces.append), \
+                            patch.object(diag.deep, 'start', return_value=None) as deep_start:
+                        configure(h)
+                        h.browser.headers.update({'Authorization': 'Bearer PRIVATE_JWT', 'Cookie': 'PRIVATE_COOKIE'})
+                        response = h.generate()
+                        self.assertEqual(response.status_code, 422)
+                        self.assertEqual(len(h.calls), calls)
+                        self.assertIsNone(h.row)
+                        responses.append((response.json(), copy.deepcopy(h.calls)))
+                    self.assertEqual(len(traces), 1)
+                    trace = traces[0]
+                    self.assertEqual(trace['request_id'], response.headers['X-ULex-Request-ID'])
+                    self.assertEqual(trace['application_error_code'], 'generation_invalid')
+                    self.assertEqual(trace['cefr'], 'A2')
+                    self.assertEqual(trace['provider_call_count'], calls)
+                    attempt = trace['reading_native']['attempts'][0]
+                    self.assertEqual(attempt['local_validation_rejection_code'], code)
+                    self.assertEqual(attempt['schema_validation_status'], schema)
+                    self.assertEqual(attempt['verifier_verdict_category'], verifier)
+                    self.assertEqual(attempt['verifier_call_started'], calls == 2)
+                    if environment == 'staging-full':
+                        deep_start.assert_not_called()
+                        self.assertEqual(trace['environment'], environment)
+                        self.assertNotIn('action_id', trace)
+                        self.assertNotIn('material_id', trace)
+                        serialized = json.dumps(trace)
+                        for private in ('PRIVATE_', 'offline-placeholder', 'student@example.invalid',
+                                        'file_data', 'source_quote', h.data['passage']):
+                            self.assertNotIn(private, serialized)
+                self.assertTrue(responses[0] == responses[1], 'Full Staging changed the request or public response.')
+
     def test_success_attempt_roles_counts_parse_schema_and_persistence(self):
         record, _, count = self.run_case(expected=200)
         self.assertEqual(count, 2)
