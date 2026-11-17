@@ -5,6 +5,7 @@ Synthetic model verdicts test transport/control flow, not PDF comprehension.
 import asyncio
 import base64
 import copy
+from contextlib import redirect_stdout
 import hashlib
 import io
 import json
@@ -46,7 +47,7 @@ def supported(count=1):
 
 
 def route(*, level='B1', candidate=CANDIDATE, verdict=None, invalid=0, wire=None, error=None,
-          pdf=PDF, authorized=True, recovery=None, storage_error=False, provider_status=None):
+          pdf=PDF, authorized=True, recovery=None, storage_error=False, provider_status=None, production=False):
     calls=[]; traces=[]; clients=[]; prior=dict(app.dependency_overrides)
     def respond(request):
         payload=json.loads(request.content); calls.append(payload)
@@ -72,7 +73,9 @@ def route(*, level='B1', candidate=CANDIDATE, verdict=None, invalid=0, wire=None
     from fastapi import HTTPException
     app.dependency_overrides[get_current_user]=lambda:IDENTITY
     try:
-        with patch.object(settings,'APP_ENV','test'),patch.object(settings,'GENERATION_DIAGNOSTICS',True),\
+        with patch.object(settings,'APP_ENV','production' if production else 'test'),\
+             patch.object(settings,'GENERATION_DIAGNOSTICS',not production),\
+             patch.object(settings,'GENERATION_PRODUCTION_DIAGNOSTICS',production),\
              patch.object(settings,'OPENAI_API_KEY','synthetic'),patch.object(settings,'WRITING_GENERATION_MODEL','gpt-5.5'),patch.object(settings,'WRITING_VERIFIER_MODEL','gpt-5.5'),\
              patch.object(diag,'_emit',side_effect=lambda v:traces.append(copy.deepcopy(v))),\
              patch.object(provider,'AsyncOpenAI',side_effect=construct),\
@@ -86,7 +89,7 @@ def route(*, level='B1', candidate=CANDIDATE, verdict=None, invalid=0, wire=None
              patch('app.services.writing_source.select_writing_source',side_effect=AssertionError('LOCAL_WINDOWS_FORBIDDEN')),TestClient(app) as browser:
             result=browser.post('/api/ai/exercise',json={'material_id':MATERIAL,'action_id':SESSION,'skill':'writing','level':'C2'})
         assert all(c.max_retries==0 and c.timeout==90.0 for c in clients)
-        return result,traces[-1],calls,[c for c in persisted.call_args_list if c.args[0]=='persist_generated_practice'],download.call_count
+        return result,traces[-1] if traces else None,calls,[c for c in persisted.call_args_list if c.args[0]=='persist_generated_practice'],download.call_count
     finally:
         app.dependency_overrides.clear();app.dependency_overrides.update(prior)
 
@@ -124,13 +127,55 @@ class NativePDFTests(unittest.TestCase):
                 self.assertEqual((response.status_code,len(calls),len(saved)),(200,2,1))
                 self.assertEqual(response.json()['level'],level)
 
-    def test_invalid_generator_structure_retry_reserves_verifier_slot(self):
-        response,_,calls,saved,_=route(invalid=1)
-        self.assertEqual((response.status_code,len(calls),len(saved)),(200,3,1))
+    def test_invalid_generator_structure_stops_before_verifier(self):
+        response,trace,calls,saved,_=route(invalid=1)
+        self.assertEqual((response.status_code,len(calls),len(saved)),(422,1,0))
+        self.assertEqual(trace['writing_native_pdf']['reason'], 'TASK_INVALID')
 
-    def test_two_invalid_generators_do_not_dispatch_fourth_or_unverified_fallback(self):
-        response,_,calls,saved,_=route(invalid=9)
-        self.assertEqual((response.status_code,len(calls),len(saved)),(422,2,0))
+    def test_cefr_rejection_stays_fail_closed_for_every_level(self):
+        for level in ('A1', 'A2', 'B1', 'B2', 'C1', 'C2'):
+            for decision in ({**supported(), 'verdict':'UNSUPPORTED', 'reason':'CEFR_MISMATCH'},
+                             {**supported(), 'cefr_suitable':False}):
+                with self.subTest(level=level, decision=decision['verdict']):
+                    response,_,calls,saved,_=route(level=level, verdict=decision)
+                    self.assertEqual((response.status_code,len(calls),len(saved)),(422,2,0))
+                    packets = [json.loads(call['input'][0]['content'][1]['text']) for call in calls]
+                    for packet in packets:
+                        self.assertEqual(packet['cefr'], level)
+                        self.assertEqual(packet['level_rule'], packet['pedagogy']['cognitive_demand'])
+                    self.assertEqual(packets[0]['level_rule'], packets[1]['level_rule'])
+
+    def test_production_cefr_rejection_emits_only_safe_failed_checks_and_indexes(self):
+        output = io.StringIO()
+        decision = {**supported(), 'verdict':'UNSUPPORTED', 'reason':'CEFR_MISMATCH', 'cefr_suitable':False,
+                    'requirements':[{'id':'R1', 'verdict':'UNSUPPORTED', 'student_answerable':True}]}
+        with redirect_stdout(output):
+            response,trace,calls,saved,_=route(level='B2', verdict=decision, production=True)
+        self.assertEqual((response.status_code,trace,len(calls),len(saved)),(422,None,2,0))
+        line, = output.getvalue().splitlines()
+        entry = json.loads(line)
+        self.assertEqual(entry['event'], 'ulex_generation_invalid')
+        self.assertEqual(entry['reason_code'], 'CEFR_MISMATCH')
+        self.assertEqual(entry['failed_checks'], ['cefr_suitable'])
+        self.assertEqual(entry['failed_requirement_indexes'], [1])
+        self.assertNotIn(CANDIDATE['objective'], line)
+        self.assertNotIn(IDENTITY.user_id, line)
+
+    def test_production_writing_projection_bounds_and_types(self):
+        trace = diag.Trace()
+        trace.note({'skill':'writing', 'cefr':'B2'})
+        record = trace.data['writing_native_pdf'] = {
+            'failed_checks':['PRIVATE_PDF', 'cefr_suitable', 'cefr_suitable', {}, *([None] * 7), 'answerable'],
+            'failed_requirement_indexes':[True, 'PRIVATE_INDEX', 4, 4, 1],
+        }
+        summary = diag._production_summary(trace, '')
+        self.assertEqual(summary['failed_checks'], ['cefr_suitable'])
+        self.assertEqual(summary['failed_requirement_indexes'], [4])
+        self.assertNotIn('PRIVATE_', json.dumps(summary))
+        record.clear()
+        summary = diag._production_summary(trace, '')
+        self.assertIsNone(summary['failed_checks'])
+        self.assertIsNone(summary['failed_requirement_indexes'])
 
     def test_unsupported_uncertain_and_contradictory_flags_never_persist(self):
         for change in ({'verdict':'UNSUPPORTED','reason':'OBJECTIVE_UNSUPPORTED'},

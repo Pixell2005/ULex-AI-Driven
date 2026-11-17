@@ -169,9 +169,10 @@ class MatrixTests(unittest.TestCase):
                             else: listening_native.bound(h.row, h.rows)
         self.assertEqual(response.status_code, expected, (level, skill, topic, mode))
         self.assertEqual(persisted, int(expected == 200), (level, skill, topic, mode))
-        bound = 3 if skill == 'writing' else 4
+        bound = 2 if skill == 'writing' else 4
         self.assertLessEqual(len(packets), bound)
         if mode in ('bad_action', 'bad_profile'): self.assertEqual(len(packets), 0)
+        if skill == 'writing' and mode == 'schema': self.assertEqual(len(packets), 1)
         if expected == 200:
             self.assertEqual(response.json()['level'], level)
             self.assertEqual(len(packets), 2)
@@ -195,7 +196,10 @@ class MatrixTests(unittest.TestCase):
             supplied = json.loads(packet_text['text'])
             self.assertEqual(supplied['pedagogy'], pedagogical_policy(skill, level))
             self.assertEqual(supplied.get('cefr', supplied.get('level')), level)
-            if 'level_rule' in supplied:
+            if skill == 'writing':
+                self.assertEqual(supplied['level_rule'], supplied['pedagogy']['cognitive_demand'])
+                self.assertNotEqual(supplied['level_rule'], RULES[level][0])
+            elif 'level_rule' in supplied:
                 self.assertEqual(supplied['level_rule'], SPEAKING_RULES[level] if skill == 'speaking' else RULES[level][0])
             role = packet['text']['format']['name']
             is_verifier = 'support' in role or 'verifier' in role

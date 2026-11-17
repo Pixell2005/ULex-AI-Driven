@@ -482,6 +482,7 @@ def _production_summary(trace, railway_request_id):
     stage_name = data.get('final_stage')
     call_count = data['provider_call_count']
     reason = verdict = question_index = None
+    writing_checks = {}
     if skill in ('reading', 'listening'):
         if skill == 'reading':
             from app.core.reading_generation_diagnostics import CODES as reasons
@@ -516,11 +517,22 @@ def _production_summary(trace, railway_request_id):
                         if ordinal in ('Q1', 'Q2', 'Q3', 'Q4', 'Q5'):
                             question_index = int(ordinal[1]) - 1
     elif skill in ('writing', 'speaking'):
+        facts = data.get(f'{skill}_native_pdf', {})
         if skill == 'writing':
-            from app.services.writing_pdf import REASONS as reasons
+            from app.services.writing_pdf import REASONS as reasons, VERIFIER_FLAGS
+
+            checks = facts.get('failed_checks')
+            indexes = facts.get('failed_requirement_indexes')
+            writing_checks = {
+                'failed_checks': sorted({key for key in checks[:len(VERIFIER_FLAGS)]
+                                         if type(key) is str and key in VERIFIER_FLAGS})
+                if type(checks) is list else None,
+                'failed_requirement_indexes': sorted({index for index in indexes[:4]
+                                                      if type(index) is int and 1 <= index <= 4})
+                if type(indexes) is list else None,
+            }
         else:
             from app.services.speaking_pdf import REASONS as reasons
-        facts = data.get(f'{skill}_native_pdf', {})
         candidate = facts.get('reason')
         if candidate in reasons or candidate in ('TASK_INVALID', 'VERIFIER_CHECKS_FAILED'):
             reason = candidate
@@ -543,6 +555,7 @@ def _production_summary(trace, railway_request_id):
         'verifier_verdict': verdict if verdict in ('SUPPORTED', 'UNSUPPORTED', 'UNCERTAIN') else None,
         'question_index': question_index,
         'provider_call_count': call_count,
+        **writing_checks,
     }
 
 

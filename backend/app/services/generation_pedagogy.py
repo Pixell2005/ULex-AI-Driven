@@ -45,6 +45,17 @@ PRODUCTIVE_VOCABULARY = {
     'C1': 'Elicit flexible, context-appropriate language for nuanced stance and supported synthesis.',
     'C2': 'Elicit precise control of fine meaning, qualification and appropriate register; rare vocabulary is not a compulsory achievement.',
 }
+WRITING_DEMAND = {
+    'A1': 'Elicit short, simple written statements that convey concrete information about a familiar subject.',
+    'A2': 'Elicit a series of simple sentences that link everyday details, events or preferences with basic connectors.',
+    'B1': 'Elicit a straightforward connected text that develops familiar main points with relevant details or reasons.',
+    'B2': 'Elicit a clear, developed explanation or position. Require the writer to connect relevant details to reasons, '
+          'support a conclusion, or weigh plausible alternatives where the source permits. Listing isolated facts is insufficient.',
+    'C1': 'Elicit a well-structured treatment of a complex subject, developing and qualifying a position with relevant support '
+          'and a conclusion suited to the purpose and audience.',
+    'C2': 'Elicit a precisely organized treatment of a complex subject that integrates evidence, handles fine distinctions '
+          'and qualifications, and uses a register appropriate to the reader and purpose.',
+}
 DISTRACTORS = (
     'Use plausible source-related alternatives representing a defensible-looking misreading of scope, relationship, contextual sense or stance, but exactly one answer must survive close analysis. '
     'Avoid irrelevant options, gratuitous absolutes, conspicuously weak grammar, unique word overlap or an obviously longer/more qualified key as giveaways. '
@@ -62,7 +73,9 @@ SOURCE_FIT = (
 
 def policy(skill, level):
     demand, vocabulary = LEVEL_DEMAND[level]
-    if skill == 'listening' and level == 'B2':
+    if skill == 'writing':
+        demand = WRITING_DEMAND[level]
+    elif skill == 'listening' and level == 'B2':
         demand += LISTENING_B2_DEMAND
     return {'version': 1, 'skill': skill, 'level': level, 'cognitive_demand': demand,
             'vocabulary_demand': vocabulary if skill in ('reading', 'listening') else PRODUCTIVE_VOCABULARY[level],
