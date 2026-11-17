@@ -213,11 +213,12 @@ async def request(client, content, role, prompt, packet, schema, *, phase=None, 
         'text':{'format':{'type':'json_schema','name':name,'strict':True,'schema':schema}}}
     try:
         diag.stage('PROVIDER_CALL')
-        diag.provider(started=True)
         observe('call',role=role)
         metadata.begin_call(role,payload['max_output_tokens'],phase=phase)
         if phase is not None:metadata.hybrid_request(role,payload,packet)
-        with private_transport(): response=await client.post('/responses',cast_to=Dict[str,Any],body=payload)
+        with private_transport():
+            diag.provider(started=True)
+            response=await client.post('/responses',cast_to=Dict[str,Any],body=payload)
     except Exception:
         observe('envelope',role=role,status='ERROR');observe('rejection',code='PROVIDER_API_OR_TRANSPORT_ERROR')
         raise RuntimeError('Listening PDF service is unavailable.') from None

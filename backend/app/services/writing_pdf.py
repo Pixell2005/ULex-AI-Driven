@@ -188,6 +188,7 @@ async def request(client, content, prompt, packet, schema, name, output_tokens):
             {'type': 'input_text', 'text': json.dumps(packet, ensure_ascii=False)}]}],
         'text': {'format': {'type': 'json_schema', 'name': name, 'strict': True, 'schema': schema}}}
     with private_request():
+        diag.provider(started=True)
         response = await client.post('/responses', cast_to=Dict[str, Any], body=payload)
     diag.provider(returned=True, status='success')
     if type(response) is not dict or response.get('status') != 'completed' or response.get('error') is not None or response.get('incomplete_details') is not None:
@@ -261,7 +262,7 @@ async def generate(content, level, identity, recent=None, scores=None):
     try:
         for attempt in (1, 2):
             calls += 1
-            diag.begin_attempt(calls); diag.provider(started=True); diag.stage('PROVIDER_CALL')
+            diag.begin_attempt(calls); diag.stage('PROVIDER_CALL')
             observe('GENERATOR')
             try:
                 value = await request(client, content, primary,
@@ -278,7 +279,7 @@ async def generate(content, level, identity, recent=None, scores=None):
         if calls >= MAX_CALLS:
             raise NativeUnavailable('Writing PDF verification budget is exhausted.')
         calls += 1
-        diag.begin_attempt(calls); diag.provider(started=True); diag.stage('SEMANTIC_VERIFIER')
+        diag.begin_attempt(calls); diag.stage('SEMANTIC_VERIFIER')
         observe('SEMANTIC_VERIFIER')
         verdict = await request(client, content, verifier, {'cefr': level, 'level_rule': LEVELS[level][0], 'pedagogy':pedagogy,'student_visible_task': task.public(envelope),
             'source_summary': envelope['source']['summary']},

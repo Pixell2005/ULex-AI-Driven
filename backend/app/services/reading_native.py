@@ -124,9 +124,11 @@ async def request(client,content,role,prompt,packet,schema):
             {'type':'input_text','text':json.dumps(packet,ensure_ascii=False)}]}],
         'text':{'format':{'type':'json_schema','name':'ulex_reading_pdf_'+role+'_v1','strict':True,'schema':schema}}}
     try:
-        diag.stage('PROVIDER_CALL');diag.provider(started=True)
+        diag.stage('PROVIDER_CALL')
         observe('call',role=role)
-        with private_transport():response=await client.post('/responses',cast_to=Dict[str,Any],body=payload)
+        with private_transport():
+            diag.provider(started=True)
+            response=await client.post('/responses',cast_to=Dict[str,Any],body=payload)
     except Exception:
         observe('envelope',role=role,status='ERROR')
         observe('rejection',code='PROVIDER_API_OR_TRANSPORT_ERROR')

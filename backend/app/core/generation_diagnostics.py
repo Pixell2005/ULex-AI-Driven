@@ -6,6 +6,7 @@ from pathlib import Path
 from time import perf_counter
 import json
 import logging
+import re
 import threading
 import uuid
 from app.core import deep_generation_diagnostics as deep
@@ -475,16 +476,87 @@ def renewal(started_at, started, *, status, exception_category=None, http_status
     })
 
 
+def _production_summary(trace, railway_request_id):
+    data = trace.data
+    skill = data.get('skill')
+    stage_name = data.get('final_stage')
+    call_count = data['provider_call_count']
+    reason = verdict = question_index = None
+    if skill in ('reading', 'listening'):
+        if skill == 'reading':
+            from app.core.reading_generation_diagnostics import CODES as reasons
+        else:
+            from app.core.listening_generation_diagnostics import CODES as reasons, SCRIPT_REASONS, PARSER_REASONS
+            from app.core.listening_metadata import _safe_verifier_reasons
+
+        attempts = data.get(f'{skill}_native', {}).get('attempts', [])
+        if attempts:
+            attempt = attempts[-1]
+            stage_name = attempt.get('first_failed_stage') or stage_name
+            candidate = attempt.get('local_validation_rejection_code')
+            if candidate in reasons:
+                reason = candidate
+            verdict = attempt.get('verifier_verdict_category')
+            if skill == 'listening':
+                ordinal = attempt.get('current_question')
+                if ordinal in ('Q1', 'Q2', 'Q3', 'Q4', 'Q5'):
+                    question_index = int(ordinal[1]) - 1
+                for key, allowed in (('script_parser_reason', PARSER_REASONS), ('script_validation_reason', SCRIPT_REASONS)):
+                    if stage_name in ('SCRIPT_CONTENT', 'SCRIPT_FORMAT') and attempt.get(key) in allowed:
+                        reason = attempt[key]
+                        break
+                if stage_name == 'VERIFIER_VERDICT':
+                    details = _safe_verifier_reasons(attempt.get('verifier_failure_reasons'),
+                                                     attempt.get('verifier_failed_check_category', []))
+                    if details:
+                        reason = details[0]['reason_code']
+                        question_index = details[0]['question_index']
+                    elif attempt.get('verifier_failed_questions'):
+                        ordinal = attempt['verifier_failed_questions'][0].get('ordinal')
+                        if ordinal in ('Q1', 'Q2', 'Q3', 'Q4', 'Q5'):
+                            question_index = int(ordinal[1]) - 1
+    elif skill in ('writing', 'speaking'):
+        if skill == 'writing':
+            from app.services.writing_pdf import REASONS as reasons
+        else:
+            from app.services.speaking_pdf import REASONS as reasons
+        facts = data.get(f'{skill}_native_pdf', {})
+        candidate = facts.get('reason')
+        if candidate in reasons or candidate in ('TASK_INVALID', 'VERIFIER_CHECKS_FAILED'):
+            reason = candidate
+        verdict = facts.get('reported_verdict')
+        if facts.get('checkpoint') == 'GENERATOR_VALIDATE':
+            stage_name = 'CANDIDATE_VALIDATION'
+        elif facts.get('checkpoint') == 'VERIFIER_REJECTED':
+            stage_name = 'VERIFIER_VERDICT'
+    if reason is None:
+        reason = 'PROVIDER_SETUP_INVALID' if call_count == 0 and stage_name == 'PROVIDER_SETUP' else 'UNKNOWN_VALIDATION'
+    return {
+        'event': 'ulex_generation_invalid',
+        'request_id': data['request_id'],
+        'railway_request_id': railway_request_id if re.fullmatch(r'[A-Za-z0-9_-]{22}', railway_request_id) else None,
+        'action_id': data.get('action_id'),
+        'skill': skill,
+        'cefr': data.get('cefr'),
+        'stage': stage_name if stage_name in STAGES else None,
+        'reason_code': reason,
+        'verifier_verdict': verdict if verdict in ('SUPPORTED', 'UNSUPPORTED', 'UNCERTAIN') else None,
+        'question_index': question_index,
+        'provider_call_count': call_count,
+    }
+
+
 async def middleware(request, call_next):
     from app.core.config import settings
     environment = settings.APP_ENV.strip().lower()
-    if (request.method != 'POST' or request.url.path != '/api/ai/exercise'
-            or not settings.GENERATION_DIAGNOSTICS or environment not in ('development', 'test', 'staging-full')):
+    production = environment == 'production' and settings.GENERATION_PRODUCTION_DIAGNOSTICS
+    local = settings.GENERATION_DIAGNOSTICS and environment in ('development', 'test', 'staging-full')
+    if request.method != 'POST' or request.url.path != '/api/ai/exercise' or not (production or local):
         return await call_next(request)
     full_staging = environment == 'staging-full'
     trace = Trace(full_staging=full_staging)
     token = _current.set(trace)
-    deep_token = None if full_staging else deep.start(trace.data['request_id'])
+    deep_token = None if production or full_staging else deep.start(trace.data['request_id'])
     stage('REQUEST_RECEIVED')
     try:
         response = await call_next(request)
@@ -493,7 +565,8 @@ async def middleware(request, call_next):
             stage('SUCCESS')
         elif 'application_error_code' not in trace.data:
             error('http_rejected')
-        response.headers['X-ULex-Request-ID'] = trace.data['request_id']
+        if not production:
+            response.headers['X-ULex-Request-ID'] = trace.data['request_id']
         return response
     except Exception:
         trace.data['http_result'] = 500
@@ -503,7 +576,11 @@ async def middleware(request, call_next):
         if deep_token is not None:
             deep.finish(deep_token)
         try:
-            _emit(trace.data)
+            if not production:
+                _emit(trace.data)
+            elif trace.data.get('http_result') == 422 and trace.data.get('application_error_code') == 'generation_invalid':
+                summary = _production_summary(trace, request.headers.get('x-railway-request-id', ''))
+                print(json.dumps(summary, separators=(',', ':')), flush=True)
         except Exception:
             # File failure never masks a result or emits private exception data.
             logging.getLogger('ulex').warning('Generation metadata output unavailable')

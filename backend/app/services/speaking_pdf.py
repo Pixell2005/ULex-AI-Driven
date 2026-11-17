@@ -34,7 +34,7 @@ def note(checkpoint, reason=None, **facts):
         trace=diag._current.get()
         if trace:
             trace.data['speaking_native_pdf']={'version':1,'checkpoint':checkpoint,'reason':reason,
-                **{k:v for k,v in facts.items() if k in ('failed_checks','failed_requirement_indexes')}}
+                **{k:v for k,v in facts.items() if k in ('failed_checks','failed_requirement_indexes','reported_verdict')}}
     except Exception:
         pass
 
@@ -116,7 +116,7 @@ def require_supported(data, count):
             or type(r['supported']) is not bool or type(r['student_answerable']) is not bool):raise ValueError('Invalid Speaking requirement verdict.')
     failed=[k for k in CHECKS if not data[k]];indexes=[i+1 for i,r in enumerate(data['requirements']) if not r['supported'] or not r['student_answerable']]
     accepted=data['verdict']=='SUPPORTED' and data['reason']=='SUPPORTED' and not failed and not indexes
-    if not accepted:note('VERIFIER_REJECTED',data['reason'] if data['reason']!='SUPPORTED' else 'VERIFIER_CHECKS_FAILED',failed_checks=failed,failed_requirement_indexes=indexes)
+    if not accepted:note('VERIFIER_REJECTED',data['reason'] if data['reason']!='SUPPORTED' else 'VERIFIER_CHECKS_FAILED',failed_checks=failed,failed_requirement_indexes=indexes,reported_verdict=data['verdict'])
     return accepted
 
 
@@ -126,7 +126,9 @@ async def request(client, content, prompt, packet, schema, role):
         'file_data':'data:application/pdf;base64,'+base64.b64encode(content).decode('ascii')},{'type':'input_text','text':json.dumps(packet,ensure_ascii=False)}]}],
         'text':{'format':{'type':'json_schema','name':'ulex_speaking_pdf_'+role+'_v1','strict':True,'schema':schema}}}
     try:
-        with private_request():response=await client.post('/responses',cast_to=Dict[str,Any],body=payload)
+        with private_request():
+            diag.provider(started=True)
+            response=await client.post('/responses',cast_to=Dict[str,Any],body=payload)
     except Exception:raise RuntimeError('Speaking PDF provider is unavailable.') from None
     diag.provider(returned=True,status='success')
     if type(response) is not dict or response.get('status')!='completed' or response.get('error') is not None or response.get('incomplete_details') is not None:
@@ -175,7 +177,7 @@ async def generate(content, level, identity, recent=None, scores=None):
     calls=0
     try:
         for attempt in (1,2):
-            calls+=1;diag.begin_attempt(calls);diag.provider(started=True);diag.stage('PROVIDER_CALL');note('GENERATOR')
+            calls+=1;diag.begin_attempt(calls);diag.stage('PROVIDER_CALL');note('GENERATOR')
             try:
                 data=await request(client,content,generator,{'cefr':level,'difficulty_band':difficulty_band(scores or []),
                     'recent_questions':[(q[:1000]) for q in (recent or [])[:5]],'pedagogy':pedagogy},TASK_SCHEMA,'generation')
@@ -185,7 +187,7 @@ async def generate(content, level, identity, recent=None, scores=None):
                 generator+=' Previous candidate violated structure. Follow required fields and limits exactly.'
                 continue
             if calls>=MAX_CALLS:break
-            calls+=1;diag.begin_attempt(calls);diag.provider(started=True);diag.stage('SEMANTIC_VERIFIER');note('SEMANTIC_VERIFIER')
+            calls+=1;diag.begin_attempt(calls);diag.stage('SEMANTIC_VERIFIER');note('SEMANTIC_VERIFIER')
             data=await request(client,content,verifier,{'cefr':level,'level_rule':CEFR[level],'pedagogy':pedagogy,'student_view':public(snapshot)},verdict_schema(len(snapshot['requirements'])),'verifier')
             if require_supported(data,len(snapshot['requirements'])):
                 note('ACCEPTED','SUPPORTED');result=ExerciseData(snapshot['task'],snapshot['instruction'],None,None,None,None);result.speaking_provenance=snapshot;return result

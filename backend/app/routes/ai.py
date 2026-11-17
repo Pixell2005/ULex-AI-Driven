@@ -281,6 +281,7 @@ async def _generate_authorized(body,_user,profile,row,level,context,claim):
     # Generate only from the authorized canonical native PDF. No local-text fallback.
     try:
         await claim.start_provider()
+        diagnostics.stage('PROVIDER_SETUP')
         if body.skill == 'writing':
             from app.services.writing_pdf import generate as generate_writing_pdf
             exercise = await generate_writing_pdf(pdf_bytes, level,
