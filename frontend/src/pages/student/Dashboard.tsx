@@ -1,3 +1,5 @@
+import ClassroomHero from "../../components/ClassroomHero";
+import ChapterCard from "../../components/ChapterCard";
 import { currentLevelSessions } from "../../lib/level-progress";
 import { listChapters, combineChapters } from "../../lib/chapters";
 import { averageScore, hasScore } from "../../lib/scores";
@@ -25,10 +27,10 @@ const skillBgs: Record<string, string> = {
 };
 
 const skillConfig = [
-  { key: "listening", label: "Listening", color: "#3B82F6", bg: "bg-listen-bg", text: "text-listen" },
-  { key: "speaking",  label: "Speaking",  color: "#8368CA", bg: "bg-speak-bg",  text: "text-speak"  },
-  { key: "reading",   label: "Reading",   color: "#10B981", bg: "bg-read-bg",   text: "text-read"   },
-  { key: "writing",   label: "Writing",   color: "#9A8710", bg: "bg-write-bg",  text: "text-write"  },
+  { key: "listening", label: "Listening", color: "#a5a5d2", bg: "bg-listen-bg", text: "text-listen" },
+  { key: "speaking",  label: "Speaking",  color: "#cc9eae", bg: "bg-speak-bg",  text: "text-speak"  },
+  { key: "reading",   label: "Reading",   color: "#9abcaa", bg: "bg-read-bg",   text: "text-read"   },
+  { key: "writing",   label: "Writing",   color: "#debb78", bg: "bg-write-bg",  text: "text-write"  },
 ];
 
 function capitalize(s: string) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -178,34 +180,22 @@ export default function StudentDashboard() {
   const recentChapters = chapters.slice(0, 4);
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="classroom-dashboard">
       {/* Purple header band */}
-      <div className="px-6 lg:px-8 pt-8 pb-10" style={{ background: "linear-gradient(135deg, #2C0B78 0%, #5B3AAE 100%)" }}>
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-800 text-white">{greeting}, {name} 👋</h1>
-            <p className="mt-1" style={{ color: "rgba(255,255,255,0.6)" }}>Ready to practice your English today?</p>
-          </div>
-          <div className="flex-shrink-0 rounded-2xl px-5 py-3" style={{ backgroundColor: "rgba(255,255,255,0.12)" }}>
-            <p className="text-xs font-600 uppercase tracking-wide mb-0.5" style={{ color: "#D4C36B" }}>Your level</p>
-            <p className="text-lg font-800 text-white">{user?.level ?? "—"}</p>
-            <p className="text-xs" style={{ color: "rgba(255,255,255,0.5)" }}>Current CEFR level</p>
-          </div>
-        </div>
-      </div>
+      <ClassroomHero role="student" name={name} level={user?.level} subtitle="Ready to practice your English today?" />
 
-      <div className="p-6 lg:p-8 space-y-8">
+      <div className="classroom-dashboard-body">
 
       {/* Learning Materials */}
       <div>
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-base font-700 text-gray-900">Learning Materials</h2>
-            <p className="text-sm text-gray-500 mt-0.5">Choose a chapter and material to start practicing.</p>
+            <p className="text-sm text-gray-500 mt-0.5">What will you explore today?</p>
           </div>
           <button
             onClick={() => navigate("/student/practice")}
-            className="flex items-center gap-1.5 text-sm font-600 text-brand-600 hover:text-brand-700 bg-brand-50 hover:bg-brand-100 px-3.5 py-2 rounded-xl transition-colors"
+            className="classroom-text-action flex items-center gap-1.5 text-sm font-600 text-brand-600 hover:text-brand-700 px-0 py-2 transition-colors"
           >
             All Chapters <ArrowRight size={14} />
           </button>
@@ -216,35 +206,13 @@ export default function StudentDashboard() {
             <Loader2 size={16} className="animate-spin" /> Loading…
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="classroom-chapters-grid grid grid-cols-1 sm:grid-cols-2 gap-3">
             {chapterError && <p role="alert">{chapterError}</p>}
             {!chapterError && chapters.length === 0 && <p>No chapters available yet. Your teacher has not added any chapters.</p>}
             {recentChapters.map((ch) => {
               const mats = matCounts[ch.id] ?? 0;
               return (
-                <button
-                  key={ch.id}
-                  onClick={() => navigate(`/student/practice/${ch.id}`)}
-                  className="bg-white border border-gray-100 rounded-2xl p-4 text-left hover:border-brand-200 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group"
-                >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-brand-50 flex items-center justify-center flex-shrink-0">
-                        <BookOpen size={15} className="text-brand-600" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-600 text-gray-400 uppercase tracking-wide leading-none mb-0.5">Chapter {ch.number}</p>
-                        <p className="font-700 text-sm text-gray-900 leading-tight">{ch.title}</p>
-                      </div>
-                    </div>
-                    <ChevronRight size={16} className="text-gray-300 group-hover:text-brand-500 transition-colors flex-shrink-0 mt-0.5" />
-                  </div>
-                  <p className="text-xs text-gray-500 leading-relaxed mb-3 line-clamp-2">{ch.description}</p>
-                  <div className="flex items-center gap-1.5 text-xs text-gray-400">
-                    <FileText size={11} />
-                    <span>{mats} {mats === 1 ? "material" : "materials"}</span>
-                  </div>
-                </button>
+                <ChapterCard key={ch.id} number={ch.number} title={ch.title} description={ch.description} materialCount={mats} onClick={() => navigate(`/student/practice/${ch.id}`)} />
               );
             })}
           </div>
@@ -261,7 +229,7 @@ export default function StudentDashboard() {
       </div>
 
       {/* ── Your Progress ─────────────────────────────────────── */}
-      <div ref={progressRef} data-testid="current-level-progress" className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <div ref={progressRef} data-testid="current-level-progress" className="ulex-progress-card bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
 
         {progressError && <p role="alert" className="px-5 pt-5 text-sm text-danger">{progressError}</p>}
         {!loading && !progressError && displayedSessionCount === 0 && <p className="px-5 pt-5 text-sm text-gray-500">No completed practice at {user?.level ?? "your current level"} yet. Previous results remain in History.</p>}
@@ -297,7 +265,7 @@ export default function StudentDashboard() {
                 return (
                   <svg width={80} height={80} className="-rotate-90">
                     <circle cx={40} cy={40} r={r2} fill="none" stroke="#E2D9F0" strokeWidth={7} />
-                    <circle cx={40} cy={40} r={r2} fill="none" stroke="#2C0B78" strokeWidth={7}
+                    <circle cx={40} cy={40} r={r2} fill="none" stroke="var(--color-brand-600)" strokeWidth={7}
                       strokeDasharray={circ2} strokeDashoffset={off2} strokeLinecap="round"
                       style={{ transition: "stroke-dashoffset 0.6s ease" }} />
                   </svg>

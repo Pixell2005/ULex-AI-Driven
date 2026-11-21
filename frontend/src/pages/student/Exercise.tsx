@@ -485,7 +485,7 @@ function ExerciseSession() {
       </button>
       <div className="text-center">
         <p className="text-xs text-gray-400">{chapterTitle}</p>
-        <p className="font-700 text-gray-900 text-sm">{materialTitle}</p>
+        <h1 className="classroom-exercise-title font-700 text-gray-900 text-sm">{materialTitle}</h1>
       </div>
       <div className={`text-xs font-700 px-2.5 py-1 rounded-full ${skillColor[skill]}`}>
         {skillLabel}

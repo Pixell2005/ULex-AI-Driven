@@ -1,0 +1,241 @@
+/* Lavender Classroom: visual values from the approved prototype, applied to real pages. */
+.ulex-app { border: 1px solid #e9e0f1; border-radius: 25px; overflow: hidden; font-size: 14px; line-height: 1.5; }
+.ulex-app > aside.ulex-sidebar { width: 190px; }
+.ulex-app .ulex-sidebar { background: #7852a5; }
+.ulex-app .classroom-brand { padding: 31px 20px 5px; gap: 10px; }
+.ulex-app .classroom-brand > img { width: 38px; height: 42px; }
+.ulex-app .classroom-brand-name { font-size: 29px; font-weight: 900; letter-spacing: -1.6px; line-height: 1.1; }
+.ulex-app .classroom-brand p { font-size: 9px; letter-spacing: 0; }
+.ulex-app .classroom-side-caption { padding: 15px 26px 0; margin-bottom: 5px; color: #eadcf5; font-size: 11px; font-weight: 750; }
+.ulex-app .classroom-role { padding: 0 26px 5px; }
+.ulex-app .classroom-role > span { background: #ffffff14; font-size: 10px; padding: 3px 7px; }
+.ulex-app .classroom-sidebar-rule { display: none; }
+.ulex-app .classroom-nav { padding: 0 15px; }
+.ulex-app .classroom-nav > * + * { margin-top: 6px; }
+.ulex-app .ulex-nav-link { min-height: 46px; padding: 12px 14px; gap: 11px; border-radius: 16px; font-size: 13px; font-weight: 750; color: #f1e7fb; }
+.ulex-app .ulex-nav-link[aria-current='page'] { background: #fbf3ff; color: #73509c; box-shadow: 0 3px 0 #68458c; }
+.ulex-app .ulex-nav-link[aria-current='page'] .ulex-nav-dot { background: #edb34f; }
+.ulex-app .ulex-nav-link:not([aria-current='page']):hover { transform: translateX(2px); }
+.ulex-app .classroom-content { background: #fcfaf7; }
+.ulex-app .classroom-content > :where(div, section):not(.classroom-dashboard) { max-width: none; width: 100%; margin-inline: 0; padding: 27px 30px 30px; }
+.ulex-app .classroom-content h1 { font-size: 27px; font-weight: 850; letter-spacing: -.8px; line-height: 1.25; color: #5d3f7c; }
+.ulex-app .classroom-content :is(h2, h3) { letter-spacing: -.4px; }
+.ulex-app .classroom-content h2 { font-weight: 800; }
+.ulex-app .classroom-content :where(.text-gray-500, .text-gray-600) { color: #7b6983; }
+.ulex-app .classroom-content :where(.bg-white.rounded-2xl.border, .bg-white.rounded-2xl.shadow-sm) { border-color: #eee5ef; background: #fffefd; border-radius: 24px; box-shadow: 0 4px 0 #f1e9ef; }
+.ulex-app .classroom-content :is(button,a).bg-brand-600 { font-weight: 750; border-radius: 13px; box-shadow: 0 3px 0 #63418e; }
+.ulex-app .classroom-content :is(button,a).bg-brand-600:not(:disabled):hover { background: #7349ad; transform: translateY(-2px); box-shadow: 0 5px 0 #63418e; }
+.ulex-app :where(input,textarea,select).border-gray-200 { border-color: #e6d9ef; border-radius: 12px; background: #fdfaff; }
+.ulex-app :where(input,textarea,select):focus-visible { outline: 3px solid #d5bfe9; outline-offset: 2px; }
+.ulex-app :where(button,a,summary):focus-visible { outline: 3px solid #aa8ce9; outline-offset: 4px; }
+.ulex-app :where([role='dialog'], .bg-white.shadow-2xl.rounded-2xl) { border: 1px solid #e5d7ed; border-radius: 25px; background: #fffdfb; box-shadow: 0 6px 0 #e8ddee, 0 18px 50px #42215022; }
+.ulex-app .classroom-content table { font-size: 12px; }
+.ulex-app .classroom-content table th { padding-block: 14px; background: #f4edfc; color: #765a88; font-size: 11px; font-weight: 750; }
+.ulex-app .classroom-content table td { padding-block: 17px; color: #715c7d; }
+.ulex-app .classroom-content table tbody tr:hover { background: #fdf9ff; }
+
+/* Full-width hero and the layered notebook from the selected preview. */
+.ulex-app .classroom-dashboard { width: 100%; min-width: 0; }
+.ulex-app .classroom-dashboard-body { padding: 27px 30px 30px; display: grid; gap: 25px; align-content: start; min-width: 0; }
+.ulex-app .classroom-dashboard-body > div > .flex h2,
+.ulex-app .classroom-dashboard-body > div > h2 { font-size: 20px; font-weight: 800; }
+.ulex-app .classroom-hero { padding: 31px 32px 29px; min-height: 214px; background: #f0e6fc; border-bottom: 1px solid #ebdef5; display: flex; align-items: center; justify-content: space-between; gap: 18px; position: relative; isolation: isolate; overflow: hidden; color: #5d3f7c; }
+.ulex-app .classroom-hero::after { content: ''; position: absolute; width: 215px; height: 160px; top: 28px; right: 17px; border-radius: 46% 54% 62% 38% / 57% 49% 51% 43%; background: #e1d1f6; transform: rotate(13deg); z-index: -1; pointer-events: none; }
+.ulex-app .classroom-hero-copy { min-width: 0; flex: 1; }
+.ulex-app .classroom-eyebrow { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .3px; color: #7c5e95; margin-bottom: 9px; }
+.ulex-app .classroom-eyebrow svg { color: #b48128; flex-shrink: 0; }
+.ulex-app .classroom-hero h1 { font-size: 34px; line-height: 1.19; letter-spacing: -1.25px; font-weight: 850; color: #5d3f7c; }
+.ulex-app .classroom-hero h1 span { display: table; color: #7950a6; position: relative; isolation: isolate; margin-top: 4px; max-width: 100%; overflow-wrap: anywhere; }
+.ulex-app .classroom-hero h1 span::after { content: ''; position: absolute; left: -2px; right: -7px; bottom: 2px; height: 9px; background: #f4d985; border-radius: 50% 30% 45% 40%; transform: rotate(-2deg); z-index: -1; }
+.ulex-app .classroom-hero-description { margin-top: 14px; color: #7b5d8c; font-size: 13px; line-height: 1.7; max-width: 290px; }
+.ulex-app .classroom-hero:not(.classroom-hero--student) { min-height: 175px; padding-block: 25px; }
+.ulex-app .classroom-hero:not(.classroom-hero--student) h1 { font-size: 30px; }
+.ulex-app .classroom-hero:not(.classroom-hero--student) h1 span { font-size: .63em; line-height: 1.4; letter-spacing: -.3px; }
+.ulex-app .classroom-hero:not(.classroom-hero--student) h1 span::after { height: 6px; bottom: 0; }
+.ulex-app .classroom-books { position: relative; width: 151px; flex-shrink: 0; margin-right: 11px; isolation: isolate; padding: 10px 0 10px 8px; transform: rotate(-3deg); }
+.ulex-app .classroom-books::before, .ulex-app .classroom-books::after { content: ''; position: absolute; border: 1px solid; border-radius: 9px; pointer-events: none; }
+.ulex-app .classroom-books::before { inset: 20px 3px 3px 6px; background: #91bcab; border-color: #80ae9b; transform: translate(-13px,7px) rotate(-12deg); box-shadow: 0 4px 0 #638e7e12; z-index: -2; }
+.ulex-app .classroom-books::after { inset: 17px 0 9px 7px; background: #e8a29f; border-color: #d88c90; transform: translate(9px,2px) rotate(11deg); z-index: -1; }
+.ulex-app .classroom-book-cover { position: relative; padding: 13px 15px 12px 21px; border: 1px solid #ebd5ad; border-left: 9px solid #e8be69; border-radius: 5px 12px 12px 5px; background: #fffaf0; color: #755291; box-shadow: inset 0 -4px 0 #f0e5cf, 0 8px 16px #79549913; text-align: center; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+.ulex-app .classroom-book-cover::before { content: ''; position: absolute; left: 8px; top: 14px; width: 4px; height: 4px; background: #e6d8c5; border-radius: 50%; box-shadow: 0 26px 0 #e6d8c5, 0 52px 0 #e6d8c5, 0 78px 0 #e6d8c5; }
+.ulex-app .classroom-book-cover::after { content: ''; position: absolute; top: -1px; right: 13px; width: 11px; height: 26px; background: #b5a0d4; clip-path: polygon(0 0,100% 0,100% 100%,50% 79%,0 100%); }
+.ulex-app .classroom-book-label { font-size: 10px; letter-spacing: .3px; color: #816b78; font-weight: 650; padding-top: 5px; }
+.ulex-app .classroom-book-code { font-size: 43px; font-weight: 850; letter-spacing: -1.5px; line-height: 1.5; }
+.ulex-app .classroom-book-name { color: #816b78; border-top: 1px solid #eadfcb; font-size: 10px; padding-top: 6px; display: flex; align-items: center; justify-content: center; gap: 4px; overflow-wrap: anywhere; }
+.ulex-app .classroom-pencil { position: absolute; right: -20px; top: 35px; width: 9px; height: 107px; background: #f2cd72; border-left: 2px solid #ffe6a5; border-right: 2px solid #dbaa4a; border-radius: 4px 4px 0 0; transform: rotate(21deg); box-shadow: 2px 4px 5px #8d6a9c0c; }
+.ulex-app .classroom-pencil::before { content: ''; position: absolute; left: -2px; top: 0; width: 9px; height: 12px; border-radius: 3px 3px 0 0; background: #dba5ae; border-bottom: 3px solid #c5a6bc; }
+.ulex-app .classroom-pencil::after { content: ''; position: absolute; bottom: -13px; left: -2px; width: 9px; height: 13px; background: #c7a080; clip-path: polygon(0 0,100% 0,50% 100%); }
+.ulex-app .classroom-books--role { width: 115px; margin-right: 8px; transform: rotate(1deg); }
+.ulex-app .classroom-books--role .classroom-book-cover { min-height: 112px; padding: 13px 16px 12px; display: grid; place-items: center; gap: 7px; }
+.ulex-app .classroom-books--role .classroom-book-cover > svg { color: #a486bc; }
+.ulex-app .classroom-book-caption { font-size: 11px; font-weight: 750; color: #816b78; letter-spacing: .4px; }
+.ulex-app .classroom-books--role .classroom-pencil { height: 80px; top: 24px; }
+
+/* The same chapter card is used on Dashboard and Practice. */
+.ulex-app .classroom-chapter { display: block; width: 100%; min-width: 0; padding: 19px 19px 0; border: 1px solid #e8dbf5; border-radius: 24px; background: #f0e8fa; color: #493856; text-align: left; box-shadow: 0 4px 0 #e8def2, 0 8px 18px #744c9804; transition: transform .3s cubic-bezier(.18,.8,.2,1),box-shadow .3s,border-color .3s; }
+.ulex-app .classroom-chapter:nth-of-type(2n) { background: #fff0dd; border-color: #f4e3c9; box-shadow: 0 4px 0 #f2e3cd, 0 8px 18px #9d7a4604; }
+.ulex-app .classroom-chapter-top { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; }
+.ulex-app .classroom-chapter-icon { width: 38px; height: 42px; display: grid; place-items: center; flex-shrink: 0; background: #a78acb; border-radius: 6px 10px 10px 6px; color: #fffafc; box-shadow: inset 4px 0 0 #8160ac, 0 3px 0 #d5c4e6, inset 0 -3px 0 #f8eaf9; transform: rotate(-8deg); transition: transform .3s; }
+.ulex-app .classroom-chapter:nth-of-type(2n) .classroom-chapter-icon { background: #db9a83; box-shadow: inset 4px 0 0 #c17a69, 0 3px 0 #edc5ad, inset 0 -3px 0 #fff0d9; }
+.ulex-app .classroom-chapter-number { font-size: 12px; font-weight: 700; color: #79578e; }
+.ulex-app .classroom-chapter:nth-of-type(2n) .classroom-chapter-number { color: #8b683e; }
+.ulex-app .classroom-chapter-title { font-size: 17px; font-weight: 800; letter-spacing: -.4px; line-height: 1.4; min-height: 47px; overflow-wrap: anywhere; }
+.ulex-app .classroom-chapter-description { font-size: 12px; color: #7c658d; margin-top: 4px; line-height: 1.6; min-height: 19px; }
+.ulex-app .classroom-chapter:nth-of-type(2n) .classroom-chapter-description { color: #8d6c49; }
+.ulex-app .classroom-chapter-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; padding: 11px 0 12px; border-top: 1px solid #e0d2ec; }
+.ulex-app .classroom-chapter:nth-of-type(2n) .classroom-chapter-footer { border-color: #ecdcc4; }
+.ulex-app .classroom-material-count { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #7d628b; }
+.ulex-app .classroom-chapter-arrow { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; background: #fff9ff; color: #9770b8; box-shadow: 0 2px 0 #e5d8f0; transition: background .25s,color .25s,transform .25s; }
+.ulex-app .classroom-chapter:nth-of-type(2n) .classroom-chapter-arrow { background: #fffaf0; box-shadow: 0 2px 0 #eddfc8; }
+.ulex-app .classroom-chapters-grid { gap: 16px; }
+.ulex-app .classroom-dashboard-body .ulex-progress-card { background: #f0f7f2; border-color: #deece3; box-shadow: 0 4px 0 #e7efe9; }
+.ulex-app .ulex-progress-card h2 { font-size: 20px; font-weight: 800; }
+.ulex-app .ulex-progress-card h2 > span { display: inline-block; background: #fffaf0; border: 1px solid #e8dec8; color: #846638; font-size: 11px; border-radius: 7px; padding: 5px 8px; transform: rotate(-5deg); }
+.ulex-app .classroom-content .ulex-stats > * { border-radius: 20px; }
+.ulex-app .ulex-stats > * > div:first-child { background: #ffffffa6; transform: rotate(-4deg); border-radius: 10px; }
+.ulex-app .ulex-stats > * > p:first-of-type { font-size: 27px; font-weight: 850; letter-spacing: -1px; }
+.ulex-app .ulex-stats > * > p:nth-of-type(2) { font-size: 12px; font-weight: 750; }
+
+/* Real Result and saved History cards: unchanged scores, evidence and criteria. */
+.ulex-app .classroom-content .classroom-result-view { max-width: 1100px; margin-inline: auto; }
+.ulex-app .classroom-result-heading { display: flex; align-items: center; gap: 20px; text-align: left; }
+.ulex-app .classroom-result-heading h1 { font-size: 27px; }
+.ulex-app .classroom-result-heading .classroom-result-complete { font-size: 12px; font-weight: 750; }
+.ulex-app .classroom-result-heading .classroom-result-message { color: #7b6983; font-size: 12px; line-height: 1.65; margin-top: 4px; }
+.ulex-app .classroom-content .result-score { background: #f4ecfc; border-color: #e8dcf2; box-shadow: 0 4px 0 #e9ddf3; }
+.ulex-app .classroom-score-ring { width: 88px; height: 88px; padding: 6px; border-radius: 50%; background: conic-gradient(from -90deg,#8055bd 0 var(--classroom-score),#dae9de var(--classroom-score)); box-shadow: 0 0 0 5px #e8f2eb; flex-shrink: 0; }
+.ulex-app .classroom-score-inner { display: grid; place-content: center; width: 100%; height: 100%; border-radius: 50%; background: #f0f7f2; text-align: center; color: #755196; }
+.ulex-app .classroom-score-inner strong { font-size: 27px; font-weight: 850; letter-spacing: -1px; line-height: 1.2; }
+.ulex-app .classroom-score-inner span { font-size: 9px; color: #697f6f; }
+.ulex-app .classroom-content .classroom-review-panel { padding: 21px 22px; }
+.ulex-app .classroom-review-panel > h2 { font-size: 18px; font-weight: 800; }
+.ulex-app .result-review { border-color: #e8dcf2; border-radius: 17px; padding: 17px 18px; background: #fffcff; }
+.ulex-app .result-review > div:first-child > span { border-radius: 8px; padding: 4px 8px; background: #e6f2e9; font-size: 11px; }
+.ulex-app .result-review > div:first-child > span.text-danger { background: #f8e5ec; }
+.ulex-app .result-review blockquote { border-left: 3px solid #baa0d3; color: #715780; }
+.ulex-app .classroom-writing-review > header h2 { font-size: 22px; font-weight: 800; }
+.ulex-app .classroom-writing-review .classroom-review-panel > h3 { font-size: 18px; font-weight: 800; }
+.ulex-app .classroom-speaking-score { display: grid; gap: 12px; }
+.ulex-app .classroom-speaking-score > div { justify-self: start; }
+.ulex-app .reading-card { border-radius: 24px; box-shadow: 0 4px 0 #f1e9ef; }
+.ulex-app .reading-card-header { background: #faf6ff; }
+.ulex-app .reading-option { border-color: #e7ddef; background: #fffdfa; border-radius: 13px; }
+.ulex-app .reading-option > span:first-child { display: grid; place-items: center; min-width: 26px; min-height: 26px; border: 1px solid #e4d7ee; border-radius: 8px; color: #88649f; background: #faf5ff; }
+.ulex-app .reading-option[aria-pressed='true'] { border-color: #a786c8; background: #f0e8fa; color: #69468b; }
+.ulex-app .reading-passage-text { line-height: 1.9; }
+
+/* Account screens retain their actual inputs, errors, submit and invite logic. */
+.ulex-auth { background: linear-gradient(160deg,#ece0fb 0%,#ece0fb 55%,#fcfaf7 55%,#fcfaf7 100%); }
+.ulex-auth :is(.max-w-md,.max-w-lg) { max-width: 380px; }
+.ulex-auth .ulex-auth-heading h1 { font-size: 31px; line-height: 1.2; font-weight: 850; letter-spacing: -.8px; }
+.ulex-auth .ulex-auth-heading > a > span { font-size: 30px; font-weight: 900; letter-spacing: -1px; }
+.ulex-auth .bg-white.rounded-2xl { background: #fffefd; border-color: #e7dcef; box-shadow: 0 5px 0 #e3d5ef,0 15px 35px #9d7ab40b; border-radius: 24px; padding: 28px; }
+.ulex-auth label { font-size: 13px; font-weight: 750; color: #6f517e; }
+.ulex-auth input { min-height: 45px; font-size: 13px; border-radius: 12px; background: #fdfaff; }
+.ulex-auth :is(button,a).bg-brand-600 { min-height: 45px; font-size: 14px; font-weight: 750; }
+
+@media (hover:hover) {
+  .ulex-app .classroom-books:hover .classroom-book-cover { transform: translateY(-3px) rotate(2deg); }
+  .ulex-app .classroom-chapter:hover { transform: translateY(-5px); box-shadow: 0 6px 0 #e4d5f1,0 15px 24px #8e6cb315; border-color: #c9acdf; }
+  .ulex-app .classroom-chapter:nth-of-type(2n):hover { box-shadow: 0 6px 0 #edddc1,0 15px 24px #b38f5412; border-color: #e2bd8e; }
+  .ulex-app .classroom-chapter:hover .classroom-chapter-icon { transform: rotate(0); }
+  .ulex-app .classroom-chapter:hover .classroom-chapter-arrow { background: #8055bd; color: #fff; transform: rotate(-35deg); }
+}
+@media (min-width:1000px) { .ulex-app .classroom-dashboard-body { padding: 28px 36px 30px; } .ulex-app .classroom-chapter-title { font-size: 18px; } }
+@media (max-width:640px) {
+  .ulex-app { border-radius: 0; border: 0; }
+  .ulex-app .classroom-content > :where(div,section):not(.classroom-dashboard) { padding: 25px 19px; }
+  .ulex-app .classroom-dashboard-body { padding: 25px 20px; gap: 25px; }
+  .ulex-app .classroom-hero { padding: 27px 22px; gap: 12px; min-height: 220px; }
+  .ulex-app .classroom-hero h1 { font-size: 29px; letter-spacing: -1px; }
+  .ulex-app .classroom-hero-description { font-size: 12px; max-width: 172px; }
+  .ulex-app .classroom-hero::after { right: 0; width: 170px; height: 150px; top: 42px; }
+  .ulex-app .classroom-hero:not(.classroom-hero--student) { min-height: 185px; }
+  .ulex-app .classroom-hero:not(.classroom-hero--student) h1 { font-size: 26px; }
+  .ulex-app .classroom-books { width: 105px; margin-right: 9px; padding-left: 5px; }
+  .ulex-app .classroom-book-cover { padding: 14px 8px 12px 13px; border-left-width: 7px; }
+  .ulex-app .classroom-book-label { font-size: 9px; letter-spacing: 0; }
+  .ulex-app .classroom-book-code { font-size: 32px; }
+  .ulex-app .classroom-book-name { font-size: 8px; gap: 3px; }
+  .ulex-app .classroom-book-cover::before { left: 5px; }
+  .ulex-app .classroom-pencil { right: -14px; width: 8px; height: 90px; top: 30px; }
+  .ulex-app .classroom-books--role { width: 90px; margin-right: 6px; }
+  .ulex-app .classroom-books--role .classroom-book-cover { padding: 12px; min-height: 95px; }
+  .ulex-app .classroom-books--role .classroom-book-cover > svg { width: 26px; height: 26px; }
+  .ulex-app .classroom-book-caption { font-size: 9px; }
+  .ulex-app .classroom-chapter { padding: 19px 20px 0; }
+  .ulex-app .classroom-chapter-title { font-size: 18px; min-height: 0; }
+  .ulex-app .classroom-result-heading { gap: 16px; }
+  .ulex-app .classroom-result-heading h1 { font-size: 24px; }
+  .ulex-app .classroom-review-panel { padding: 20px 17px; }
+}
+@media (max-width:355px) {
+  .ulex-app .classroom-hero { padding-inline: 18px; gap: 9px; }
+  .ulex-app .classroom-hero h1 { font-size: 26px; }
+  .ulex-app .classroom-books { width: 90px; margin-right: 5px; }
+  .ulex-app .classroom-book-cover { padding-inline: 10px 7px; }
+  .ulex-app .classroom-book-label { font-size: 8px; }
+  .ulex-app .classroom-book-name { font-size: 7px; gap: 2px; }
+  .ulex-app .classroom-dashboard-body, .ulex-app .classroom-content > :where(div,section):not(.classroom-dashboard) { padding-inline: 15px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ulex-app .ulex-nav-link:hover, .ulex-app .classroom-books:hover .classroom-book-cover, .ulex-app .classroom-chapter:hover, .ulex-app .classroom-chapter:hover .classroom-chapter-icon, .ulex-app .classroom-chapter:hover .classroom-chapter-arrow { transform: none; transition: none; }
+  .ulex-app .classroom-content :is(button,a).bg-brand-600:hover { transform: none; }
+}
+
+.ulex-app .classroom-sheet { position:relative; width:110px; height:118px; background:#fffaf1; border:1px solid #ead9be; border-left:8px solid #dfb76e; border-radius:5px 9px 9px 5px; transform:rotate(-7deg); box-shadow:9px 9px 0 #d8c8ed,-10px 6px 0 #e4b2ab; margin:4px auto 24px; display:grid; place-items:center; color:#9876ac; }
+.ulex-app .classroom-sheet::after { content:""; position:absolute; left:14px; right:14px; bottom:14px; height:38px; background:repeating-linear-gradient(to bottom,#e2d4df 0 1px,transparent 1px 11px); pointer-events:none; }
+.ulex-app .classroom-sheet > svg { align-self:start; margin-top:16px; }
+
+.ulex-app .classroom-result-text { display:flex; flex-direction:column; }
+.ulex-app .classroom-result-heading .classroom-result-title { order:-1; font-size:27px; font-weight:850; letter-spacing:-.8px; line-height:1.25; color:#5d3f7c; }
+.ulex-app .classroom-result-heading .classroom-result-complete { font-size:12px; font-weight:750; letter-spacing:0; line-height:1.5; }
+.ulex-app .classroom-result-complete.text-success { color:var(--color-success); }
+.ulex-app .classroom-result-complete.text-warning { color:var(--color-warning); }
+.ulex-app .classroom-result-complete.text-danger { color:var(--color-danger); }
+@media(max-width:640px) { .ulex-app .classroom-result-heading .classroom-result-title { font-size:22px; } }
+
+/* A single visual score banner, retaining HEADER -> score SECTION -> review -> NAV. */
+.ulex-app .classroom-objective-result { display:grid; grid-template-columns:132px minmax(0,1fr); gap:24px 0; }
+.ulex-app .classroom-objective-result > * { margin-block:0; min-width:0; }
+.ulex-app .classroom-objective-result > :not(.classroom-result-status):not(.result-score) { grid-column:1/-1; }
+.ulex-app .classroom-objective-result > .classroom-result-status { grid-row:1; grid-column:2; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding:21px 22px 21px 0; background:#f4ecfc; border:1px solid #e8dcf2; border-left:0; border-radius:0 24px 24px 0; box-shadow:0 4px 0 #e9ddf3; }
+.ulex-app .classroom-objective-result > .result-score { grid-row:1; grid-column:1; display:grid; align-items:center; justify-items:center; padding:24px 20px 24px 24px; border-right:0; border-radius:24px 0 0 24px; }
+.ulex-app .classroom-result-status .classroom-result-text { flex:1; min-width:140px; }
+.ulex-app .classroom-result-status .classroom-result-title { order:-1; font-size:27px; font-weight:850; letter-spacing:-.8px; line-height:1.25; color:#5d3f7c; }
+.ulex-app .classroom-result-status .classroom-result-complete { font-size:12px; font-weight:750; line-height:1.5; letter-spacing:0; }
+.ulex-app .classroom-result-status .classroom-result-message { font-size:12px; line-height:1.65; margin-top:4px; color:#7b6983; }
+.ulex-app .ulex-nav-link > svg, .ulex-app .ulex-nav-dot { flex-shrink:0; }
+.ulex-app .classroom-nav-link--long { padding-inline:10px; gap:8px; font-size:12px; }
+.ulex-app .classroom-content .classroom-chapters-note { background:transparent; border-color:transparent; box-shadow:none; padding:0; text-align:right; }
+.ulex-app .classroom-chapters-note p { font-size:11px; line-height:1.65; color:#7b6983; font-weight:400; }
+.ulex-app .classroom-class-card > div:first-child { background:#f7f2fc; }
+.ulex-app .classroom-content .classroom-exercise-title { font-size:23px; }
+@media(max-width:640px) {
+ .ulex-app .classroom-objective-result { grid-template-columns:112px minmax(0,1fr); }
+ .ulex-app .classroom-objective-result > .result-score { padding:20px 6px 20px 18px; align-items:start; }
+ .ulex-app .classroom-objective-result > .classroom-result-status { padding:20px 17px 20px 0; }
+ .ulex-app .classroom-result-status .classroom-result-title { font-size:22px; }
+ .ulex-app .classroom-result-status .classroom-result-text { min-width:0; flex-basis:100%; }
+}
+
+.ulex-app .classroom-writing-review [aria-label='Writing criterion scores'] { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.ulex-app .classroom-writing-review [aria-label='Writing criterion scores'] > * { margin-block:0; }
+.ulex-app .classroom-writing-review [aria-label='Writing criterion scores'] > h3 { grid-column:1/-1; }
+.ulex-app .classroom-writing-review [aria-label='Writing criterion scores'] > details { background:#f8f3fd; border-color:#e9ddf3; border-radius:15px; }
+.ulex-app .classroom-writing-review [aria-label='Writing criterion scores'] > details[open] { grid-column:1/-1; }
+.ulex-app .classroom-writing-review [aria-label='Writing criterion scores'] > details:not([open]) > summary { text-align:center; font-size:0; list-style:none; padding:3px 0; }
+.ulex-app .classroom-writing-review [aria-label='Writing criterion scores'] > details:not([open]) > summary::-webkit-details-marker { display:none; }
+.ulex-app .classroom-writing-review details:not([open]) .classroom-criterion-name { display:block; font-size:12px; font-weight:750; }
+.ulex-app .classroom-writing-review details:not([open]) .classroom-criterion-value { display:block; font-size:24px; font-weight:850; color:#79559b; line-height:1.4; }
+.ulex-app .classroom-writing-review details:not([open]) .classroom-criterion-band { display:block; font-size:11px; font-weight:500; color:#7b6983; }
+.ulex-app .classroom-content .classroom-speaking-score { background:#f4ecfc; border-color:#e8dcf2; box-shadow:0 4px 0 #e9ddf3; grid-template-columns:112px minmax(0,1fr); column-gap:20px; align-items:center; }
+.ulex-app .classroom-speaking-score > div { grid-column:1; grid-row:1/span 4; }
+.ulex-app .classroom-speaking-score > :not(div) { grid-column:2; }
+.ulex-app .classroom-speaking-score > div > h2 { font-size:11px; font-weight:600; margin-bottom:10px; }
+.ulex-app .classroom-speaking-criteria { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.ulex-app .classroom-speaking-criteria > h2 { grid-column:1/-1; }
+.ulex-app .classroom-speaking-criteria > div { display:flex; flex-direction:column; gap:4px; padding:15px 8px; background:#f8f3fd; border-radius:15px; text-align:center; }
+.ulex-app .classroom-speaking-criteria > div > span:first-child { font-size:11px; color:#715c7d; }
+.ulex-app .classroom-speaking-criteria > div > span:last-child { order:-1; font-size:24px; font-weight:850; color:#79559b; }
+@media(max-width:640px) { .ulex-app .classroom-writing-review [aria-label='Writing criterion scores'],.ulex-app .classroom-speaking-criteria { grid-template-columns:repeat(2,minmax(0,1fr)); } .ulex-app .classroom-content .classroom-speaking-score { grid-template-columns:88px minmax(0,1fr); column-gap:16px; } }

@@ -30,7 +30,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="min-h-full bg-page flex items-center justify-center p-4">
+    <div className="ulex-auth--plain min-h-full bg-page flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-6">

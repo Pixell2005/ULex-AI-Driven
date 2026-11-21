@@ -1,3 +1,4 @@
+import ClassroomHero from "../../components/ClassroomHero";
 import { averageScore, hasScore } from "../../lib/scores";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router";
@@ -36,7 +37,7 @@ interface RecentRow {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const skillBarColors = ["#3B82F6", "#8368CA", "#10B981", "#9A8710"];
+const skillBarColors = ["#a5a5d2", "#cc9eae", "#9abcaa", "#debb78"];
 const scoreColor = (s: number) => s >= 80 ? "text-success" : s >= 65 ? "text-write" : "text-danger";
 const avg = averageScore;
 
@@ -57,7 +58,7 @@ function ClassPerformanceCard({ cls, metrics }: { cls: DbClass; metrics: ClassMe
   ];
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+    <div className="classroom-class-card bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
       <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-xl bg-brand-50 flex items-center justify-center">
@@ -327,13 +328,10 @@ export default function TeacherDashboard() {
   const totalNeedAttention = Object.values(metricsMap).reduce((s, m) => s + m.needsAttention.length, 0);
 
   return (
-    <div className="max-w-5xl mx-auto">
-      <div className="px-6 lg:px-8 pt-8 pb-10" style={{ background: "linear-gradient(135deg, #2C0B78 0%, #5B3AAE 100%)" }}>
-        <h1 className="text-2xl font-800 text-white">{greeting}, {name} 👋</h1>
-        <p className="mt-1" style={{ color: "rgba(255,255,255,0.6)" }}>Overview of all your classes.</p>
-      </div>
+    <div className="classroom-dashboard">
+      <ClassroomHero role="teacher" title={`${greeting}, ${name}`} subtitle="Overview of all your classes." />
 
-      <div className="p-6 lg:p-8 space-y-8">
+      <div className="classroom-dashboard-body">
 
         {loading ? (
           <div className="flex flex-col items-center gap-3 py-16">
@@ -343,7 +341,7 @@ export default function TeacherDashboard() {
         ) : (
           <>
             {/* Overall stats */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="ulex-stats grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 { label: "Total Students", val: totalStudents, sub: `${classes.length} classes`, icon: Users, color: "bg-brand-50 text-brand-600" },
                 { label: "Total Materials", val: totalMaterials, sub: "across all classes", icon: FileText, color: "bg-read-bg text-read" },

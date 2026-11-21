@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router";
-import { CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
+import { BookOpen, ArrowRight, ArrowLeft } from "lucide-react";
 import { userError } from "../../lib/errors";
 
 export default function GeneratePractice() {
@@ -54,8 +54,8 @@ export default function GeneratePractice() {
         </button>
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
           {/* Icon */}
-          <div className="w-16 h-16 rounded-2xl mx-auto mb-6 flex items-center justify-center bg-success-bg">
-            <CheckCircle2 size={32} className="text-success" />
+          <div className="classroom-sheet" aria-hidden="true">
+            <BookOpen size={28} />
           </div>
           <h2 className="text-xl font-800 text-gray-900 mb-1">Ready to start</h2>
           <p className="text-sm text-gray-500 mb-8">

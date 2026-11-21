@@ -30,7 +30,7 @@ interface SessionRow {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const scoreColor = (s: number) => s >= 80 ? "text-success" : s >= 65 ? "text-write" : "text-danger";
-const skillColors: Record<string, string> = { Listening: "#3B82F6", Speaking: "#8368CA", Reading: "#10B981", Writing: "#9A8710" };
+const skillColors: Record<string, string> = { Listening: "#a5a5d2", Speaking: "#cc9eae", Reading: "#9abcaa", Writing: "#debb78" };
 const skillBgs: Record<string, string> = { Listening: "bg-listen-bg text-listen", Speaking: "bg-speak-bg text-speak", Reading: "bg-read-bg text-read", Writing: "bg-write-bg text-write" };
 const avg = averageScore;
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -317,7 +317,7 @@ export default function StudentAnalytics() {
               <XAxis dataKey="week" tick={{ fontSize: 12, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
               <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
               <Tooltip contentStyle={{ borderRadius: "10px", border: "1px solid #E2D9F0", fontSize: "12px" }} />
-              <Line type="monotone" dataKey="score" stroke="#2C0B78" strokeWidth={2.5} dot={{ r: 4, fill: "#2C0B78", strokeWidth: 0 }} />
+              <Line type="monotone" dataKey="score" stroke="var(--color-brand-600)" strokeWidth={2.5} dot={{ r: 4, fill: "var(--color-brand-600)", strokeWidth: 0 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>

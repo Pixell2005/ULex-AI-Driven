@@ -91,16 +91,16 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-full flex flex-col" style={{ background: "linear-gradient(160deg, #2C0B78 0%, #5B3AAE 55%, #F2EEF8 55%)", paddingTop: "env(safe-area-inset-top)" }}>
+    <div className="ulex-auth min-h-full flex flex-col" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       <div className="flex-1 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
+        <div className="ulex-auth-heading text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-6">
             <UniversityLogo className="h-12 w-12" />
             <span className="text-2xl font-800 text-white tracking-tight">ULex</span>
           </Link>
           <h1 className="text-2xl font-800 text-white mb-1.5">Create an account</h1>
-          <p className="text-sm" style={{ color: "rgba(255,255,255,0.65)" }}>Register as a new ULex student</p>
+          <p className="text-sm" style={{ color: "var(--ulex-auth-muted)" }}>Register as a new ULex student</p>
         </div>
 
         {/* Steps */}
@@ -273,9 +273,9 @@ export default function Register() {
           </form>
         </div>
 
-        <p className="text-center text-sm mt-6" style={{ color: "rgba(255,255,255,0.65)" }}>
+        <p className="text-center text-sm mt-6" style={{ color: "var(--ulex-auth-muted)" }}>
           Already have an account?{" "}
-          <Link to="/login" className="text-white font-600 underline underline-offset-2">Sign in</Link>
+          <Link to="/login" className="text-brand-700 font-600 underline underline-offset-2">Sign in</Link>
         </p>
       </div>
       </div>

@@ -7,7 +7,7 @@ import performance from "../../../backend/app/services/writing_ai_first_policy.j
 import WritingCorrections, { useWritingCorrections } from "./WritingCorrections";
 
 const label = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
-const card = "min-w-0 rounded-2xl border border-gray-100 bg-white p-4 sm:p-5 space-y-3 break-words [overflow-wrap:anywhere]";
+const card = "classroom-review-panel min-w-0 rounded-2xl border border-gray-100 bg-white p-4 sm:p-5 space-y-3 break-words [overflow-wrap:anywhere]";
 const focusLabel: Record<string, string> = {
   TASK_COVERAGE: "Answering each part of the task", IDEA_DEVELOPMENT: "Explaining your ideas", RELEVANCE: "Keeping to the task",
   GRAMMAR_CONTROL: "Grammar accuracy", SENTENCE_STRUCTURE: "Building clear sentences", PUNCTUATION: "Punctuation",
@@ -30,7 +30,7 @@ export default function WritingReviewAIFirst({ review, data, ownerId }: { review
   const priorities = rows.filter(({ row }) => row.guidance || row.corrections.length)
     .sort((x, y) => Number(y.row.finding === "ISSUE_IDENTIFIED") - Number(x.row.finding === "ISSUE_IDENTIFIED") || x.row.score - y.row.score);
   const goals = priorities.slice(0, 2);
-  return <section aria-label="Writing assessment" className="min-w-0 space-y-5">
+  return <section aria-label="Writing assessment" className="classroom-writing-review min-w-0 space-y-5">
     <header><h2 className="text-xl font-700">Your Writing Assessment</h2>
       <p className="text-sm text-gray-600">Writing rubric band: {policy.bands.find(b => b.minimum <= a.score && a.score <= b.maximum)!.label}</p>
       <p className="mt-2 text-sm text-gray-600">Feedback on this {review.task!.level} task. Open the details when you want to learn more.</p>
@@ -69,7 +69,7 @@ export default function WritingReviewAIFirst({ review, data, ownerId }: { review
       {rows.map(({ name, row: r }) => {
         const band = policy.bands.find(b => b.minimum <= r.score && r.score <= b.maximum)!;
         return <details key={name} id={`${goalId}-${name}`} className={card}>
-          <summary className="cursor-pointer font-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600">{label(name)} · {r.score}% · {band.label}</summary>
+          <summary className="cursor-pointer font-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-600"><span className="classroom-criterion-name">{label(name)}</span>{" · "}<span className="classroom-criterion-value">{r.score}%</span>{" · "}<span className="classroom-criterion-band">{band.label}</span></summary>
           <div className="space-y-3 text-sm">
             <p className="text-xs text-gray-500">AI comments and suggestions — compare them with your original words below.</p>
             <p data-writing-ai-comment className="whitespace-pre-line leading-relaxed">{r.explanation}</p>

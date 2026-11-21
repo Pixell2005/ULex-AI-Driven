@@ -27,9 +27,6 @@ export default function Landing() {
             <span className="text-lg font-bold text-gray-900 tracking-tight">ULex</span>
           </div>
           <div className="flex items-center gap-3">
-            <Link to="/login" className="text-sm font-500 text-gray-600 hover:text-gray-900 transition-colors px-4 py-2">
-              Sign In
-            </Link>
             <Link to="/login" className="text-sm font-600 bg-brand-600 text-white px-4 py-2 rounded-xl hover:bg-brand-700 transition-colors">
               Get Started
             </Link>
@@ -58,12 +55,6 @@ export default function Landing() {
             className="inline-flex items-center gap-2 bg-brand-600 text-white px-6 py-3 rounded-xl font-600 text-sm hover:bg-brand-700 transition-colors shadow-md shadow-brand-200"
           >
             Get Started <ArrowRight size={16} />
-          </Link>
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-2 text-gray-600 border border-gray-200 bg-white px-6 py-3 rounded-xl font-500 text-sm hover:bg-gray-50 transition-colors"
-          >
-            Sign In
           </Link>
         </div>
         <p className="mt-4 text-xs text-gray-400">For UPT Bahasa Universitas Klabat students and staff</p>
@@ -141,9 +132,7 @@ export default function Landing() {
       <footer className="border-t border-gray-100 py-8">
         <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-brand-600 flex items-center justify-center">
-              <Sparkles size={12} className="text-white" />
-            </div>
+            <UniversityLogo className="h-6 w-6" />
             <span className="font-700 text-gray-700 text-sm">ULex</span>
           </div>
           <p className="text-xs text-gray-400">© 2026 UPT Bahasa Universitas Klabat. All rights reserved.</p>

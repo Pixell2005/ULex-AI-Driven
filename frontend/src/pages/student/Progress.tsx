@@ -39,10 +39,10 @@ function ProgressRing({ pct, size = 80, stroke = 7, color }: { pct: number; size
 }
 
 const skillConfig = [
-  { key: "listening", label: "Listening", color: "#3B82F6", bg: "bg-listen-bg", text: "text-listen" },
-  { key: "speaking", label: "Speaking", color: "#8368CA", bg: "bg-speak-bg", text: "text-speak" },
-  { key: "reading", label: "Reading", color: "#10B981", bg: "bg-read-bg", text: "text-read" },
-  { key: "writing", label: "Writing", color: "#9A8710", bg: "bg-write-bg", text: "text-write" },
+  { key: "listening", label: "Listening", color: "#a5a5d2", bg: "bg-listen-bg", text: "text-listen" },
+  { key: "speaking", label: "Speaking", color: "#cc9eae", bg: "bg-speak-bg", text: "text-speak" },
+  { key: "reading", label: "Reading", color: "#9abcaa", bg: "bg-read-bg", text: "text-read" },
+  { key: "writing", label: "Writing", color: "#debb78", bg: "bg-write-bg", text: "text-write" },
 ];
 
 export function computeProgress(input: (Omit<SessionRow, "score"> & { score: number | null })[]): ProgressState {
@@ -199,7 +199,7 @@ export default function Progress() {
       {/* Overall */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex items-center gap-6">
         <div className="relative flex-shrink-0">
-          <ProgressRing pct={overall} size={96} stroke={8} color="#2C0B78" />
+          <ProgressRing pct={overall} size={96} stroke={8} color="var(--color-brand-600)" />
           <div className="absolute inset-0 flex items-center justify-center">
             <p className="text-xl font-800 text-gray-900">{overall}%</p>
           </div>

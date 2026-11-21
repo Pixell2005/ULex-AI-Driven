@@ -1,3 +1,4 @@
+import UniversityLogo from "../../components/UniversityLogo";
 import { userError } from "../../lib/errors";
 // src/pages/auth/AcceptInvite.tsx
 //
@@ -13,7 +14,7 @@ import { userError } from "../../lib/errors";
 
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router";
-import { Sparkles, Eye, EyeOff, CheckCircle2, AlertCircle } from "lucide-react";
+import { Eye, EyeOff, CheckCircle2, AlertCircle } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { stagingOnboardingHold } from "../../lib/panelist-mode";
 import type { Session } from "@supabase/supabase-js";
@@ -123,29 +124,23 @@ export default function AcceptInvite() {
 
   return (
     <div
-      className="min-h-full flex flex-col"
+      className="ulex-auth min-h-full flex flex-col"
       style={{
-        background: "linear-gradient(160deg, #2C0B78 0%, #5B3AAE 55%, #F2EEF8 55%)",
         paddingTop: "env(safe-area-inset-top)",
       }}
     >
       <div className="flex-1 flex items-center justify-center p-4">
         <div className="w-full max-w-md">
           {/* Logo */}
-          <div className="text-center mb-8">
+          <div className="ulex-auth-heading text-center mb-8">
             <Link to="/" className="inline-flex items-center gap-2.5 mb-6">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center"
-                style={{ backgroundColor: "rgba(255,255,255,0.2)" }}
-              >
-                <Sparkles size={18} className="text-white" />
-              </div>
+              <UniversityLogo className="w-9 h-9" />
               <span className="text-2xl font-800 text-white tracking-tight">ULex</span>
             </Link>
             <h1 className="text-2xl font-800 text-white mb-1.5">
               {pageState === "success" ? "Password set!" : "Set your password"}
             </h1>
-            <p className="text-sm" style={{ color: "rgba(255,255,255,0.65)" }}>
+            <p className="text-sm" style={{ color: "var(--ulex-auth-muted)" }}>
               {pageState === "success"
                 ? "Redirecting you to sign in…"
                 : "Create a password to activate your ULex account"}

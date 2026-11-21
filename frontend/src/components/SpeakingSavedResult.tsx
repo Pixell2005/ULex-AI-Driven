@@ -1,3 +1,4 @@
+import ScoreMedallion from "./ScoreMedallion";
 import type { EvaluateResponse } from "../lib/backend";
 import { speakingContext, speakingCriteria, speakingReview, speakingSavedData } from "../lib/speaking-review";
 import { performance } from "../lib/resultExperience";
@@ -20,14 +21,14 @@ export default function SpeakingSavedResult({ data, onNavigate, notice, ownerId 
   const seconds=context?.practice_seconds;
   const findings=orderedSpeakingFindings(metadata?.items ?? []);
   const priorities=[...new Set([...findings.slice(0,3).map(r=>r.explanation),...(data.improvements ?? [])])];
-  const card="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3";
-  return <div className="p-4 sm:p-6 lg:p-8 max-w-2xl mx-auto space-y-5 min-w-0 [overflow-wrap:anywhere]">
+  const card="classroom-review-panel bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3";
+  return <div className="classroom-result-view p-4 sm:p-6 lg:p-8 max-w-2xl mx-auto space-y-5 min-w-0 [overflow-wrap:anywhere]">
     {notice && <p role="status" className="text-sm text-gray-500">{notice}</p>}
-    <header className={card}>
+    <header className={card + " classroom-speaking-score"}>
       <p className="text-xs text-gray-500">Speaking · {context?.level ?? "Level unavailable"}{date && !Number.isNaN(date.getTime()) ? ` · ${date.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})}` : ""}</p>
       <h1 className="text-xl font-800 text-gray-900">{context?.material_title ?? "Speaking Practice"}</h1>
       <p className={`font-700 ${band.tone}`}>{band.label}</p>
-      <div><h2 className="text-sm text-gray-500">Overall Score</h2><p className={`text-4xl font-800 ${band.tone}`}>{data.score}%</p></div>
+      <div><h2 className="text-sm text-gray-500">Overall Score</h2><ScoreMedallion score={data.score} caption={false} /></div>
       {seconds != null && <p className="text-sm text-gray-600">Practice Time: {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</p>}
     </header>
     {context?.text && <section className={card}>
@@ -49,7 +50,7 @@ export default function SpeakingSavedResult({ data, onNavigate, notice, ownerId 
       <p className="text-xs text-gray-500">{context?.transcript_origin === "server" ? "Based on the server-generated speech transcript; audio features are not assessed." : "Saved feedback is shown below. Audio features are not assessed here."}</p>
       <p className="text-xs text-gray-500">Pronunciation and acoustic fluency: not assessed. The four scores describe the words and ideas in the transcript.</p>
     </section>
-    {scores.length>0 && <section className={card}>
+    {scores.length>0 && <section aria-label="Speaking criteria" className={card + " classroom-speaking-criteria"}>
       <h2 className="font-700 text-gray-900">Criteria</h2>
       {scores.map(s=><div key={s.name} className="flex justify-between gap-3 text-sm"><span className="capitalize">{s.name}</span><span className="font-700">{s.value}%</span></div>)}
     </section>}

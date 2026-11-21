@@ -88,17 +88,17 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-full flex flex-col" style={{ background: "linear-gradient(160deg, #2C0B78 0%, #5B3AAE 55%, #F2EEF8 55%)", paddingTop: "env(safe-area-inset-top)" }}>
+    <div className="ulex-auth min-h-full flex flex-col" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       <div className="flex-1 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Logo */}
-        <div className="text-center mb-8">
+        <div className="ulex-auth-heading text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-6">
             <UniversityLogo className="h-12 w-12" />
             <span className="text-2xl font-800 text-white tracking-tight">ULex</span>
           </Link>
           <h1 className="text-2xl font-800 text-white mb-1.5">Welcome back</h1>
-          <p className="text-sm" style={{ color: "rgba(255,255,255,0.65)" }}>Sign in to your ULex account</p>
+          <p className="text-sm" style={{ color: "var(--ulex-auth-muted)" }}>Sign in to your ULex account</p>
         </div>
 
         {/* Form */}

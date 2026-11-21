@@ -19,8 +19,8 @@ export default function LearningReview({ review, skill, audioReviewAvailable = f
   if (review.version === 5) return <WritingReviewAIFirst review={review} data={writingData} ownerId={ownerId} />;
   if (review.version === 4) return <WritingReviewV4 review={review} />;
   if (review.version === 3) return <WritingReviewV3 review={review} />;
-  return <div className="space-y-5">
-    {review.question_reviews && <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-5">
+  return <div className="classroom-learning-review space-y-5">
+    {review.question_reviews && <section className="classroom-review-panel bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-5">
       <h2 className="font-700 text-gray-900">Answer Review</h2>
       <p className="text-sm text-gray-500">{review.correct_count} of {review.total_questions} correct</p>
       <p className="text-xs text-gray-500">Open a correct answer to explore it. Missed answers are open so you can start there.</p>
@@ -49,13 +49,13 @@ export default function LearningReview({ review, skill, audioReviewAvailable = f
         </article>;
       })}
     </section>}
-    {skill === "listening" && listening ? listening.transcript() : review.transcript && <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+    {skill === "listening" && listening ? listening.transcript() : review.transcript && <section className="classroom-review-panel bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
       <button type="button" aria-expanded={showTranscript} onClick={() => setShowTranscript(v => !v)} className="text-sm font-700 text-brand-600">
         {showTranscript ? "Hide Transcript" : "Show Transcript"}
       </button>
       {showTranscript && <p className="mt-3 text-sm text-gray-700 whitespace-pre-wrap">{review.transcript}</p>}
     </section>}
-    {review.criteria_reviews && <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
+    {review.criteria_reviews && <section className="classroom-review-panel bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
       <h2 className="font-700 text-gray-900">Corrective Feedback</h2>
       {review.basis && <p className="text-xs text-gray-500">{review.basis.includes("transcript") ? "Based on the content and language of your transcript only." : review.basis}</p>}
       {review.version === 2 && review.skill === "writing" && <p className="text-sm text-gray-500">Task: {review.task_reference}</p>}
