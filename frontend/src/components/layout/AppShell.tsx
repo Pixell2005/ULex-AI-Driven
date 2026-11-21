@@ -151,6 +151,7 @@ export default function AppShell() {
           <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
           <aside className="relative w-72 h-full shadow-2xl z-50 flex flex-col" style={{ backgroundColor: "#2C0B78" }}>
             <button
+              aria-label="Close navigation menu"
               onClick={() => setSidebarOpen(false)}
               className="absolute top-4 right-4 p-2 rounded-lg text-gray-400 hover:text-gray-600"
             >
@@ -165,7 +166,7 @@ export default function AppShell() {
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Mobile top bar */}
         <header className="lg:hidden flex items-center justify-between px-4 pb-3 text-white" style={{ backgroundColor: "#2C0B78", paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)" }}>
-          <button onClick={() => setSidebarOpen(true)} className="p-2 -ml-2 text-white/70 hover:text-white">
+          <button aria-label="Open navigation menu" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(true)} className="p-2 -ml-2 text-white/70 hover:text-white">
             <Menu size={22} />
           </button>
           <div className="flex items-center gap-2">

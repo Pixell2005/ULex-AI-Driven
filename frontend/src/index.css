@@ -81,3 +81,100 @@ body {
 *::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Small interaction transitions preserve the existing page layout. */
+@layer base {
+:where(button, a, input, textarea, select) {
+  transition-property: color, background-color, border-color, box-shadow, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: ease-out;
+}
+:where(button, a):focus-visible {
+  outline: 2px solid var(--color-brand-400);
+  outline-offset: 3px;
+}
+}
+.exercise-generating {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 24px 32px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fcfaff 0%, #fff 65%);
+  box-shadow: 0 8px 30px -22px rgb(44 11 120 / 24%);
+  text-align: center;
+  animation: exercise-generating-enter 300ms ease-out both;
+}
+.exercise-generating-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  margin-bottom: 8px;
+}
+.exercise-generating-orbit {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--color-brand-100);
+  border-top-color: var(--color-brand-300);
+  border-radius: 50%;
+  animation: exercise-generating-orbit 9s linear infinite;
+}
+.exercise-generating-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  width: 70px;
+  padding: 14px;
+  border: 1px solid var(--color-brand-100);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--color-brand-500);
+  box-shadow: 0 6px 16px -8px rgb(44 11 120 / 18%);
+  animation: exercise-generating-breathe 4s ease-in-out infinite;
+}
+.exercise-generating-sheet span {
+  width: 100%;
+  height: 3px;
+  border-radius: 4px;
+  background: var(--color-brand-100);
+}
+.exercise-generating-sheet span:last-child { width: 65%; }
+.exercise-generating-track {
+  width: min(220px, 100%);
+  height: 3px;
+  overflow: hidden;
+  margin: 10px 0 6px;
+  border-radius: 4px;
+  background: var(--color-brand-50);
+}
+.exercise-generating-track span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-brand-300);
+  animation: exercise-generating-track 3s ease-in-out infinite;
+}
+@keyframes exercise-generating-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes exercise-generating-orbit { to { transform: rotate(360deg); } }
+@keyframes exercise-generating-breathe {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes exercise-generating-track {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(360%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, a, input, textarea, select) { transition-duration: 0s; }
+  .exercise-generating, .exercise-generating * { animation: none; }
+  .exercise-generating-track span { width: 100%; opacity: .5; }
+}

@@ -1,4 +1,6 @@
 import ReadingWorkspace from "../../components/ReadingWorkspace";
+import ExerciseGenerating from "../../components/ExerciseGenerating";
+import ExerciseText from "../../components/ExerciseText";
 import { evaluationWaitMs, safeError, userError } from "../../lib/errors";
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, type ReactNode } from "react";
 import { useNavigate, useLocation, useParams } from "react-router";
@@ -355,6 +357,9 @@ function ExerciseSession() {
         if (data.skill === "listening") {
           setTtsLoading(true);
           setTtsError("");
+          // The exercise is already saved. Show it while the existing audio-loading
+          // view runs; submission remains blocked until audio is available.
+          setAiLoading(false);
           try {
             const blob = await audioForSession(user?.id ?? "", data.session_id);
             if (!active) return;
@@ -514,13 +519,7 @@ function ExerciseSession() {
       <div className="max-w-2xl mx-auto pb-16">
         <Header />
         <div className="px-6">
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-10 flex flex-col items-center gap-4 text-center">
-            <Loader2 size={32} className="animate-spin text-brand-500" />
-            <p className="font-700 text-gray-900">Generating your exercise…</p>
-            <p className="text-sm text-gray-400">
-              Reading the material and crafting a personalised {skillLabel} question.
-            </p>
-          </div>
+          <ExerciseGenerating skill={skill} level={level} />
         </div>
       </div>
     ));
@@ -667,7 +666,7 @@ function ExerciseSession() {
             <p className="text-xs font-600 text-gray-400 uppercase tracking-wide mb-1">
               Question {currentQ + 1} of {totalQuestions}
             </p>
-            <p className="font-700 text-gray-900 text-base mb-5 leading-snug">{aiQuestion}</p>
+            <ExerciseText className="font-700 text-gray-900 text-base mb-5 leading-snug" text={aiQuestion} />
             <div className="space-y-2.5">
               {aiOptions.map((opt, i) => (
                 <button
@@ -709,7 +708,7 @@ function ExerciseSession() {
           </section>}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <p className="text-xs font-600 text-speak uppercase tracking-wide mb-3">Speaking prompt</p>
-            <p className="text-gray-900 font-600 leading-relaxed text-base">{aiQuestion}</p>
+            <ExerciseText className="text-gray-900 font-600 leading-relaxed text-base" text={aiQuestion} />
             <div className="mt-4 bg-speak-bg rounded-xl px-4 py-3">
               <p className="text-xs text-speak font-500">
                 {aiInstruction || "Take a moment to organize your thoughts before recording."}
@@ -861,7 +860,7 @@ function ExerciseSession() {
         <WritingTaskContext task={aiExercise.writing_task}/>
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
           <p className="text-xs font-600 text-write uppercase tracking-wide mb-3">Writing prompt</p>
-          <p className="text-gray-900 font-600 leading-relaxed text-base whitespace-pre-line">{aiQuestion}</p>
+          <ExerciseText className="text-gray-900 font-600 leading-relaxed text-base" text={aiQuestion} />
           <div className="mt-4 flex items-center gap-4 text-xs text-gray-400 bg-gray-50 rounded-xl px-4 py-3">
             <span className="flex items-center gap-1">
               <Clock size={11} />No time limit

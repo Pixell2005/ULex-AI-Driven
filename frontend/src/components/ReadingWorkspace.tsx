@@ -1,3 +1,4 @@
+import ExerciseText from "./ExerciseText";
 import { useEffect, useRef, type ReactNode } from "react";
 import type { ExerciseQuestion } from "../lib/backend";
 import "./reading-workspace.css";
@@ -77,7 +78,7 @@ export default function ReadingWorkspace({ passage, instruction, questions, curr
       <div className="reading-card-header"><h2 className="text-xs font-600 text-gray-400 uppercase tracking-wide" aria-live="polite">Question {current + 1} of {questions.length}</h2></div>
       <div className="reading-card-body reading-question-body" ref={questionBody} tabIndex={0} role="region" aria-label="Question and options">
         <p className="text-xs text-gray-500 mb-3 italic">{instruction}</p>
-        <p className="reading-question font-700 text-gray-900 text-base leading-relaxed">{question?.question}</p>
+        <ExerciseText className="reading-question font-700 text-gray-900 text-base leading-relaxed" text={question?.question ?? ""} />
         <div className="reading-options">{question?.options.map((option, index) => <button key={index}
           onClick={() => onSelect(index)} disabled={disabled} aria-pressed={selected === index}
           className={`reading-option w-full text-left rounded-xl border-2 text-sm font-500 transition-colors ${selected === index ? "border-read bg-read-bg text-read" : "border-gray-200 hover:border-read/40 hover:bg-read-bg/30 text-gray-700"}`}>

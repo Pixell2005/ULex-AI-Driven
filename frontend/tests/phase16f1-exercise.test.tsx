@@ -84,3 +84,61 @@ it('failed evaluation permits retry without generating a new session',async()=>{
  await act(async()=>button('Submit Practice').click());expect(host.textContent).toContain('evaluation failed');await act(async()=>button('Submit Practice').click());expect(api.generate).toHaveBeenCalledTimes(1);expect(api.evaluate).toHaveBeenCalledTimes(2);
 });
 
+
+
+it('Listening shows saved questions while audio is pending, without allowing submission',async()=>{
+ let resolveAudio!:(blob:Blob)=>void;
+ const pendingAudio=new Promise<Blob>(resolve=>{resolveAudio=resolve;});
+ api.audio.mockReturnValueOnce(pendingAudio);
+ try {
+  await mount('listening');
+  expect(host.textContent).toContain('Question 1 of 5');
+  expect(host.textContent).toContain('Generating audio');
+  expect(host.textContent).not.toContain('Preparing your exercise');
+  expect(host.querySelector('audio')).toBeNull();
+  expect(host.innerHTML).not.toContain('SENSITIVE LISTENING TRANSCRIPT');
+  for(let i=0;i<5;i++){await choose();if(i<4)await next();}
+  expect(button('Audio unavailable').disabled).toBe(true);
+  await act(async()=>button('Audio unavailable').click());
+  expect(api.evaluate).not.toHaveBeenCalled();
+  expect(api.generate).toHaveBeenCalledTimes(1);expect(api.audio).toHaveBeenCalledTimes(1);
+  await act(async()=>resolveAudio(new Blob(['offline-audio'],{type:'audio/mpeg'})));
+  expect(host.textContent).not.toContain('Generating audio');
+  expect(host.querySelector('audio')?.getAttribute('src')).toBe('blob:fixture-audio');
+  expect(host.textContent).toContain('Question 5 of 5');
+  expect(button('Submit Practice').disabled).toBe(false);
+  expect(api.generate).toHaveBeenCalledTimes(1);expect(api.audio).toHaveBeenCalledTimes(1);
+  expect(api.evaluate).not.toHaveBeenCalled();
+ } finally { await act(async()=>resolveAudio(new Blob(['cleanup'],{type:'audio/mpeg'}))); }
+});
+
+it('Listening audio failure after questions arrive preserves the questions and blocks evaluation',async()=>{
+ let rejectAudio!:(reason:Error)=>void;
+ api.audio.mockReturnValueOnce(new Promise<Blob>((_resolve,reject)=>{rejectAudio=reject;}));
+ try {
+  await mount('listening');expect(host.textContent).toContain('Question 1 of 5');
+  for(let i=0;i<5;i++){await choose();if(i<4)await next();}
+  await act(async()=>rejectAudio(new Error('Offline audio failure')));
+  expect(host.textContent).toContain('Question 5 of 5');
+  expect(host.textContent).toContain('Audio generation failed');
+  expect(host.textContent).not.toContain('Could not generate exercise');
+  expect(button('Audio unavailable').disabled).toBe(true);
+  expect(api.evaluate).not.toHaveBeenCalled();
+  expect(api.generate).toHaveBeenCalledTimes(1);expect(api.audio).toHaveBeenCalledTimes(1);
+ } finally { await act(async()=>rejectAudio(new Error('Offline cleanup'))); }
+});
+
+it('Listening ignores late audio after leaving without creating a Blob URL or another request',async()=>{
+ let resolveAudio!:(blob:Blob)=>void;
+ api.audio.mockReturnValueOnce(new Promise<Blob>(resolve=>{resolveAudio=resolve;}));
+ try {
+  await mount('listening');expect(host.textContent).toContain('Question 1 of 5');
+  await act(async()=>{void router.navigate('/student/result',{state:{score:80}});});
+  await act(async()=>button('Leave Practice').click());
+  await act(async()=>resolveAudio(new Blob(['late-offline-audio'],{type:'audio/mpeg'})));
+  expect(host.textContent).toContain('Saved score 80');
+  expect(URL.createObjectURL).not.toHaveBeenCalled();
+  expect(api.generate).toHaveBeenCalledTimes(1);expect(api.audio).toHaveBeenCalledTimes(1);
+  expect(api.evaluate).not.toHaveBeenCalled();
+ } finally { await act(async()=>resolveAudio(new Blob(['cleanup'],{type:'audio/mpeg'}))); }
+});
