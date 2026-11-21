@@ -1,0 +1,9 @@
+{
+  "files_checked": 177,
+  "changed_production_files": [
+    "backend/app/services/grounding.py"
+  ],
+  "other_production_files_identical": 176,
+  "openai_service_parser_diagnostics_unchanged": true,
+  "speaking_reading_listening_frontend_supabase_unchanged": true
+}

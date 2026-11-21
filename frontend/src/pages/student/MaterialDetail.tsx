@@ -1,3 +1,4 @@
+import { listChapters } from "../../lib/chapters";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router";
 import {
@@ -73,34 +74,32 @@ export default function MaterialDetail() {
   const [chapter, setChapter] = useState<DbChapter | null>(null);
   const [mat, setMat] = useState<DbMaterial | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
     if (!user?.id || !chapterId || !materialId) return;
 
+    let active = true;
     async function load() {
-      setLoading(true);
+      setLoading(true); setNotFound(false); setLoadError(""); setChapter(null); setMat(null); setSelectedSkill(null);
+      try {
 
       // 1. Fetch the chapter (for breadcrumb / header)
-      const { data: ch, error: chError } = await supabase
-        .from("chapters")
-        .select("id, number, title")
-        .eq("id", chapterId!)
-        .maybeSingle();
-
-      if (chError || !ch) {
-        setNotFound(true);
-        setLoading(false);
-        return;
-      }
+      const chapterRows = await listChapters();
+      if (!active) return;
+      const ch = chapterRows.find(row => row.id === chapterId);
+      if (!ch) { setNotFound(true); setLoading(false); return; }
       setChapter(ch);
 
       // 2. Get student's enrolled class ids for access check
-      const { data: enrollments } = await supabase
+      const { data: enrollments, error: enrollError } = await supabase
         .from("class_students")
         .select("class_id")
         .eq("student_id", user!.id);
 
+      if (!active) return;
+      if (enrollError) throw new Error("enrollments");
       const classIds = (enrollments ?? []).map((e) => e.class_id);
 
       // 3. Fetch the specific material, enforcing class access:
@@ -123,7 +122,9 @@ export default function MaterialDetail() {
 
       const { data: matRow, error: matError } = await query.maybeSingle();
 
-      if (matError || !matRow) {
+      if (!active) return;
+      if (matError) throw new Error("materials");
+      if (!matRow) {
         setNotFound(true);
         setLoading(false);
         return;
@@ -131,9 +132,11 @@ export default function MaterialDetail() {
 
       setMat(matRow);
       setLoading(false);
+      } catch { if (!active) return; setLoadError("Could not load chapter or materials. Please refresh."); setLoading(false); }
     }
 
     load();
+    return () => { active = false; };
   }, [user?.id, chapterId, materialId]);
 
   // ── Handlers ─────────────────────────────────────────────────────────────────
@@ -156,6 +159,8 @@ export default function MaterialDetail() {
       </div>
     );
   }
+
+  if (loadError) return <p role="alert" className="p-8 text-danger">{loadError}</p>;
 
   if (loading) {
     return (
@@ -243,7 +248,7 @@ export default function MaterialDetail() {
                 const url = await getMaterialDownloadUrl(mat!.id);
                 window.open(url, "_blank", "noopener,noreferrer");
               } catch (err) {
-                console.error("Failed to get download URL:", err);
+                console.error("ULex MaterialDetail: request event");
                 alert("Could not open document. Please try again.");
               }
             }}

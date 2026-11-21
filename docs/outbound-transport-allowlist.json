@@ -1,0 +1,4 @@
+[
+  "backend/app/services/supabase_service.py",
+  "backend/app/core/outbound_transport_diagnostics.py"
+]

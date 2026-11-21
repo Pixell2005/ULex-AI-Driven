@@ -12,6 +12,7 @@ import httpx
 from urllib.parse import urlsplit, unquote, quote
 
 from app.core.config import settings
+from app.core import outbound_transport_diagnostics as outbound
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -24,11 +25,11 @@ def _rest_url(table: str) -> str:
 
 def _headers() -> dict[str, str]:
     """Build the standard Supabase REST auth headers."""
-    return {
-        "apikey":        settings.SUPABASE_SERVICE_ROLE_KEY,
-        "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
-        "Content-Type":  "application/json",
-    }
+    key = settings.SUPABASE_SERVICE_ROLE_KEY
+    headers = {"apikey": key, "Content-Type": "application/json"}
+    if not key.startswith("sb_secret_"):
+        headers["Authorization"] = f"Bearer {key}"
+    return headers
 
 
 def _validate_config() -> None:
@@ -81,12 +82,14 @@ def supabase_get_one(table: str, filters: dict[str, str], columns: str = "*") ->
     for col, val in filters.items():
         params[col] = f"eq.{val}"
 
-    with httpx.Client(timeout=_TIMEOUT) as client:
-        response = client.get(
-            _rest_url(table),
-            headers=_headers(),
-            params=params,
-        )
+    with outbound.span('SUPABASE_METADATA') as transport_event:
+        with httpx.Client(timeout=_TIMEOUT) as client:
+            response = client.get(
+                _rest_url(table),
+                headers=_headers(),
+                params=params,
+            )
+            transport_event.response(response.status_code)
 
     if response.status_code == 200:
         rows = response.json()
@@ -272,15 +275,9 @@ def supabase_create_signed_url(
     url = (
         f"{settings.SUPABASE_URL}/storage/v1/object/sign/{bucket}/{quote(object_path, safe='/')}"
     )
-    headers = {
-        "apikey":        settings.SUPABASE_SERVICE_ROLE_KEY,
-        "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
-        "Content-Type":  "application/json",
-    }
-
     with httpx.Client(timeout=_TIMEOUT) as client:
         response = client.post(
-            url, headers=headers, json={"expiresIn": expires_in},
+            url, headers=_headers(), json={"expiresIn": expires_in},
         )
 
     if response.status_code == 200:
@@ -305,13 +302,10 @@ def supabase_download_object(bucket: str, object_path: str) -> bytes:
     _validate_config()
 
     url = f"{settings.SUPABASE_URL}/storage/v1/object/{bucket}/{quote(object_path, safe='/')}"
-    headers = {
-        "apikey":        settings.SUPABASE_SERVICE_ROLE_KEY,
-        "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY}",
-    }
-
-    with httpx.Client(timeout=httpx.Timeout(30.0)) as client:
-        response = client.get(url, headers=headers)
+    with outbound.span('SUPABASE_STORAGE_DOWNLOAD') as transport_event:
+        with httpx.Client(timeout=httpx.Timeout(30.0)) as client:
+            response = client.get(url, headers=_headers())
+            transport_event.response(response.status_code)
 
     if response.status_code == 200:
         return response.content

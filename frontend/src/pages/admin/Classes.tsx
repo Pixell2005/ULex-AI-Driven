@@ -1,4 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { loadClassMembers, type ClassStudent } from "../../lib/admin-class-members";
+import { changeStudentEnrollment } from "../../lib/backend";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Users, BookUser, Plus, ArrowLeft, ChevronRight, Check, X, School, Pencil, UserPlus } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 
@@ -62,9 +64,10 @@ interface ClassDetailProps {
   teachers: TeacherProfile[];
   onBack: () => void;
   onRefresh: () => void;
+  onMemberCount: (classId: string, count: number) => void;
 }
 
-function ClassDetail({ cls, teachers, onBack, onRefresh }: ClassDetailProps) {
+function ClassDetail({ cls, teachers, onBack, onRefresh, onMemberCount }: ClassDetailProps) {
   const [editingName, setEditingName] = useState(false);
   const [nameForm, setNameForm] = useState({ name: cls.name, description: cls.description ?? "" });
   const [savingName, setSavingName] = useState(false);
@@ -75,8 +78,86 @@ function ClassDetail({ cls, teachers, onBack, onRefresh }: ClassDetailProps) {
   const [savingTeacher, setSavingTeacher] = useState(false);
   const [teacherError, setTeacherError] = useState<string | null>(null);
 
+  const [members, setMembers] = useState<ClassStudent[]>([]);
+  const [available, setAvailable] = useState<ClassStudent[]>([]);
+  const [loadingMembers, setLoadingMembers] = useState(true);
+  const [memberError, setMemberError] = useState("");
+  const [addStudentOpen, setAddStudentOpen] = useState(false);
+  const [selectedStudent, setSelectedStudent] = useState("");
+  const [studentSearch, setStudentSearch] = useState("");
+  const [savingStudent, setSavingStudent] = useState(false);
+  const [studentError, setStudentError] = useState("");
+  const [removeStudent, setRemoveStudent] = useState<ClassStudent | null>(null);
+  const [removingStudent, setRemovingStudent] = useState(false);
+  const [removeError, setRemoveError] = useState("");
+  const [enrollmentNotice, setEnrollmentNotice] = useState("");
+  const memberVersion = useRef(0);
+  const mutationPending = useRef(false);
+
+  const reloadMembers = useCallback(async () => {
+    const version = ++memberVersion.current;
+    setLoadingMembers(true); setMemberError("");
+    try {
+      const data = await loadClassMembers(cls.id);
+      if (version !== memberVersion.current) return false;
+      setMembers(data.enrolled); setAvailable(data.available);
+      onMemberCount(cls.id, data.enrolled.length);
+      return true;
+    } catch {
+      if (version === memberVersion.current) {
+        setMemberError("Could not load enrolled Students. Please retry.");
+        setMembers([]); setAvailable([]);
+      }
+      return false;
+    } finally { if (version === memberVersion.current) setLoadingMembers(false); }
+  }, [cls.id, onMemberCount]);
+
+  useEffect(() => {
+    void reloadMembers();
+    return () => { ++memberVersion.current; };
+  }, [reloadMembers]);
+
+  async function addStudent() {
+    if (mutationPending.current || loadingMembers || memberError || cls.enrolled >= cls.capacity ||
+        !available.some(s => s.id === selectedStudent)) return;
+    mutationPending.current = true; setSavingStudent(true); setStudentError("");
+    const version = memberVersion.current;
+    try {
+      await changeStudentEnrollment(selectedStudent, cls.id);
+      if (version !== memberVersion.current) return;
+      setAddStudentOpen(false); setSelectedStudent("");
+      const loaded = await reloadMembers();
+      setEnrollmentNotice(loaded ? "Student added to this class." : "Enrollment saved, but the list could not be refreshed. Retry loading.");
+    } catch {
+      if (version !== memberVersion.current) return;
+      setStudentError("Enrollment was not confirmed. The class may be full or the Student may already be enrolled. Refresh before retrying.");
+      await reloadMembers();
+      setSelectedStudent("");
+    } finally { mutationPending.current = false; setSavingStudent(false); }
+  }
+
+  async function confirmRemoval() {
+    if (!removeStudent || mutationPending.current || loadingMembers || memberError) return;
+    const studentId = removeStudent.id;
+    const version = memberVersion.current;
+    mutationPending.current = true; setRemovingStudent(true); setRemoveError("");
+    setEnrollmentNotice("");
+    try {
+      await changeStudentEnrollment(studentId, cls.id, true);
+      if (version !== memberVersion.current) return;
+      setRemoveStudent(null);
+      const loaded = await reloadMembers();
+      setEnrollmentNotice(loaded ? "Student removed from this class. Account and History are preserved." :
+        "Enrollment removed, but the list could not be refreshed. Retry loading.");
+    } catch {
+      if (version !== memberVersion.current) return;
+      setRemoveError("Removal was not confirmed. Refresh the member list before trying again.");
+      await reloadMembers();
+    } finally { mutationPending.current = false; setRemovingStudent(false); }
+  }
+
   const teacher = teachers.find((t) => t.id === cls.teacher_id);
-  const spotsUsed = cls.enrolled;
+  const spotsUsed = !loadingMembers && !memberError ? members.length : cls.enrolled;
   const pct = cls.capacity > 0 ? (spotsUsed / cls.capacity) * 100 : 0;
 
   async function saveNameEdit() {
@@ -89,7 +170,7 @@ function ClassDetail({ cls, teachers, onBack, onRefresh }: ClassDetailProps) {
       .eq("id", cls.id).select("id").maybeSingle();
     setSavingName(false);
     if (error || !updated) {
-      console.error("Save name error:", error);
+      console.error("ULex Classes: request event");
       setNameError("Failed to save. Please try again.");
       return;
     }
@@ -107,7 +188,7 @@ function ClassDetail({ cls, teachers, onBack, onRefresh }: ClassDetailProps) {
       .eq("id", cls.id).select("id").maybeSingle();
     setSavingTeacher(false);
     if (error || !updated) {
-      console.error("Save teacher error:", error);
+      console.error("ULex Classes: request event");
       setTeacherError("Failed to assign teacher. Please try again.");
       return;
     }
@@ -119,7 +200,7 @@ function ClassDetail({ cls, teachers, onBack, onRefresh }: ClassDetailProps) {
     <div className="space-y-5">
       {/* Back + header */}
       <div className="flex items-center gap-3">
-        <button onClick={onBack} className="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-white border border-transparent hover:border-gray-200 transition-all">
+        <button aria-label="Back to classes" onClick={onBack} className="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-white border border-transparent hover:border-gray-200 transition-all">
           <ArrowLeft size={18} />
         </button>
         {!editingName ? (
@@ -218,27 +299,89 @@ function ClassDetail({ cls, teachers, onBack, onRefresh }: ClassDetailProps) {
         </div>
       </div>
 
-      {/* Students list — read-only count; mutations deferred to enrollment step */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <div className="flex flex-wrap gap-3 items-center justify-between px-5 py-4 border-b border-gray-100">
           <div className="flex items-center gap-2">
-            <Users size={15} className="text-gray-400" />
-            <h2 className="font-700 text-gray-900">Students</h2>
+            <Users size={15} className="text-gray-400" /><h2 className="font-700 text-gray-900">Students</h2>
           </div>
-          <button
-            disabled
-            title="Student enrollment is managed through the registration approval flow."
-            className="flex items-center gap-1.5 text-xs font-600 text-white bg-brand-300 px-3 py-1.5 rounded-lg cursor-not-allowed opacity-60"
-          >
+          <button disabled={loadingMembers || !!memberError || removingStudent || spotsUsed >= cls.capacity || cls.status !== "Active"}
+            onClick={() => { setStudentError(""); setSelectedStudent(""); setStudentSearch(""); setAddStudentOpen(true); }}
+            className="flex items-center gap-1.5 text-xs font-600 text-white bg-brand-600 px-3 py-1.5 rounded-lg hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed">
             <UserPlus size={12} /> Add Student
           </button>
         </div>
-        <div className="px-5 py-8 text-center text-gray-400 text-sm">
-          {spotsUsed === 0
-            ? "No students enrolled yet."
-            : `${spotsUsed} student${spotsUsed === 1 ? "" : "s"} enrolled. Student details are visible in the registration approval flow.`}
-        </div>
+        {enrollmentNotice && <p role="status" className="px-5 pt-4 text-sm text-brand-700">{enrollmentNotice}</p>}
+        {loadingMembers ? <p className="px-5 py-8 text-sm text-gray-500">Loading Students…</p> :
+          memberError ? <div role="alert" className="px-5 py-6 text-sm text-danger">{memberError}
+            <button onClick={() => void reloadMembers()} className="ml-3 underline">Retry</button>
+          </div> : members.length === 0 ? <p className="px-5 py-8 text-center text-gray-400 text-sm">No students enrolled yet.</p> :
+          <ul className="divide-y divide-gray-100">
+            {members.map(student => <li key={student.id} className="px-5 py-4 flex flex-wrap gap-3 items-center justify-between">
+              <div className="min-w-0"><p className="font-600 text-sm text-gray-900">{student.name}</p>
+                <p className="text-xs text-gray-500 break-all">{student.email}</p></div>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className={"text-xs rounded-full px-2.5 py-1 " + (student.status === "Active" ? "bg-success-bg text-success" : "bg-gray-100 text-gray-600")}>{student.status}</span>
+                <button disabled={savingStudent || removingStudent} aria-label={"Remove " + student.name + " from class"}
+                  onClick={() => { setRemoveError(""); setRemoveStudent(student); }}
+                  className="text-xs text-red-600 border border-red-100 rounded-lg px-3 py-1.5 hover:bg-red-50 disabled:opacity-40">
+                  Remove from Class
+                </button>
+              </div>
+            </li>)}
+          </ul>}
+        {!loadingMembers && !memberError && spotsUsed >= cls.capacity && <p className="px-5 pb-4 text-sm text-gray-500">Class is full.</p>}
       </div>
+
+      {removeStudent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" onClick={() => !removingStudent && setRemoveStudent(null)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="remove-student-title" className="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
+            <h3 id="remove-student-title" className="font-700 mb-3">Remove Student from Class?</h3>
+            <p className="text-sm text-gray-600 mb-3">Remove {removeStudent.name} from {cls.name}?</p>
+            <p className="text-sm text-gray-500 mb-4">The Student will lose access to this Class and its materials. Their account, other Class memberships and History will remain.</p>
+            {removeError && <p role="alert" className="text-sm text-danger mb-4">{removeError}</p>}
+            {memberError && <p role="alert" className="text-sm text-danger mb-4">{memberError}</p>}
+            <div className="flex justify-end gap-3">
+              <button disabled={removingStudent} onClick={() => setRemoveStudent(null)} className="px-4 py-2 text-sm bg-gray-100 rounded-xl">Cancel</button>
+              <button disabled={removingStudent || loadingMembers || !!memberError}
+                onClick={confirmRemoval} className="px-4 py-2 text-sm bg-red-500 text-white rounded-xl disabled:opacity-40">
+                {removingStudent ? "Removing…" : "Confirm Removal"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {addStudentOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" onClick={() => !savingStudent && setAddStudentOpen(false)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="add-student-title" className="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <h3 id="add-student-title" className="font-700 text-gray-900 mb-2">Add existing Student</h3>
+            <p className="text-sm text-gray-500 mb-4">Choose an active ULex Student account for {cls.name}.</p>
+            <input aria-label="Search Students" placeholder="Search name or email" value={studentSearch} disabled={savingStudent}
+              onChange={e => setStudentSearch(e.target.value)} className="w-full border border-gray-200 rounded-xl px-3 py-2 mb-3 text-sm" />
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {available.filter(s => (s.name + " " + s.email).toLowerCase().includes(studentSearch.toLowerCase())).map(student =>
+                <button key={student.id} disabled={savingStudent} onClick={() => setSelectedStudent(student.id)}
+                  aria-pressed={selectedStudent === student.id}
+                  className={"w-full text-left border-2 rounded-xl p-3 " + (selectedStudent === student.id ? "border-brand-600 bg-brand-50" : "border-gray-200")}>
+                  <p className="text-sm font-600">{student.name}</p><p className="text-xs text-gray-500 break-all">{student.email}</p>
+                </button>)}
+              {!available.some(s => (s.name + " " + s.email).toLowerCase().includes(studentSearch.toLowerCase())) &&
+                <p className="py-5 text-center text-sm text-gray-500">No eligible Students found. Enrolled and inactive accounts are excluded.</p>}
+            </div>
+            {studentError && <p role="alert" className="text-sm text-danger mt-3">{studentError}</p>}
+            {memberError && <p role="alert" className="text-sm text-danger mt-3">{memberError}</p>}
+            <div className="flex justify-end gap-3 mt-5">
+              <button disabled={savingStudent} onClick={() => setAddStudentOpen(false)} className="px-4 py-2 rounded-xl bg-gray-100 text-sm">Cancel</button>
+              <button disabled={savingStudent || loadingMembers || !!memberError || !selectedStudent || spotsUsed >= cls.capacity}
+                onClick={addStudent} className="px-4 py-2 rounded-xl bg-brand-600 text-white text-sm disabled:opacity-40">
+                {savingStudent ? "Adding…" : "Add to Class"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Assign teacher modal */}
       {teacherModalOpen && (
@@ -323,7 +466,7 @@ function AddClassModal({ teachers, onSaved, onClose }: AddClassModalProps) {
 
     setSaving(false);
     if (insertError) {
-      console.error("Create class error:", insertError);
+      console.error("ULex Classes: request event");
       setError("Failed to create class. Please try again.");
       return;
     }
@@ -408,16 +551,21 @@ export default function Classes() {
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
+  const updateMemberCount = useCallback((classId: string, count: number) => {
+    setClasses(rows => rows.map(row => row.id === classId ? { ...row, enrolled: count } : row));
+  }, []);
+
   const selected = classes.find((c) => c.id === selectedId);
 
   if (selected && !loading && !error) {
     return (
       <div className="p-6 lg:p-8 max-w-3xl mx-auto">
-        <ClassDetail
+        <ClassDetail key={selected.id}
           cls={selected}
           teachers={teachers}
           onBack={() => setSelectedId(null)}
           onRefresh={loadAll}
+          onMemberCount={updateMemberCount}
         />
       </div>
     );

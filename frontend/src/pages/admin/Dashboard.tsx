@@ -1,3 +1,4 @@
+import ClassroomHero from "../../components/ClassroomHero";
 import { useNavigate } from "react-router";
 import { UserPlus, GraduationCap, BookUser, School, ChevronRight, Star, Clock } from "lucide-react";
 import { loadAdminDashboard, useAdminData, formatAdminDate } from "../../lib/admin-data";
@@ -10,17 +11,14 @@ export default function AdminDashboard() {
   const { registrations, recommendations, pendingRegs } = data;
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="classroom-dashboard">
       {/* Purple header band */}
-      <div className="px-6 lg:px-8 pt-8 pb-10" style={{ background: "linear-gradient(135deg, #2C0B78 0%, #5B3AAE 100%)" }}>
-        <h1 className="text-2xl font-800 text-white">Admin Dashboard</h1>
-        <p className="mt-1" style={{ color: "rgba(255,255,255,0.6)" }}>Overview of the ULex system.</p>
-      </div>
+      <ClassroomHero role="admin" title="Admin Dashboard" subtitle="Overview of the ULex system." />
 
-      <div className="p-6 lg:p-8 space-y-8">
+      <div className="classroom-dashboard-body">
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="ulex-stats grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Pending Registrations", val: pendingRegs, icon: UserPlus, color: "bg-warning-bg text-warning", path: "/admin/registrations" },
           { label: "Students", val: data.students, icon: GraduationCap, color: "bg-brand-50 text-brand-600", path: "/admin/students" },

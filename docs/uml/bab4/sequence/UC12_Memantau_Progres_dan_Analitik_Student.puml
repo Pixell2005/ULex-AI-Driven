@@ -1,0 +1,25 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Memantau Progres dan Analitik Student (UC12)
+
+actor Teacher as A
+participant "Frontend React" as FE
+database "Supabase Database" as D
+
+A -> FE : StudentAnalytics()
+FE -> FE : load()
+FE -> D : from("classes").select()
+FE -> D : from("class_students").select()
+FE -> D : from("profiles").select()
+FE -> D : from("practice_sessions").select()
+D --> FE : profil dan completed sessions
+FE -> FE : averageScore()
+FE --> A : analitik per skill dan tren
+@enduml

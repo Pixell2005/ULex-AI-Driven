@@ -1,0 +1,13 @@
+{
+  "baseline_files": 175,
+  "changed": [
+    "backend/app/services/supabase_service.py"
+  ],
+  "added": [
+    "backend/app/core/outbound_transport_diagnostics.py"
+  ],
+  "unexpected": [],
+  "other_files_unchanged": 174,
+  "all_frontend_unchanged": true,
+  "routes_ai_unchanged": true
+}

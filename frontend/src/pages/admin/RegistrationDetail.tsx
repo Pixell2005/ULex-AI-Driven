@@ -1,3 +1,5 @@
+import { registrationContactIssues, allowedRegistrationIssues, REGISTRATION_ISSUES, type RegistrationIssue } from "../../lib/account-validation";
+import { userError } from "../../lib/errors";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
@@ -16,6 +18,7 @@ import {
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { getPaymentProofUrl } from "../../lib/backend";
+import { stagingOnboardingHold } from "../../lib/panelist-mode";
 
 interface Registration {
   id: string;
@@ -66,6 +69,8 @@ export default function RegistrationDetail() {
   // UI action state (mirrors original)
   const [action, setAction] = useState<"approve" | "reject" | null>(null);
   const [selectedClass, setSelectedClass] = useState("");
+  const [paymentReviewed, setPaymentReviewed] = useState(false);
+  const [proofVisible, setProofVisible] = useState(false);
   const [done, setDone] = useState<"approved" | "rejected" | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -77,12 +82,15 @@ export default function RegistrationDetail() {
   // Signed URL for payment proof (Phase 16A.2 — private bucket)
   const [proofSignedUrl, setProofSignedUrl] = useState<string | null>(null);
   const [proofLoading, setProofLoading] = useState(false);
+  const [approvalIssues, setApprovalIssues] = useState<RegistrationIssue[]>([]);
+  const contactIssues = registration ? registrationContactIssues({ ...registration }) : [];
+  const currentIssues = allowedRegistrationIssues([...contactIssues, ...approvalIssues, ...(registration && !registration.payment_proof_url ? ["PROOF_REQUIRED"] : [])]);
 
   // Load the registration
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
-    setRegistration(null); setDone(null); setAction(null); setProofSignedUrl(null); setLightboxOpen(false);
+    setRegistration(null); setDone(null); setAction(null); setProofSignedUrl(null); setLightboxOpen(false); setPaymentReviewed(false); setProofVisible(false); setApprovalIssues([]);
     async function fetchRegistration() {
       setLoadingReg(true);
       setRegError(null);
@@ -96,7 +104,7 @@ export default function RegistrationDetail() {
 
       if (cancelled) return;
       if (error) {
-        console.error("Failed to fetch registration:", error);
+        console.error("ULex RegistrationDetail: request event");
         setRegError("Registration not found or could not be loaded.");
       } else {
         setRegistration(data);
@@ -109,13 +117,13 @@ export default function RegistrationDetail() {
 
   // Load signed URL for payment proof when registration loads
   useEffect(() => {
-    setProofSignedUrl(null);
+    setProofSignedUrl(null); setProofVisible(false); setPaymentReviewed(false);
     if (!registration?.payment_proof_url || !registration?.id) return;
     let cancelled = false;
     setProofLoading(true);
     getPaymentProofUrl(registration.id)
       .then((url) => { if (!cancelled) setProofSignedUrl(url); })
-      .catch((err) => console.error("Failed to load proof URL:", err))
+      .catch((err) => console.error("RegistrationDetail: proof access failed"))
       .finally(() => { if (!cancelled) setProofLoading(false); });
     return () => { cancelled = true; };
   }, [registration?.id, registration?.payment_proof_url]);
@@ -133,7 +141,7 @@ export default function RegistrationDetail() {
         .order("name");
 
       if (error) {
-        console.error("Failed to fetch classes:", error);
+        console.error("ULex RegistrationDetail: request event");
         setClasses([]);
         setActionError("Could not load active classes. Reopen approval to retry.");
       } else {
@@ -154,9 +162,10 @@ export default function RegistrationDetail() {
   }, [action]);
 
   // Approve handler — calls the approve-registration Edge Function which
-  // creates Auth user + profile + enrollment with compensation on failures.
+  // coordinates Auth invitation and atomic profile/optional enrollment finalization.
   async function handleApprove() {
-    if (!registration || !selectedClass || submitting) return;
+    if (!registration || !paymentReviewed || !proofVisible || currentIssues.length || submitting) return;
+    if (stagingOnboardingHold) { setActionError(stagingOnboardingHold); return; }
     setSubmitting(true);
     setActionError(null);
 
@@ -166,17 +175,17 @@ export default function RegistrationDetail() {
     // Get the current admin's session token to authorize the Edge Function call.
     // The Edge Function verifies this token server-side and checks that the
     // caller has role = 'admin' and status = 'Active' in the profiles table.
-    const { data: sessionData } = await supabase.auth.getSession();
-    const accessToken = sessionData?.session?.access_token;
-
-    if (!accessToken) {
-      setActionError("Your session has expired. Please sign in again.");
-      setSubmitting(false);
-      return;
-    }
-
-    let responseData: { success?: boolean; warning?: string; error?: string } = {};
+    let responseData: { success?: boolean; warning?: string; error?: string; error_code?: string; issues?: unknown } = {};
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+
+      if (!accessToken) {
+        setActionError("Your session has expired. Please sign in again.");
+        setSubmitting(false);
+        return;
+      }
+
       const res = await fetch(`${supabaseUrl}/functions/v1/approve-registration`, {
         method: "POST",
         headers: {
@@ -188,18 +197,23 @@ export default function RegistrationDetail() {
         },
         body: JSON.stringify({
           registration_id: registration.id,
-          assigned_class_id: selectedClass,
+          assigned_class_id: selectedClass || null,
+          payment_reviewed: paymentReviewed,
         }),
       });
 
       responseData = await res.json();
 
+      if (!res.ok && responseData.error_code === "REGISTRATION_CORRECTION_REQUIRED") {
+        const issues = allowedRegistrationIssues(responseData.issues);
+        if (issues.length) { setApprovalIssues(issues); setActionError("Correct the Pending registration before approval."); setSubmitting(false); return; }
+      }
       if (!res.ok || responseData.success !== true || responseData.warning) {
         throw new Error(responseData.warning ?? responseData.error ?? "Approval could not be confirmed. Reload before retrying.");
       }
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Could not approve registration. Please try again.";
-      console.error("Approve Edge Function error:", err);
+      const message = userError(err);
+      console.error("ULex RegistrationDetail: request event");
       setActionError(message);
       setSubmitting(false);
       return;
@@ -228,7 +242,14 @@ export default function RegistrationDetail() {
     setSubmitting(false);
 
     if (error || !rejected) {
-      console.error("Reject failed:", error);
+      if (error?.code === "23514" && typeof error.details === "string") {
+        try {
+          if (JSON.parse(error.details)?.code === "REGISTRATION_RECONCILIATION_REQUIRED") {
+            setActionError("An invitation or provisioning attempt already exists. Reconcile it before rejecting or requesting a new registration."); return;
+          }
+        } catch { /* No raw database details are displayed. */ }
+      }
+      console.error("ULex RegistrationDetail: request event");
       setActionError("Could not reject registration. Please try again.");
       return;
     }
@@ -278,7 +299,7 @@ export default function RegistrationDetail() {
           </h2>
           <p className="text-sm text-gray-500 mb-4 leading-relaxed">
             {done === "approved"
-              ? `${r.name} has been approved and assigned to ${assignedClass?.name ?? "a class"}.`
+              ? (assignedClass ? `${r.name} has been approved and assigned to ${assignedClass.name}.` : `${r.name} has been approved. No class is assigned yet.`)
               : `${r.name}'s registration has been rejected.`}
           </p>
           {done === "approved" && assignedClass && (
@@ -313,6 +334,11 @@ export default function RegistrationDetail() {
 
       <h1 className="text-2xl font-800 text-gray-900">Review Registration</h1>
 
+      {r.status === "Pending" && currentIssues.length > 0 && <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <h2 className="font-700 mb-2">Corrections required before approval</h2>
+        <ul className="list-disc pl-5 space-y-1">{currentIssues.map(code => <li key={code}>{REGISTRATION_ISSUES[code]}</li>)}</ul>
+        <p className="mt-2">Confirm corrections with the applicant. Do not guess contact details or reuse another person's receipt. Payment confirmation is separate from account approval.</p>
+      </div>}
       {/* Student info */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
         <h2 className="font-700 text-gray-900 mb-4">Student Information</h2>
@@ -386,6 +412,8 @@ export default function RegistrationDetail() {
               <img
                 src={proofSignedUrl}
                 alt="Payment proof"
+                onLoad={() => setProofVisible(true)}
+                onError={() => { setProofVisible(false); setPaymentReviewed(false); }}
                 className="w-full max-h-48 object-contain"
               />
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
@@ -502,10 +530,11 @@ export default function RegistrationDetail() {
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-1">
             <School size={16} className="text-brand-600" />
-            <h3 className="font-700 text-gray-900">Assign to a Class</h3>
+            <h3 className="font-700 text-gray-900">Class assignment (optional)</h3>
           </div>
-          <p className="text-sm text-gray-500 mb-4">Select which class this student will join.</p>
+          <p className="text-sm text-gray-500 mb-4">Choose a class now or assign one later in Class Management.</p>
 
+          <label className="flex items-center gap-2 text-sm mb-4"><input type="radio" name="approval-class" checked={!selectedClass} onChange={() => setSelectedClass("")} />No class yet — assign later</label>
           {loadingClasses ? (
             <div className="py-6 text-center">
               <div className="w-6 h-6 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
@@ -573,6 +602,7 @@ export default function RegistrationDetail() {
             </div>
           )}
 
+          <label className="flex items-start gap-2 text-sm text-gray-600 mb-4"><input type="checkbox" aria-label="Payment proof reviewed" checked={paymentReviewed} disabled={submitting || !proofVisible} onChange={e => setPaymentReviewed(e.target.checked)} />I have reviewed the payment receipt, amount, date and recipient. An uploaded image alone does not confirm payment.</label>
           <div className="flex gap-3">
             <button
               onClick={() => { setAction(null); setSelectedClass(""); }}
@@ -583,7 +613,7 @@ export default function RegistrationDetail() {
             </button>
             <button
               onClick={handleApprove}
-              disabled={!selectedClass || submitting}
+              disabled={!paymentReviewed || !proofVisible || currentIssues.length > 0 || submitting}
               className="flex-1 flex items-center justify-center gap-2 bg-success text-white py-2.5 rounded-xl font-700 text-sm hover:bg-emerald-600 disabled:opacity-40 transition-colors"
             >
               {submitting ? (

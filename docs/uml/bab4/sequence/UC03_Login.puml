@@ -1,0 +1,29 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Login (UC03)
+
+actor User as A
+participant "Frontend React" as FE
+participant "Supabase Auth" as AU
+database "Supabase Database" as D
+
+A -> FE : handleSubmit()
+FE -> AU : signInWithPassword()
+AU --> FE : hasil autentikasi
+FE -> D : from("profiles").select().maybeSingle()
+D --> FE : profil, status, role
+alt akun dan profil aktif
+  FE -> FE : navigate()
+  FE --> A : dashboard sesuai role
+else tidak valid
+  FE -> AU : signOut()
+  FE --> A : pesan akses ditolak
+end
+@enduml

@@ -1,0 +1,27 @@
+@startuml
+' Status: PARTIAL; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Mengelola Akun Pengguna (UC17)
+
+|Admin|
+start
+:Pilih akun Student atau Teacher;
+|Sistem|
+:Tampilkan profil dan status akun;
+|Admin|
+:Edit nama atau kontak;
+:Konfirmasi perubahan;
+|Sistem|
+:Validasi Admin dan role target;
+:Simpan perubahan profil;
+:Tampilkan hasil penyimpanan;
+note right
+PARTIAL: hanya alur yang tersedia.
+Rincian gap ada pada README.
+end note
+stop
+@enduml

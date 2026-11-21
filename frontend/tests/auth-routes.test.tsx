@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider, Outlet } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppProvider, type Role } from "../src/context/AppContext";
 import RequireRole from "../src/components/auth/RequireRole";
+import { storeEvaluationDraft, updateEvaluationDraftDeadline } from "../src/lib/evaluation-status";
 
 const auth = vi.hoisted(() => ({ listener: null as any, profile: vi.fn(), unsubscribe: vi.fn() }));
 vi.mock("../src/lib/supabase", () => ({ supabase: {
@@ -84,6 +85,32 @@ describe("role route matrix", () => {
         if (role !== target) expect(router.state.historyAction).toBe("REPLACE");
       });
     }
+  }
+});
+
+it.each(["sign-out", "account switch"])("clears tab evaluation drafts on %s without clearing unrelated state", async action => {
+  const scope = JSON.stringify(["user-1", "action", "material", "writing", "B1"]);
+  const key = `ulex:evaluation:${scope}`;
+  await start("/student");
+  await event(session());
+  storeEvaluationDraft(scope, { skill: "writing", sessionId: "session-1", answer: "Synthetic pending answer", duration: 5,
+    exercise: { success: true, session_id: "session-1", material_id: "material", skill: "writing", level: "B1",
+      instruction: "Explain.", question: "Describe a routine.", options: null, passage: null, script: null } });
+  sessionStorage.setItem("unrelated-tab-state", "keep");
+  try {
+    await event(session(), "TOKEN_REFRESHED");
+    expect(sessionStorage.getItem(key)).toContain("Synthetic pending answer");
+    if (action === "account switch") {
+      auth.profile.mockResolvedValue({ data: profile("student", "user-2"), error: null });
+      await event(session("user-2"), "SIGNED_IN");
+    } else await event(null, "SIGNED_OUT");
+    expect(sessionStorage.getItem(key)).toBeNull();
+    updateEvaluationDraftDeadline(scope, Date.now() + 5000);
+    expect(sessionStorage.getItem(key)).toBeNull();
+    expect(sessionStorage.getItem("unrelated-tab-state")).toBe("keep");
+  } finally {
+    sessionStorage.removeItem(key);
+    sessionStorage.removeItem("unrelated-tab-state");
   }
 });
 

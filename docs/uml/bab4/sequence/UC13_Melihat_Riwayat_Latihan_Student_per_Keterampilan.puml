@@ -1,0 +1,32 @@
+@startuml
+' Status: PARTIAL; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Melihat Riwayat Latihan Student per Keterampilan (UC13)
+
+actor Teacher as A
+participant "Frontend React" as FE
+database "Supabase Database" as D
+
+A -> FE : StudentAnalytics()
+FE -> FE : load()
+FE -> D : from("class_students").select()
+D --> FE : relasi Student pada kelas Teacher
+FE -> D : from("practice_sessions").select()
+D --> FE : completed sessions
+note over FE
+slice(0, 5): lima sesi terbaru.
+Belum ada filter riwayat per skill
+atau halaman review detail Teacher.
+end note
+FE --> A : skill, tanggal, skor sesi terbaru
+note over FE
+PARTIAL — hanya alur yang tersedia;
+batas implementasi dijelaskan pada README.
+end note
+@enduml

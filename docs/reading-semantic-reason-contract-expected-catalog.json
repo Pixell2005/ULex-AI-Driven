@@ -1,0 +1,2230 @@
+{
+  "rls": [
+    {
+      "table": "profiles",
+      "enabled": true,
+      "anon_select": false,
+      "authenticated_delete": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "classes",
+      "enabled": true,
+      "anon_select": false,
+      "authenticated_delete": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "registrations",
+      "enabled": true,
+      "anon_select": false,
+      "authenticated_delete": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "class_students",
+      "enabled": true,
+      "anon_select": false,
+      "authenticated_delete": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "chapters",
+      "enabled": true,
+      "anon_select": false,
+      "authenticated_delete": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "exercise_questions",
+      "enabled": true,
+      "anon_select": false,
+      "authenticated_delete": false,
+      "authenticated_insert": false,
+      "authenticated_select": false,
+      "authenticated_update": false
+    },
+    {
+      "table": "level_recommendations",
+      "enabled": true,
+      "anon_select": false,
+      "authenticated_delete": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "cefr_levels",
+      "enabled": true,
+      "anon_select": false,
+      "authenticated_delete": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "practice_generation_actions",
+      "enabled": true,
+      "anon_select": false,
+      "authenticated_delete": false,
+      "authenticated_insert": false,
+      "authenticated_select": false,
+      "authenticated_update": false
+    },
+    {
+      "table": "materials",
+      "enabled": true,
+      "anon_select": false,
+      "authenticated_delete": true,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "practice_sessions",
+      "enabled": true,
+      "anon_select": false,
+      "authenticated_delete": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "registration_provisioning",
+      "enabled": true,
+      "anon_select": false,
+      "authenticated_delete": false,
+      "authenticated_insert": false,
+      "authenticated_select": false,
+      "authenticated_update": false
+    }
+  ],
+  "buckets": [
+    {
+      "id": "materials",
+      "public": false
+    },
+    {
+      "id": "payment-proofs",
+      "public": false
+    }
+  ],
+  "columns": [
+    {
+      "name": "id",
+      "type": "uuid",
+      "table": "profiles",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "table": "profiles",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "email",
+      "type": "text",
+      "table": "profiles",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "role",
+      "type": "text",
+      "table": "profiles",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "nim",
+      "type": "text",
+      "table": "profiles",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "phone",
+      "type": "text",
+      "table": "profiles",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "cefr_level",
+      "type": "text",
+      "table": "profiles",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "avatar_url",
+      "type": "text",
+      "table": "profiles",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "status",
+      "type": "text",
+      "table": "profiles",
+      "default": "'Active'::text",
+      "nullable": "NO"
+    },
+    {
+      "name": "areas_to_improve",
+      "type": "jsonb",
+      "table": "profiles",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "profiles",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "name": "id",
+      "type": "uuid",
+      "table": "classes",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "table": "classes",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "description",
+      "type": "text",
+      "table": "classes",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "teacher_id",
+      "type": "uuid",
+      "table": "classes",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "capacity",
+      "type": "integer",
+      "table": "classes",
+      "default": "20",
+      "nullable": "NO"
+    },
+    {
+      "name": "status",
+      "type": "text",
+      "table": "classes",
+      "default": "'Active'::text",
+      "nullable": "NO"
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "classes",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "name": "id",
+      "type": "uuid",
+      "table": "registrations",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "table": "registrations",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "email",
+      "type": "text",
+      "table": "registrations",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "nim",
+      "type": "text",
+      "table": "registrations",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "phone",
+      "type": "text",
+      "table": "registrations",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "payment_proof_url",
+      "type": "text",
+      "table": "registrations",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "payment_status",
+      "type": "text",
+      "table": "registrations",
+      "default": "'Pending'::text",
+      "nullable": "NO"
+    },
+    {
+      "name": "status",
+      "type": "text",
+      "table": "registrations",
+      "default": "'Pending'::text",
+      "nullable": "NO"
+    },
+    {
+      "name": "notes",
+      "type": "text",
+      "table": "registrations",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "assigned_class_id",
+      "type": "uuid",
+      "table": "registrations",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "reject_reason",
+      "type": "text",
+      "table": "registrations",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "registrations",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "name": "class_id",
+      "type": "uuid",
+      "table": "class_students",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "student_id",
+      "type": "uuid",
+      "table": "class_students",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "enrolled_at",
+      "type": "timestamp with time zone",
+      "table": "class_students",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "name": "id",
+      "type": "uuid",
+      "table": "chapters",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "name": "number",
+      "type": "text",
+      "table": "chapters",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "title",
+      "type": "text",
+      "table": "chapters",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "description",
+      "type": "text",
+      "table": "chapters",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "sort_order",
+      "type": "integer",
+      "table": "chapters",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "chapters",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "name": "id",
+      "type": "uuid",
+      "table": "exercise_questions",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "name": "session_id",
+      "type": "uuid",
+      "table": "exercise_questions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "skill",
+      "type": "text",
+      "table": "exercise_questions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "question_index",
+      "type": "integer",
+      "table": "exercise_questions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "question_text",
+      "type": "text",
+      "table": "exercise_questions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "options",
+      "type": "jsonb",
+      "table": "exercise_questions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "correct_index",
+      "type": "integer",
+      "table": "exercise_questions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "reading_passage",
+      "type": "text",
+      "table": "exercise_questions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "exercise_questions",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "name": "id",
+      "type": "uuid",
+      "table": "level_recommendations",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "name": "student_id",
+      "type": "uuid",
+      "table": "level_recommendations",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "teacher_id",
+      "type": "uuid",
+      "table": "level_recommendations",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "current_level",
+      "type": "text",
+      "table": "level_recommendations",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "recommended_level",
+      "type": "text",
+      "table": "level_recommendations",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "reason",
+      "type": "text",
+      "table": "level_recommendations",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "status",
+      "type": "text",
+      "table": "level_recommendations",
+      "default": "'Pending'::text",
+      "nullable": "NO"
+    },
+    {
+      "name": "performance_snapshot",
+      "type": "jsonb",
+      "table": "level_recommendations",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "trend_note",
+      "type": "text",
+      "table": "level_recommendations",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "level_recommendations",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "name": "code",
+      "type": "text",
+      "table": "cefr_levels",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "label",
+      "type": "text",
+      "table": "cefr_levels",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "tier",
+      "type": "text",
+      "table": "cefr_levels",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "description",
+      "type": "text",
+      "table": "cefr_levels",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "action_id",
+      "type": "uuid",
+      "table": "practice_generation_actions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "owner_id",
+      "type": "uuid",
+      "table": "practice_generation_actions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "material_id",
+      "type": "uuid",
+      "table": "practice_generation_actions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "skill",
+      "type": "text",
+      "table": "practice_generation_actions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "cefr_level",
+      "type": "text",
+      "table": "practice_generation_actions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "session_id",
+      "type": "uuid",
+      "table": "practice_generation_actions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "safe_response",
+      "type": "jsonb",
+      "table": "practice_generation_actions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "practice_generation_actions",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "name": "id",
+      "type": "uuid",
+      "table": "materials",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "name": "chapter_id",
+      "type": "uuid",
+      "table": "materials",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "class_id",
+      "type": "uuid",
+      "table": "materials",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "title",
+      "type": "text",
+      "table": "materials",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "description",
+      "type": "text",
+      "table": "materials",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "file_name",
+      "type": "text",
+      "table": "materials",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "file_size_bytes",
+      "type": "integer",
+      "table": "materials",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "file_url",
+      "type": "text",
+      "table": "materials",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "added_by",
+      "type": "uuid",
+      "table": "materials",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "materials",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "name": "deletion_state",
+      "type": "text",
+      "table": "materials",
+      "default": "'active'::text",
+      "nullable": "NO"
+    },
+    {
+      "name": "id",
+      "type": "uuid",
+      "table": "practice_sessions",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "name": "student_id",
+      "type": "uuid",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "material_id",
+      "type": "uuid",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "skill",
+      "type": "text",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "cefr_level_at_session",
+      "type": "text",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "score",
+      "type": "integer",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "duration_seconds",
+      "type": "integer",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "question_count",
+      "type": "integer",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "feedback",
+      "type": "text",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "strengths",
+      "type": "jsonb",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "improvements",
+      "type": "jsonb",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "score_breakdown",
+      "type": "jsonb",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "answers",
+      "type": "jsonb",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "writing_text",
+      "type": "text",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "audio_url",
+      "type": "text",
+      "table": "practice_sessions",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "practice_sessions",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "name": "registration_id",
+      "type": "uuid",
+      "table": "registration_provisioning",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "assigned_class_id",
+      "type": "uuid",
+      "table": "registration_provisioning",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "attempt_id",
+      "type": "uuid",
+      "table": "registration_provisioning",
+      "default": "gen_random_uuid()",
+      "nullable": "NO"
+    },
+    {
+      "name": "email",
+      "type": "text",
+      "table": "registration_provisioning",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "nim",
+      "type": "text",
+      "table": "registration_provisioning",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "table": "registration_provisioning",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "name": "auth_user_id",
+      "type": "uuid",
+      "table": "registration_provisioning",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "name": "completed_at",
+      "type": "timestamp with time zone",
+      "table": "registration_provisioning",
+      "default": null,
+      "nullable": "YES"
+    }
+  ],
+  "policies": [
+    {
+      "cmd": "SELECT",
+      "name": "profiles_select_own",
+      "qual": "(id = auth.uid())",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "profiles",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "profiles_select_admin",
+      "qual": "rls_is_admin()",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "profiles",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "profiles_select_teacher_students",
+      "qual": "(rls_is_teacher() AND rls_teacher_sees_student(id))",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "profiles",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "classes_select_admin",
+      "qual": "rls_is_admin()",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "classes",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "classes_insert_admin",
+      "qual": null,
+      "check": "rls_is_admin()",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "classes",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "classes_update_admin",
+      "qual": "rls_is_admin()",
+      "check": "rls_is_admin()",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "classes",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "classes_select_teacher",
+      "qual": "(rls_is_teacher() AND (teacher_id = auth.uid()))",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "classes",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "classes_select_student",
+      "qual": "(rls_is_student() AND rls_student_in_class(id))",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "classes",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "class_students_select_admin",
+      "qual": "rls_is_admin()",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "class_students",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "class_students_select_teacher",
+      "qual": "(rls_is_teacher() AND rls_teacher_of_class(class_id))",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "class_students",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "class_students_select_student",
+      "qual": "(rls_is_student() AND (student_id = auth.uid()))",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "class_students",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "registrations_insert_anon",
+      "qual": null,
+      "check": "((status = 'Pending'::text) AND (payment_status = 'Pending'::text) AND (assigned_class_id IS NULL) AND (reject_reason IS NULL))",
+      "roles": [
+        "anon"
+      ],
+      "table": "registrations",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "level_recommendations_select_student",
+      "qual": "(rls_is_student() AND (student_id = auth.uid()))",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "level_recommendations",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "registrations_insert_authenticated",
+      "qual": null,
+      "check": "((status = 'Pending'::text) AND (payment_status = 'Pending'::text) AND (assigned_class_id IS NULL) AND (reject_reason IS NULL))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "registrations",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "registrations_select_admin",
+      "qual": "rls_is_admin()",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "registrations",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "registrations_update_admin",
+      "qual": "rls_is_admin()",
+      "check": "rls_is_admin()",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "registrations",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "chapters_select_authenticated",
+      "qual": "true",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "chapters",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "materials_select_admin",
+      "qual": "rls_is_admin()",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "materials",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "materials_select_teacher",
+      "qual": "(rls_is_teacher() AND rls_teacher_of_class(class_id))",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "materials",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "materials_select_student",
+      "qual": "(rls_is_student() AND rls_student_in_class(class_id))",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "materials",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "practice_sessions_select_own",
+      "qual": "(student_id = auth.uid())",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "practice_sessions",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "practice_sessions_select_teacher",
+      "qual": "(rls_is_teacher() AND rls_teacher_sees_student(student_id))",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "practice_sessions",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "practice_sessions_select_admin",
+      "qual": "rls_is_admin()",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "practice_sessions",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "level_recommendations_select_teacher",
+      "qual": "(rls_is_teacher() AND (teacher_id = auth.uid()))",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "level_recommendations",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "level_recommendations_select_admin",
+      "qual": "rls_is_admin()",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "level_recommendations",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "level_recommendations_update_admin",
+      "qual": "rls_is_admin()",
+      "check": "rls_is_admin()",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "level_recommendations",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "cefr_levels_select_authenticated",
+      "qual": "true",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "cefr_levels",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "payment_proofs_insert_anon",
+      "qual": null,
+      "check": "(bucket_id = 'payment-proofs'::text)",
+      "roles": [
+        "anon"
+      ],
+      "table": "objects",
+      "schema": "storage",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "payment_proofs_insert_authenticated",
+      "qual": null,
+      "check": "(bucket_id = 'payment-proofs'::text)",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "objects",
+      "schema": "storage",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "materials_browser_select_guard",
+      "qual": "(bucket_id <> 'materials'::text)",
+      "check": null,
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "table": "objects",
+      "schema": "storage",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "materials_browser_insert_guard",
+      "qual": null,
+      "check": "(bucket_id <> 'materials'::text)",
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "table": "objects",
+      "schema": "storage",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "materials_browser_update_guard",
+      "qual": "(bucket_id <> 'materials'::text)",
+      "check": "(bucket_id <> 'materials'::text)",
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "table": "objects",
+      "schema": "storage",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "cmd": "DELETE",
+      "name": "materials_browser_delete_guard",
+      "qual": "(bucket_id <> 'materials'::text)",
+      "check": null,
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "table": "objects",
+      "schema": "storage",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "materials_browser_insert_guard",
+      "qual": null,
+      "check": "false",
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "table": "materials",
+      "schema": "public",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "materials_browser_update_guard",
+      "qual": "false",
+      "check": "false",
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "table": "materials",
+      "schema": "public",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "cmd": "DELETE",
+      "name": "materials_browser_delete_guard",
+      "qual": "false",
+      "check": null,
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "table": "materials",
+      "schema": "public",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "level_recommendations_insert_teacher",
+      "qual": null,
+      "check": "(rls_is_teacher() AND (teacher_id = auth.uid()) AND rls_teacher_sees_student(student_id) AND (status = 'Pending'::text))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "level_recommendations",
+      "schema": "public",
+      "permissive": "PERMISSIVE"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "level_recommendations_insert_guard",
+      "qual": null,
+      "check": "(rls_is_teacher() AND (teacher_id = auth.uid()) AND rls_teacher_sees_student(student_id) AND (status = 'Pending'::text))",
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "table": "level_recommendations",
+      "schema": "public",
+      "permissive": "RESTRICTIVE"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "materials_pending_visibility",
+      "qual": "((deletion_state = 'active'::text) OR rls_is_teacher() OR rls_is_admin())",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "materials",
+      "schema": "public",
+      "permissive": "RESTRICTIVE"
+    }
+  ],
+  "triggers": [
+    {
+      "name": "class_students_capacity_guard",
+      "table": "class_students",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER class_students_capacity_guard BEFORE INSERT OR UPDATE ON public.class_students FOR EACH ROW EXECUTE FUNCTION enforce_class_capacity()"
+    },
+    {
+      "name": "guard_material_deletion",
+      "table": "materials",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER guard_material_deletion BEFORE UPDATE ON public.materials FOR EACH ROW EXECUTE FUNCTION guard_material_deletion()"
+    },
+    {
+      "name": "guard_pending_material_practice",
+      "table": "practice_sessions",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER guard_pending_material_practice BEFORE INSERT OR UPDATE OF material_id ON public.practice_sessions FOR EACH ROW EXECUTE FUNCTION guard_pending_material_practice()"
+    }
+  ],
+  "functions": [
+    {
+      "name": "rls_user_role",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\n  SELECT p.role\n  FROM public.profiles p\n  WHERE p.id = auth.uid()\n  LIMIT 1;\n",
+      "definer": true,
+      "signature": "",
+      "anon_execute": true,
+      "service_execute": true,
+      "authenticated_execute": true
+    },
+    {
+      "name": "rls_is_active_role",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\n  SELECT EXISTS (\n    SELECT 1\n    FROM public.profiles p\n    WHERE p.id = auth.uid()\n      AND p.role = required_role\n      AND p.status = 'Active'\n  );\n",
+      "definer": true,
+      "signature": "required_role text",
+      "anon_execute": true,
+      "service_execute": true,
+      "authenticated_execute": true
+    },
+    {
+      "name": "rls_is_admin",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\n  SELECT public.rls_is_active_role('admin');\n",
+      "definer": true,
+      "signature": "",
+      "anon_execute": true,
+      "service_execute": true,
+      "authenticated_execute": true
+    },
+    {
+      "name": "rls_is_teacher",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\n  SELECT public.rls_is_active_role('teacher');\n",
+      "definer": true,
+      "signature": "",
+      "anon_execute": true,
+      "service_execute": true,
+      "authenticated_execute": true
+    },
+    {
+      "name": "rls_is_student",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\n  SELECT public.rls_is_active_role('student');\n",
+      "definer": true,
+      "signature": "",
+      "anon_execute": true,
+      "service_execute": true,
+      "authenticated_execute": true
+    },
+    {
+      "name": "rls_student_in_class",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\n  SELECT EXISTS (\n    SELECT 1\n    FROM public.class_students cs\n    WHERE cs.class_id = p_class_id\n      AND cs.student_id = auth.uid()\n  );\n",
+      "definer": true,
+      "signature": "p_class_id uuid",
+      "anon_execute": true,
+      "service_execute": true,
+      "authenticated_execute": true
+    },
+    {
+      "name": "rls_teacher_of_class",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\n  SELECT EXISTS (\n    SELECT 1\n    FROM public.classes c\n    WHERE c.id = p_class_id\n      AND c.teacher_id = auth.uid()\n  );\n",
+      "definer": true,
+      "signature": "p_class_id uuid",
+      "anon_execute": true,
+      "service_execute": true,
+      "authenticated_execute": true
+    },
+    {
+      "name": "rls_teacher_sees_student",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\n  SELECT EXISTS (\n    SELECT 1\n    FROM public.class_students cs\n    JOIN public.classes c ON c.id = cs.class_id\n    WHERE cs.student_id = p_student_id\n      AND c.teacher_id = auth.uid()\n  );\n",
+      "definer": true,
+      "signature": "p_student_id uuid",
+      "anon_execute": true,
+      "service_execute": true,
+      "authenticated_execute": true
+    },
+    {
+      "name": "review_level_recommendation",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\nDECLARE\n  rec public.level_recommendations%ROWTYPE;\n  student public.profiles%ROWTYPE;\nBEGIN\n  IF auth.uid() IS NULL OR NOT public.rls_is_admin() THEN\n    RAISE EXCEPTION 'Active Admin required' USING ERRCODE = '42501';\n  END IF;\n  IF p_decision IS NULL OR p_decision NOT IN ('approve', 'reject') THEN\n    RAISE EXCEPTION 'Invalid decision' USING ERRCODE = '23514';\n  END IF;\n  SELECT * INTO rec FROM public.level_recommendations WHERE id = p_recommendation_id FOR UPDATE;\n  IF NOT FOUND THEN RAISE EXCEPTION 'Recommendation not found' USING ERRCODE = 'P0002'; END IF;\n  IF rec.status <> 'Pending' THEN RAISE EXCEPTION 'Recommendation already processed' USING ERRCODE = '23514'; END IF;\n  SELECT * INTO student FROM public.profiles WHERE id = rec.student_id FOR UPDATE;\n  IF NOT FOUND OR student.role <> 'student' OR student.status <> 'Active' THEN\n    RAISE EXCEPTION 'Student unavailable' USING ERRCODE = '23514';\n  END IF;\n  IF p_decision = 'approve' THEN\n    IF student.cefr_level IS NOT NULL AND student.cefr_level IS DISTINCT FROM rec.current_level THEN\n      RAISE EXCEPTION 'Student level changed' USING ERRCODE = '23514';\n    END IF;\n    IF NOT EXISTS (SELECT 1 FROM public.cefr_levels WHERE code = rec.recommended_level) THEN\n      RAISE EXCEPTION 'Target level unavailable' USING ERRCODE = '23514';\n    END IF;\n    UPDATE public.profiles SET cefr_level = rec.recommended_level WHERE id = student.id;\n    IF NOT FOUND THEN RAISE EXCEPTION 'Student update not confirmed' USING ERRCODE = '23514'; END IF;\n    UPDATE public.level_recommendations SET status = 'Approved' WHERE id = rec.id AND status = 'Pending';\n    IF NOT FOUND THEN RAISE EXCEPTION 'Review update not confirmed' USING ERRCODE = '23514'; END IF;\n    RETURN pg_catalog.jsonb_build_object('success', true, 'id', rec.id, 'status', 'Approved', 'cefr_level', rec.recommended_level);\n  END IF;\n  UPDATE public.level_recommendations SET status = 'Rejected' WHERE id = rec.id AND status = 'Pending';\n  IF NOT FOUND THEN RAISE EXCEPTION 'Review update not confirmed' USING ERRCODE = '23514'; END IF;\n  RETURN pg_catalog.jsonb_build_object('success', true, 'id', rec.id, 'status', 'Rejected', 'cefr_level', student.cefr_level);\nEND;\n",
+      "definer": true,
+      "signature": "p_recommendation_id uuid, p_decision text",
+      "anon_execute": false,
+      "service_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "name": "begin_registration_approval",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\nDECLARE reg public.registrations%ROWTYPE; cls public.classes%ROWTYPE; attempt public.registration_provisioning%ROWTYPE;\nBEGIN\n  IF auth.uid() IS NULL OR NOT public.rls_is_admin() THEN RAISE EXCEPTION 'Active Admin required' USING ERRCODE = '42501'; END IF;\n  SELECT * INTO reg FROM public.registrations WHERE id = p_registration_id FOR UPDATE;\n  IF NOT FOUND THEN RAISE EXCEPTION 'Registration not found' USING ERRCODE = 'P0002'; END IF;\n  IF reg.status <> 'Pending' THEN RAISE EXCEPTION 'Only Pending registrations may begin approval' USING ERRCODE = '23514'; END IF;\n  SELECT * INTO cls FROM public.classes WHERE id = p_class_id FOR UPDATE;\n  IF NOT FOUND OR cls.status <> 'Active' THEN RAISE EXCEPTION 'Class unavailable' USING ERRCODE = '23514'; END IF;\n  -- Early check avoids sending invites into an already full class. The final\n  -- transaction/trigger checks again; this read is not a seat reservation.\n  IF (SELECT count(*) FROM public.class_students WHERE class_id = cls.id) >= cls.capacity\n     AND NOT EXISTS (SELECT 1 FROM public.class_students cs JOIN public.profiles p ON p.id = cs.student_id\n                     WHERE cs.class_id = cls.id AND lower(btrim(p.email)) = lower(btrim(reg.email)) AND p.nim = reg.nim) THEN\n    RAISE EXCEPTION 'Class capacity reached' USING ERRCODE = '23514';\n  END IF;\n  INSERT INTO public.registration_provisioning(registration_id, assigned_class_id, email, nim, name)\n  VALUES(reg.id, cls.id, lower(btrim(reg.email)), reg.nim, reg.name) ON CONFLICT (registration_id) DO NOTHING;\n  SELECT * INTO attempt FROM public.registration_provisioning WHERE registration_id = reg.id FOR UPDATE;\n  IF attempt.assigned_class_id <> cls.id OR attempt.email <> lower(btrim(reg.email)) OR attempt.nim <> reg.nim OR attempt.name <> reg.name THEN\n    RAISE EXCEPTION 'Provisioning identity or class changed; reconciliation required' USING ERRCODE = '23514';\n  END IF;\n  RETURN pg_catalog.jsonb_build_object('success', true, 'registration_id', reg.id, 'assigned_class_id', cls.id,\n    'attempt_id', attempt.attempt_id, 'name', reg.name, 'email', attempt.email, 'nim', reg.nim, 'phone', reg.phone, 'class_name', cls.name);\nEND;\n",
+      "definer": true,
+      "signature": "p_registration_id uuid, p_class_id uuid",
+      "anon_execute": false,
+      "service_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "name": "recover_generated_practice",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\nDECLARE a public.practice_generation_actions%ROWTYPE;\nBEGIN\n    PERFORM public.assert_generation_access(p_owner,p_material,p_skill,p_level);\n    IF p_action IS NULL THEN RAISE EXCEPTION 'Action required' USING ERRCODE='22023'; END IF;\n    SELECT * INTO a FROM public.practice_generation_actions WHERE action_id=p_action;\n    IF a.action_id IS NULL THEN RETURN NULL; END IF;\n    IF a.owner_id <> p_owner THEN RAISE EXCEPTION 'Action unavailable' USING ERRCODE='42501'; END IF;\n    IF a.material_id <> p_material OR a.skill <> p_skill OR a.cefr_level <> p_level THEN\n        RAISE EXCEPTION 'Action context changed' USING ERRCODE='23514';\n    END IF;\n    RETURN a.safe_response;\nEND ",
+      "definer": true,
+      "signature": "p_action uuid, p_owner uuid, p_material uuid, p_skill text, p_level text",
+      "anon_execute": false,
+      "service_execute": true,
+      "authenticated_execute": false
+    },
+    {
+      "name": "enforce_class_capacity",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\nDECLARE cls public.classes%ROWTYPE; enrolled bigint;\nBEGIN\n  IF TG_OP = 'UPDATE' AND NEW.class_id = OLD.class_id AND NEW.student_id = OLD.student_id THEN RETURN NEW; END IF;\n  SELECT * INTO cls FROM public.classes WHERE id = NEW.class_id FOR UPDATE;\n  IF NOT FOUND OR cls.status <> 'Active' THEN RAISE EXCEPTION 'Class unavailable' USING ERRCODE = '23514'; END IF;\n  -- Preserve idempotent INSERT ... ON CONFLICT DO NOTHING at full capacity.\n  IF EXISTS (SELECT 1 FROM public.class_students WHERE class_id = NEW.class_id AND student_id = NEW.student_id) THEN RETURN NEW; END IF;\n  SELECT count(*) INTO enrolled FROM public.class_students WHERE class_id = NEW.class_id;\n  IF TG_OP = 'UPDATE' AND OLD.class_id = NEW.class_id THEN enrolled := enrolled - 1; END IF;\n  IF enrolled >= cls.capacity THEN RAISE EXCEPTION 'Class capacity reached' USING ERRCODE = '23514'; END IF;\n  RETURN NEW;\nEND;\n",
+      "definer": true,
+      "signature": "",
+      "anon_execute": false,
+      "service_execute": false,
+      "authenticated_execute": false
+    },
+    {
+      "name": "complete_registration_approval",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\nDECLARE reg public.registrations%ROWTYPE; cls public.classes%ROWTYPE; attempt public.registration_provisioning%ROWTYPE;\n  account auth.users%ROWTYPE; student public.profiles%ROWTYPE; profile_exists boolean;\nBEGIN\n  IF auth.uid() IS NULL OR NOT public.rls_is_admin() THEN RAISE EXCEPTION 'Active Admin required' USING ERRCODE = '42501'; END IF;\n  SELECT * INTO reg FROM public.registrations WHERE id = p_registration_id FOR UPDATE;\n  IF NOT FOUND THEN RAISE EXCEPTION 'Registration not found' USING ERRCODE = 'P0002'; END IF;\n  SELECT * INTO attempt FROM public.registration_provisioning WHERE registration_id = reg.id FOR UPDATE;\n  IF NOT FOUND OR attempt.assigned_class_id IS DISTINCT FROM p_class_id OR attempt.email <> lower(btrim(reg.email))\n    OR attempt.nim <> reg.nim OR attempt.name <> reg.name THEN\n    RAISE EXCEPTION 'Provisioning attempt unavailable or changed' USING ERRCODE = '23514';\n  END IF;\n  IF reg.status = 'Approved' AND reg.assigned_class_id = p_class_id AND attempt.auth_user_id = p_auth_user_id\n    AND EXISTS (SELECT 1 FROM public.profiles WHERE id = p_auth_user_id AND role = 'student' AND status = 'Active'\n      AND lower(btrim(email)) = attempt.email AND nim = reg.nim AND name = reg.name)\n    AND EXISTS (SELECT 1 FROM public.class_students WHERE class_id = p_class_id AND student_id = p_auth_user_id) THEN\n    RETURN pg_catalog.jsonb_build_object('success', true, 'status', 'Approved', 'auth_user_id', p_auth_user_id);\n  END IF;\n  IF reg.status <> 'Pending' THEN RAISE EXCEPTION 'Registration no longer Pending' USING ERRCODE = '23514'; END IF;\n  SELECT * INTO cls FROM public.classes WHERE id = p_class_id FOR UPDATE;\n  IF NOT FOUND OR cls.status <> 'Active' THEN RAISE EXCEPTION 'Class unavailable' USING ERRCODE = '23514'; END IF;\n  SELECT * INTO account FROM auth.users WHERE id = p_auth_user_id FOR UPDATE;\n  IF NOT FOUND OR lower(btrim(account.email)) IS DISTINCT FROM attempt.email THEN\n    RAISE EXCEPTION 'Auth identity conflict' USING ERRCODE = '23514';\n  END IF;\n  SELECT * INTO student FROM public.profiles WHERE id = account.id FOR UPDATE;\n  profile_exists := FOUND;\n  IF profile_exists AND (student.role <> 'student' OR student.status <> 'Active' OR lower(btrim(student.email)) <> attempt.email\n    OR student.nim IS DISTINCT FROM reg.nim OR student.name <> reg.name) THEN\n    RAISE EXCEPTION 'Profile identity conflict' USING ERRCODE = '23514';\n  END IF;\n  -- A pre-005 partial approval must have an exact matching persisted Student\n  -- profile. Email alone or mutable role metadata is never enough to adopt it.\n  IF NOT profile_exists AND (account.raw_user_meta_data ->> 'ulex_registration_attempt') IS DISTINCT FROM attempt.attempt_id::text THEN\n    RAISE EXCEPTION 'Unrelated existing Auth account' USING ERRCODE = '23514';\n  END IF;\n  IF EXISTS (SELECT 1 FROM public.registrations WHERE id <> reg.id AND status = 'Approved'\n    AND lower(btrim(email)) = attempt.email) THEN RAISE EXCEPTION 'Person already approved elsewhere' USING ERRCODE = '23514'; END IF;\n  IF NOT profile_exists THEN\n    INSERT INTO public.profiles(id, name, email, role, nim, phone, status)\n    VALUES(account.id, reg.name, attempt.email, 'student', reg.nim, reg.phone, 'Active');\n  END IF;\n  INSERT INTO public.class_students(class_id, student_id) VALUES(cls.id, account.id)\n  ON CONFLICT (class_id, student_id) DO NOTHING;\n  IF NOT EXISTS (SELECT 1 FROM public.class_students WHERE class_id = cls.id AND student_id = account.id) THEN\n    RAISE EXCEPTION 'Enrollment not confirmed' USING ERRCODE = '23514';\n  END IF;\n  UPDATE public.registrations SET status = 'Approved', assigned_class_id = cls.id WHERE id = reg.id AND status = 'Pending';\n  IF NOT FOUND THEN RAISE EXCEPTION 'Final status update not confirmed' USING ERRCODE = '23514'; END IF;\n  UPDATE public.registration_provisioning SET auth_user_id = account.id, completed_at = now() WHERE registration_id = reg.id;\n  IF NOT FOUND THEN RAISE EXCEPTION 'Provisioning journal update not confirmed' USING ERRCODE = '23514'; END IF;\n  RETURN pg_catalog.jsonb_build_object('success', true, 'status', 'Approved', 'auth_user_id', account.id);\nEND;\n",
+      "definer": true,
+      "signature": "p_registration_id uuid, p_class_id uuid, p_auth_user_id uuid",
+      "anon_execute": false,
+      "service_execute": false,
+      "authenticated_execute": true
+    },
+    {
+      "name": "assert_generation_access",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\nDECLARE p public.profiles%ROWTYPE; m public.materials%ROWTYPE;\nBEGIN\n    SELECT * INTO p FROM public.profiles WHERE id=p_owner;\n    SELECT * INTO m FROM public.materials WHERE id=p_material;\n    IF p.id IS NULL OR m.id IS NULL OR p.status <> 'Active'\n       OR p.role NOT IN ('student','teacher','admin') THEN\n        RAISE EXCEPTION 'Generation access denied' USING ERRCODE='42501';\n    END IF;\n    IF p_skill IS NULL OR p_skill NOT IN ('reading','listening','writing','speaking')\n       OR p_level IS NULL OR NOT EXISTS (SELECT 1 FROM public.cefr_levels WHERE code=p_level) THEN\n        RAISE EXCEPTION 'Invalid practice context' USING ERRCODE='22023';\n    END IF;\n    IF p.role='student' AND (p.cefr_level IS NULL OR p.cefr_level <> p_level) THEN\n        RAISE EXCEPTION 'Practice level changed' USING ERRCODE='23514';\n    END IF;\n    IF p.role='student' AND NOT EXISTS (SELECT 1 FROM public.class_students WHERE student_id=p_owner AND class_id=m.class_id) THEN\n        RAISE EXCEPTION 'Generation access denied' USING ERRCODE='42501';\n    END IF;\n    IF p.role='teacher' AND m.added_by <> p_owner AND NOT EXISTS (SELECT 1 FROM public.classes WHERE id=m.class_id AND teacher_id=p_owner) THEN\n        RAISE EXCEPTION 'Generation access denied' USING ERRCODE='42501';\n    END IF;\nEND ",
+      "definer": true,
+      "signature": "p_owner uuid, p_material uuid, p_skill text, p_level text",
+      "anon_execute": false,
+      "service_execute": true,
+      "authenticated_execute": false
+    },
+    {
+      "name": "persist_generated_practice",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\nDECLARE existing jsonb; sid uuid; q jsonb; i integer; n integer; response jsonb; safe_questions jsonb := '[]'::jsonb;\nBEGIN\n    IF p_action IS NULL THEN RAISE EXCEPTION 'Action required' USING ERRCODE='22023'; END IF;\n    -- Serialize one opaque action across concurrent commits. Hash collisions only\n    -- serialize unrelated actions; the UUID primary key remains authoritative.\n    PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_action::text,0));\n    existing := public.recover_generated_practice(p_action,p_owner,p_material,p_skill,p_level);\n    IF existing IS NOT NULL THEN RETURN existing; END IF;\n    n := CASE WHEN p_skill IN ('reading','listening') THEN 5 ELSE 1 END;\n    IF jsonb_typeof(p_questions) IS DISTINCT FROM 'array' OR jsonb_array_length(p_questions) <> n\n       OR p_instruction IS NULL OR length(btrim(p_instruction))=0 THEN\n        RAISE EXCEPTION 'Invalid generated practice' USING ERRCODE='22023';\n    END IF;\n    IF n=5 AND (p_passage IS NULL OR length(btrim(p_passage))=0) THEN\n        RAISE EXCEPTION 'Passage required' USING ERRCODE='22023';\n    END IF;\n    INSERT INTO public.practice_sessions(student_id,material_id,skill,cefr_level_at_session,question_count)\n        VALUES(p_owner,p_material,p_skill,p_level,CASE WHEN n=5 THEN 5 ELSE NULL END) RETURNING id INTO sid;\n    FOR i IN 0..n-1 LOOP\n        q := p_questions->i;\n        IF jsonb_typeof(q->'question') IS DISTINCT FROM 'string' OR length(btrim(q->>'question'))=0 THEN\n            RAISE EXCEPTION 'Invalid question' USING ERRCODE='22023';\n        END IF;\n        IF n=5 THEN\n            IF jsonb_typeof(q->'options') IS DISTINCT FROM 'array' OR jsonb_array_length(q->'options')<>4\n               OR jsonb_typeof(q->'correct_index') IS DISTINCT FROM 'number' OR (q->>'correct_index') !~ '^[0-3]$' THEN\n                RAISE EXCEPTION 'Invalid objective question' USING ERRCODE='22023';\n            END IF;\n            IF EXISTS (SELECT 1 FROM jsonb_array_elements(q->'options') o WHERE jsonb_typeof(o) <> 'string' OR length(btrim(o#>>'{}'))=0)\n               OR (SELECT count(DISTINCT lower(btrim(o#>>'{}'))) FROM jsonb_array_elements(q->'options') o)<>4\n               OR EXISTS (SELECT 1 FROM public.exercise_questions WHERE session_id=sid AND lower(btrim(question_text))=lower(btrim(q->>'question'))) THEN\n                RAISE EXCEPTION 'Duplicate or invalid objective content' USING ERRCODE='22023';\n            END IF;\n        END IF;\n        INSERT INTO public.exercise_questions(session_id,skill,question_index,question_text,options,correct_index,reading_passage)\n            VALUES(sid,p_skill,i,q->>'question',CASE WHEN n=5 THEN q->'options' ELSE NULL END,\n                   CASE WHEN n=5 THEN (q->>'correct_index')::integer ELSE NULL END,CASE WHEN n=5 THEN p_passage ELSE NULL END);\n        IF n=5 THEN safe_questions := safe_questions || jsonb_build_array(jsonb_build_object('question_index',i,'question',q->>'question','options',q->'options')); END IF;\n    END LOOP;\n    response := jsonb_build_object('success',true,'session_id',sid,'material_id',p_material,'level',p_level,'skill',p_skill,\n        'instruction',CASE WHEN p_skill='listening' THEN 'Listen to the audio and answer all five questions.' ELSE p_instruction END,\n        'question',CASE WHEN n=1 THEN p_questions->0->>'question' ELSE '' END,'options',NULL,\n        'passage',CASE WHEN p_skill='reading' THEN p_passage ELSE NULL END,'script',NULL,'questions',safe_questions);\n    INSERT INTO public.practice_generation_actions(action_id,owner_id,material_id,skill,cefr_level,session_id,safe_response)\n        VALUES(p_action,p_owner,p_material,p_skill,p_level,sid,response);\n    RETURN response;\nEND ",
+      "definer": true,
+      "signature": "p_action uuid, p_owner uuid, p_material uuid, p_skill text, p_level text, p_instruction text, p_questions jsonb, p_passage text",
+      "anon_execute": false,
+      "service_execute": true,
+      "authenticated_execute": false
+    },
+    {
+      "name": "guard_material_deletion",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\r\nBEGIN\r\n  IF NEW.deletion_state IS DISTINCT FROM OLD.deletion_state THEN\r\n    IF current_user NOT IN ('service_role', 'postgres') THEN\r\n      RAISE EXCEPTION 'Backend material cleanup required' USING ERRCODE = '42501';\r\n    END IF;\r\n    IF OLD.deletion_state = 'pending_delete' THEN\r\n      RAISE EXCEPTION 'Pending cleanup cannot be reactivated' USING ERRCODE = '23514';\r\n    END IF;\r\n    IF EXISTS (SELECT 1 FROM public.practice_sessions WHERE material_id = OLD.id) THEN\r\n      RAISE EXCEPTION 'Material is used in practice history' USING ERRCODE = '23514';\r\n    END IF;\r\n  END IF;\r\n  IF OLD.deletion_state = 'pending_delete' AND NEW.file_url IS DISTINCT FROM OLD.file_url THEN\r\n    RAISE EXCEPTION 'Pending cleanup locator is immutable' USING ERRCODE = '23514';\r\n  END IF;\r\n  RETURN NEW;\r\nEND ",
+      "definer": false,
+      "signature": "",
+      "anon_execute": false,
+      "service_execute": false,
+      "authenticated_execute": false
+    },
+    {
+      "name": "guard_pending_material_practice",
+      "config": [
+        "search_path=\"\""
+      ],
+      "source": "\r\nDECLARE state text;\r\nBEGIN\r\n  -- SHARE conflicts with marking the parent pending, including concurrent writes.\r\n  SELECT deletion_state INTO state FROM public.materials WHERE id = NEW.material_id FOR SHARE;\r\n  IF state = 'pending_delete' THEN\r\n    RAISE EXCEPTION 'Material cleanup is pending' USING ERRCODE = '23514';\r\n  END IF;\r\n  RETURN NEW;\r\nEND ",
+      "definer": true,
+      "signature": "",
+      "anon_execute": false,
+      "service_execute": false,
+      "authenticated_execute": false
+    }
+  ],
+  "constraints": [
+    {
+      "name": "cefr_levels_code_check",
+      "table": "cefr_levels",
+      "definition": "CHECK ((code = ANY (ARRAY['A1'::text, 'A2'::text, 'B1'::text, 'B2'::text, 'C1'::text, 'C2'::text])))"
+    },
+    {
+      "name": "cefr_levels_tier_check",
+      "table": "cefr_levels",
+      "definition": "CHECK ((tier = ANY (ARRAY['A'::text, 'B'::text, 'C'::text])))"
+    },
+    {
+      "name": "cefr_levels_code_not_null",
+      "table": "cefr_levels",
+      "definition": "NOT NULL code"
+    },
+    {
+      "name": "cefr_levels_label_not_null",
+      "table": "cefr_levels",
+      "definition": "NOT NULL label"
+    },
+    {
+      "name": "cefr_levels_tier_not_null",
+      "table": "cefr_levels",
+      "definition": "NOT NULL tier"
+    },
+    {
+      "name": "cefr_levels_pkey",
+      "table": "cefr_levels",
+      "definition": "PRIMARY KEY (code)"
+    },
+    {
+      "name": "profiles_role_check",
+      "table": "profiles",
+      "definition": "CHECK ((role = ANY (ARRAY['student'::text, 'teacher'::text, 'admin'::text])))"
+    },
+    {
+      "name": "profiles_status_check",
+      "table": "profiles",
+      "definition": "CHECK ((status = ANY (ARRAY['Active'::text, 'Needs Attention'::text])))"
+    },
+    {
+      "name": "profiles_id_not_null",
+      "table": "profiles",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "profiles_name_not_null",
+      "table": "profiles",
+      "definition": "NOT NULL name"
+    },
+    {
+      "name": "profiles_email_not_null",
+      "table": "profiles",
+      "definition": "NOT NULL email"
+    },
+    {
+      "name": "profiles_role_not_null",
+      "table": "profiles",
+      "definition": "NOT NULL role"
+    },
+    {
+      "name": "profiles_status_not_null",
+      "table": "profiles",
+      "definition": "NOT NULL status"
+    },
+    {
+      "name": "profiles_created_at_not_null",
+      "table": "profiles",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "profiles_pkey",
+      "table": "profiles",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "profiles_email_unique",
+      "table": "profiles",
+      "definition": "UNIQUE (email)"
+    },
+    {
+      "name": "profiles_nim_unique",
+      "table": "profiles",
+      "definition": "UNIQUE (nim)"
+    },
+    {
+      "name": "profiles_id_fkey",
+      "table": "profiles",
+      "definition": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "profiles_cefr_level_fkey",
+      "table": "profiles",
+      "definition": "FOREIGN KEY (cefr_level) REFERENCES cefr_levels(code) ON DELETE RESTRICT"
+    },
+    {
+      "name": "classes_status_check",
+      "table": "classes",
+      "definition": "CHECK ((status = 'Active'::text))"
+    },
+    {
+      "name": "classes_capacity_check",
+      "table": "classes",
+      "definition": "CHECK ((capacity > 0))"
+    },
+    {
+      "name": "classes_id_not_null",
+      "table": "classes",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "classes_name_not_null",
+      "table": "classes",
+      "definition": "NOT NULL name"
+    },
+    {
+      "name": "classes_teacher_id_not_null",
+      "table": "classes",
+      "definition": "NOT NULL teacher_id"
+    },
+    {
+      "name": "classes_capacity_not_null",
+      "table": "classes",
+      "definition": "NOT NULL capacity"
+    },
+    {
+      "name": "classes_status_not_null",
+      "table": "classes",
+      "definition": "NOT NULL status"
+    },
+    {
+      "name": "classes_created_at_not_null",
+      "table": "classes",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "classes_pkey",
+      "table": "classes",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "classes_teacher_id_fkey",
+      "table": "classes",
+      "definition": "FOREIGN KEY (teacher_id) REFERENCES profiles(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "class_students_class_id_not_null",
+      "table": "class_students",
+      "definition": "NOT NULL class_id"
+    },
+    {
+      "name": "class_students_student_id_not_null",
+      "table": "class_students",
+      "definition": "NOT NULL student_id"
+    },
+    {
+      "name": "class_students_enrolled_at_not_null",
+      "table": "class_students",
+      "definition": "NOT NULL enrolled_at"
+    },
+    {
+      "name": "class_students_pkey",
+      "table": "class_students",
+      "definition": "PRIMARY KEY (class_id, student_id)"
+    },
+    {
+      "name": "class_students_class_id_fkey",
+      "table": "class_students",
+      "definition": "FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "class_students_student_id_fkey",
+      "table": "class_students",
+      "definition": "FOREIGN KEY (student_id) REFERENCES profiles(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "registrations_payment_status_check",
+      "table": "registrations",
+      "definition": "CHECK ((payment_status = ANY (ARRAY['Pending'::text, 'Confirmed'::text])))"
+    },
+    {
+      "name": "registrations_status_check",
+      "table": "registrations",
+      "definition": "CHECK ((status = ANY (ARRAY['Pending'::text, 'Approved'::text, 'Rejected'::text])))"
+    },
+    {
+      "name": "registrations_id_not_null",
+      "table": "registrations",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "registrations_name_not_null",
+      "table": "registrations",
+      "definition": "NOT NULL name"
+    },
+    {
+      "name": "registrations_email_not_null",
+      "table": "registrations",
+      "definition": "NOT NULL email"
+    },
+    {
+      "name": "registrations_nim_not_null",
+      "table": "registrations",
+      "definition": "NOT NULL nim"
+    },
+    {
+      "name": "registrations_payment_status_not_null",
+      "table": "registrations",
+      "definition": "NOT NULL payment_status"
+    },
+    {
+      "name": "registrations_status_not_null",
+      "table": "registrations",
+      "definition": "NOT NULL status"
+    },
+    {
+      "name": "registrations_created_at_not_null",
+      "table": "registrations",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "registrations_pkey",
+      "table": "registrations",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "registrations_assigned_class_id_fkey",
+      "table": "registrations",
+      "definition": "FOREIGN KEY (assigned_class_id) REFERENCES classes(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "chapters_id_not_null",
+      "table": "chapters",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "chapters_number_not_null",
+      "table": "chapters",
+      "definition": "NOT NULL number"
+    },
+    {
+      "name": "chapters_title_not_null",
+      "table": "chapters",
+      "definition": "NOT NULL title"
+    },
+    {
+      "name": "chapters_sort_order_not_null",
+      "table": "chapters",
+      "definition": "NOT NULL sort_order"
+    },
+    {
+      "name": "chapters_created_at_not_null",
+      "table": "chapters",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "chapters_pkey",
+      "table": "chapters",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "chapters_number_unique",
+      "table": "chapters",
+      "definition": "UNIQUE (number)"
+    },
+    {
+      "name": "chapters_sort_order_unique",
+      "table": "chapters",
+      "definition": "UNIQUE (sort_order)"
+    },
+    {
+      "name": "materials_file_size_check",
+      "table": "materials",
+      "definition": "CHECK (((file_size_bytes IS NULL) OR (file_size_bytes >= 0)))"
+    },
+    {
+      "name": "materials_id_not_null",
+      "table": "materials",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "materials_chapter_id_not_null",
+      "table": "materials",
+      "definition": "NOT NULL chapter_id"
+    },
+    {
+      "name": "materials_class_id_not_null",
+      "table": "materials",
+      "definition": "NOT NULL class_id"
+    },
+    {
+      "name": "materials_title_not_null",
+      "table": "materials",
+      "definition": "NOT NULL title"
+    },
+    {
+      "name": "materials_file_name_not_null",
+      "table": "materials",
+      "definition": "NOT NULL file_name"
+    },
+    {
+      "name": "materials_file_url_not_null",
+      "table": "materials",
+      "definition": "NOT NULL file_url"
+    },
+    {
+      "name": "materials_added_by_not_null",
+      "table": "materials",
+      "definition": "NOT NULL added_by"
+    },
+    {
+      "name": "materials_created_at_not_null",
+      "table": "materials",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "materials_pkey",
+      "table": "materials",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "materials_chapter_id_fkey",
+      "table": "materials",
+      "definition": "FOREIGN KEY (chapter_id) REFERENCES chapters(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "materials_class_id_fkey",
+      "table": "materials",
+      "definition": "FOREIGN KEY (class_id) REFERENCES classes(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "materials_added_by_fkey",
+      "table": "materials",
+      "definition": "FOREIGN KEY (added_by) REFERENCES profiles(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "registration_provisioning_auth_user_id_fkey",
+      "table": "registration_provisioning",
+      "definition": "FOREIGN KEY (auth_user_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "practice_sessions_skill_check",
+      "table": "practice_sessions",
+      "definition": "CHECK ((skill = ANY (ARRAY['listening'::text, 'speaking'::text, 'reading'::text, 'writing'::text])))"
+    },
+    {
+      "name": "practice_sessions_score_check",
+      "table": "practice_sessions",
+      "definition": "CHECK (((score IS NULL) OR ((score >= 0) AND (score <= 100))))"
+    },
+    {
+      "name": "practice_sessions_duration_check",
+      "table": "practice_sessions",
+      "definition": "CHECK (((duration_seconds IS NULL) OR (duration_seconds >= 0)))"
+    },
+    {
+      "name": "practice_sessions_question_count_check",
+      "table": "practice_sessions",
+      "definition": "CHECK (((question_count IS NULL) OR (question_count >= 0)))"
+    },
+    {
+      "name": "practice_sessions_id_not_null",
+      "table": "practice_sessions",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "practice_sessions_student_id_not_null",
+      "table": "practice_sessions",
+      "definition": "NOT NULL student_id"
+    },
+    {
+      "name": "practice_sessions_material_id_not_null",
+      "table": "practice_sessions",
+      "definition": "NOT NULL material_id"
+    },
+    {
+      "name": "practice_sessions_skill_not_null",
+      "table": "practice_sessions",
+      "definition": "NOT NULL skill"
+    },
+    {
+      "name": "practice_sessions_created_at_not_null",
+      "table": "practice_sessions",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "practice_sessions_pkey",
+      "table": "practice_sessions",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "practice_sessions_student_id_fkey",
+      "table": "practice_sessions",
+      "definition": "FOREIGN KEY (student_id) REFERENCES profiles(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "practice_sessions_material_id_fkey",
+      "table": "practice_sessions",
+      "definition": "FOREIGN KEY (material_id) REFERENCES materials(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "practice_sessions_cefr_level_at_session_fkey",
+      "table": "practice_sessions",
+      "definition": "FOREIGN KEY (cefr_level_at_session) REFERENCES cefr_levels(code) ON DELETE RESTRICT"
+    },
+    {
+      "name": "exercise_questions_skill_check",
+      "table": "exercise_questions",
+      "definition": "CHECK ((skill = ANY (ARRAY['listening'::text, 'speaking'::text, 'reading'::text, 'writing'::text])))"
+    },
+    {
+      "name": "exercise_questions_index_check",
+      "table": "exercise_questions",
+      "definition": "CHECK ((question_index >= 0))"
+    },
+    {
+      "name": "exercise_questions_correct_index_check",
+      "table": "exercise_questions",
+      "definition": "CHECK (((correct_index IS NULL) OR (correct_index >= 0)))"
+    },
+    {
+      "name": "exercise_questions_id_not_null",
+      "table": "exercise_questions",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "exercise_questions_session_id_not_null",
+      "table": "exercise_questions",
+      "definition": "NOT NULL session_id"
+    },
+    {
+      "name": "exercise_questions_skill_not_null",
+      "table": "exercise_questions",
+      "definition": "NOT NULL skill"
+    },
+    {
+      "name": "exercise_questions_question_index_not_null",
+      "table": "exercise_questions",
+      "definition": "NOT NULL question_index"
+    },
+    {
+      "name": "exercise_questions_question_text_not_null",
+      "table": "exercise_questions",
+      "definition": "NOT NULL question_text"
+    },
+    {
+      "name": "exercise_questions_created_at_not_null",
+      "table": "exercise_questions",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "exercise_questions_pkey",
+      "table": "exercise_questions",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "exercise_questions_session_index_unique",
+      "table": "exercise_questions",
+      "definition": "UNIQUE (session_id, question_index)"
+    },
+    {
+      "name": "exercise_questions_session_id_fkey",
+      "table": "exercise_questions",
+      "definition": "FOREIGN KEY (session_id) REFERENCES practice_sessions(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "level_recommendations_status_check",
+      "table": "level_recommendations",
+      "definition": "CHECK ((status = ANY (ARRAY['Pending'::text, 'Approved'::text, 'Rejected'::text])))"
+    },
+    {
+      "name": "level_recommendations_id_not_null",
+      "table": "level_recommendations",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "level_recommendations_student_id_not_null",
+      "table": "level_recommendations",
+      "definition": "NOT NULL student_id"
+    },
+    {
+      "name": "level_recommendations_teacher_id_not_null",
+      "table": "level_recommendations",
+      "definition": "NOT NULL teacher_id"
+    },
+    {
+      "name": "level_recommendations_current_level_not_null",
+      "table": "level_recommendations",
+      "definition": "NOT NULL current_level"
+    },
+    {
+      "name": "level_recommendations_recommended_level_not_null",
+      "table": "level_recommendations",
+      "definition": "NOT NULL recommended_level"
+    },
+    {
+      "name": "level_recommendations_reason_not_null",
+      "table": "level_recommendations",
+      "definition": "NOT NULL reason"
+    },
+    {
+      "name": "level_recommendations_status_not_null",
+      "table": "level_recommendations",
+      "definition": "NOT NULL status"
+    },
+    {
+      "name": "level_recommendations_created_at_not_null",
+      "table": "level_recommendations",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "level_recommendations_pkey",
+      "table": "level_recommendations",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "level_recommendations_student_id_fkey",
+      "table": "level_recommendations",
+      "definition": "FOREIGN KEY (student_id) REFERENCES profiles(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "level_recommendations_teacher_id_fkey",
+      "table": "level_recommendations",
+      "definition": "FOREIGN KEY (teacher_id) REFERENCES profiles(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "level_recommendations_current_level_fkey",
+      "table": "level_recommendations",
+      "definition": "FOREIGN KEY (current_level) REFERENCES cefr_levels(code) ON DELETE RESTRICT"
+    },
+    {
+      "name": "level_recommendations_recommended_level_fkey",
+      "table": "level_recommendations",
+      "definition": "FOREIGN KEY (recommended_level) REFERENCES cefr_levels(code) ON DELETE RESTRICT"
+    },
+    {
+      "name": "registration_provisioning_registration_id_not_null",
+      "table": "registration_provisioning",
+      "definition": "NOT NULL registration_id"
+    },
+    {
+      "name": "registration_provisioning_assigned_class_id_not_null",
+      "table": "registration_provisioning",
+      "definition": "NOT NULL assigned_class_id"
+    },
+    {
+      "name": "registration_provisioning_attempt_id_not_null",
+      "table": "registration_provisioning",
+      "definition": "NOT NULL attempt_id"
+    },
+    {
+      "name": "registration_provisioning_email_not_null",
+      "table": "registration_provisioning",
+      "definition": "NOT NULL email"
+    },
+    {
+      "name": "registration_provisioning_nim_not_null",
+      "table": "registration_provisioning",
+      "definition": "NOT NULL nim"
+    },
+    {
+      "name": "registration_provisioning_name_not_null",
+      "table": "registration_provisioning",
+      "definition": "NOT NULL name"
+    },
+    {
+      "name": "registration_provisioning_pkey",
+      "table": "registration_provisioning",
+      "definition": "PRIMARY KEY (registration_id)"
+    },
+    {
+      "name": "registration_provisioning_registration_id_fkey",
+      "table": "registration_provisioning",
+      "definition": "FOREIGN KEY (registration_id) REFERENCES registrations(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "registration_provisioning_assigned_class_id_fkey",
+      "table": "registration_provisioning",
+      "definition": "FOREIGN KEY (assigned_class_id) REFERENCES classes(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "practice_generation_actions_skill_check",
+      "table": "practice_generation_actions",
+      "definition": "CHECK ((skill = ANY (ARRAY['reading'::text, 'listening'::text, 'writing'::text, 'speaking'::text])))"
+    },
+    {
+      "name": "practice_generation_actions_action_id_not_null",
+      "table": "practice_generation_actions",
+      "definition": "NOT NULL action_id"
+    },
+    {
+      "name": "practice_generation_actions_owner_id_not_null",
+      "table": "practice_generation_actions",
+      "definition": "NOT NULL owner_id"
+    },
+    {
+      "name": "practice_generation_actions_material_id_not_null",
+      "table": "practice_generation_actions",
+      "definition": "NOT NULL material_id"
+    },
+    {
+      "name": "practice_generation_actions_skill_not_null",
+      "table": "practice_generation_actions",
+      "definition": "NOT NULL skill"
+    },
+    {
+      "name": "practice_generation_actions_cefr_level_not_null",
+      "table": "practice_generation_actions",
+      "definition": "NOT NULL cefr_level"
+    },
+    {
+      "name": "practice_generation_actions_session_id_not_null",
+      "table": "practice_generation_actions",
+      "definition": "NOT NULL session_id"
+    },
+    {
+      "name": "practice_generation_actions_safe_response_not_null",
+      "table": "practice_generation_actions",
+      "definition": "NOT NULL safe_response"
+    },
+    {
+      "name": "practice_generation_actions_created_at_not_null",
+      "table": "practice_generation_actions",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "practice_generation_actions_pkey",
+      "table": "practice_generation_actions",
+      "definition": "PRIMARY KEY (action_id)"
+    },
+    {
+      "name": "practice_generation_actions_session_id_key",
+      "table": "practice_generation_actions",
+      "definition": "UNIQUE (session_id)"
+    },
+    {
+      "name": "practice_generation_actions_owner_id_fkey",
+      "table": "practice_generation_actions",
+      "definition": "FOREIGN KEY (owner_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "practice_generation_actions_material_id_fkey",
+      "table": "practice_generation_actions",
+      "definition": "FOREIGN KEY (material_id) REFERENCES materials(id)"
+    },
+    {
+      "name": "practice_generation_actions_cefr_level_fkey",
+      "table": "practice_generation_actions",
+      "definition": "FOREIGN KEY (cefr_level) REFERENCES cefr_levels(code)"
+    },
+    {
+      "name": "practice_generation_actions_session_id_fkey",
+      "table": "practice_generation_actions",
+      "definition": "FOREIGN KEY (session_id) REFERENCES practice_sessions(id)"
+    },
+    {
+      "name": "materials_deletion_state_not_null",
+      "table": "materials",
+      "definition": "NOT NULL deletion_state"
+    },
+    {
+      "name": "materials_deletion_state_check",
+      "table": "materials",
+      "definition": "CHECK ((deletion_state = ANY (ARRAY['active'::text, 'pending_delete'::text])))"
+    }
+  ]
+}

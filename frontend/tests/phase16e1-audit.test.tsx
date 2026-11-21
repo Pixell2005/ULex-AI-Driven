@@ -1,3 +1,4 @@
+vi.mock("../src/lib/speaking-pending",()=>({getPendingSpeaking:vi.fn(async()=>null),evaluateResumedSpeaking:vi.fn(),startNewSpeaking:vi.fn(async(_m,_s,action)=>action),freshSpeakingAction:()=>{const action=crypto.randomUUID();return async()=>action;},abandonSpeaking:vi.fn(async()=>{})}));
 // Regression tests for the former F10/F12/F13 reproducers.
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";

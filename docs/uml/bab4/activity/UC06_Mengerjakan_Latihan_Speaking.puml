@@ -1,0 +1,25 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Mengerjakan Latihan Speaking (UC06)
+
+|Student|
+start
+:Pilih materi dan Speaking;
+|Sistem|
+:Hasilkan dan verifikasi Speaking Task;
+|Student|
+:Baca instruksi dan rekam jawaban;
+|Sistem|
+:Transkripsikan rekaman;
+|Student|
+:Tinjau transkripsi dan kirim;
+|Sistem|
+:Evaluasi isi dan bahasa transkripsi;
+:Simpan dan tampilkan Result;
+stop
+@enduml

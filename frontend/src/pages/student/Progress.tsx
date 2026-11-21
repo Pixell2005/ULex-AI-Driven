@@ -1,3 +1,4 @@
+import { currentLevelSessions } from "../../lib/level-progress";
 import { averageScore, hasScore } from "../../lib/scores";
 import { useState, useEffect } from "react";
 import { TrendingUp, Loader2, AlertCircle, BookOpen } from "lucide-react";
@@ -38,10 +39,10 @@ function ProgressRing({ pct, size = 80, stroke = 7, color }: { pct: number; size
 }
 
 const skillConfig = [
-  { key: "listening", label: "Listening", color: "#3B82F6", bg: "bg-listen-bg", text: "text-listen" },
-  { key: "speaking", label: "Speaking", color: "#8368CA", bg: "bg-speak-bg", text: "text-speak" },
-  { key: "reading", label: "Reading", color: "#10B981", bg: "bg-read-bg", text: "text-read" },
-  { key: "writing", label: "Writing", color: "#9A8710", bg: "bg-write-bg", text: "text-write" },
+  { key: "listening", label: "Listening", color: "#a5a5d2", bg: "bg-listen-bg", text: "text-listen" },
+  { key: "speaking", label: "Speaking", color: "#cc9eae", bg: "bg-speak-bg", text: "text-speak" },
+  { key: "reading", label: "Reading", color: "#9abcaa", bg: "bg-read-bg", text: "text-read" },
+  { key: "writing", label: "Writing", color: "#debb78", bg: "bg-write-bg", text: "text-write" },
 ];
 
 export function computeProgress(input: (Omit<SessionRow, "score"> & { score: number | null })[]): ProgressState {
@@ -74,10 +75,9 @@ export function computeProgress(input: (Omit<SessionRow, "score"> & { score: num
   const weekMap = new Map<string, Record<string, number[]>>();
   for (const r of sorted) {
     const d = new Date(r.created_at);
-    // ISO week label
     const weekStart = new Date(d);
     weekStart.setDate(d.getDate() - d.getDay());
-    const label = weekStart.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const label = weekStart.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
     if (!weekMap.has(label)) weekMap.set(label, { listening: [], speaking: [], reading: [], writing: [] });
     weekMap.get(label)![r.skill]?.push(r.score);
   }
@@ -107,6 +107,7 @@ export function computeProgress(input: (Omit<SessionRow, "score"> & { score: num
 export default function Progress() {
   const { user } = useApp();
   const [progress, setProgress] = useState<ProgressState | null>(null);
+  const [progressLevel, setProgressLevel] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeLines, setActiveLines] = useState({ listening: true, speaking: true, reading: true, writing: true });
@@ -114,30 +115,34 @@ export default function Progress() {
   useEffect(() => {
     if (!user?.id) return;
 
+    let active = true;
     async function load() {
-      setLoading(true);
+      setLoading(true); setProgress(null);
       setError("");
 
       const { data, error: fetchErr } = await supabase
         .from("practice_sessions")
-        .select("skill, score, created_at")
+        .select("skill, score, created_at, cefr_level_at_session")
         .eq("student_id", user!.id)
         .not("score", "is", null)
         .order("created_at", { ascending: true });
 
+      if (!active) return;
       if (fetchErr) {
-        console.error("Progress: fetch error:", fetchErr);
+        console.error("ULex Progress: request event");
         setError("Could not load progress data.");
         setLoading(false);
         return;
       }
 
-      setProgress(computeProgress((data ?? []).filter(hasScore) as SessionRow[]));
+      setProgress(computeProgress(currentLevelSessions(data ?? [], user?.level) as SessionRow[]));
+      setProgressLevel(user?.level);
       setLoading(false);
     }
 
     load();
-  }, [user?.id]);
+    return () => { active = false; };
+  }, [user?.id, user?.level]);
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
@@ -163,36 +168,38 @@ export default function Progress() {
     );
   }
 
-  if (!progress || progress.totalSessions === 0) {
+  const visibleProgress = progressLevel === user?.level ? progress : null;
+  if (!visibleProgress || visibleProgress.totalSessions === 0) {
     return (
       <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-8">
         <div>
           <h1 className="text-2xl font-800 text-gray-900">My Progress</h1>
-          <p className="text-gray-500 mt-1">Track your performance across all four skills.</p>
+          <p className="text-gray-500 mt-1">Progress at {user?.level ?? "your current CEFR level"} across all four skills.</p>
         </div>
         <div className="bg-white rounded-2xl border border-gray-100 p-12 text-center">
+          <p className="text-3xl font-800 text-brand-700 mb-3">0%</p>
           <BookOpen size={32} className="text-gray-200 mx-auto mb-2" />
-          <p className="text-gray-400 font-500">No completed practice sessions yet.</p>
-          <p className="text-xs text-gray-400 mt-1">Complete some practice sessions to see your progress.</p>
+          <p className="text-gray-400 font-500">No completed practice sessions at {user?.level ?? "your current level"} yet.</p>
+          <p className="text-xs text-gray-400 mt-1">Previous results remain in History. Complete practice at this level to build new progress.</p>
         </div>
       </div>
     );
   }
 
-  const { overall, skills: skillAvgs, totalSessions, trend, areasToImprove } = progress;
+  const { overall, skills: skillAvgs, totalSessions, trend, areasToImprove } = visibleProgress;
   const progressLabel = overall >= 80 ? "Excellent progress" : overall >= 65 ? "Good progress" : overall >= 50 ? "Keep practicing" : "Getting started";
 
   return (
     <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-8">
       <div>
         <h1 className="text-2xl font-800 text-gray-900">My Progress</h1>
-        <p className="text-gray-500 mt-1">Track your performance across all four skills.</p>
+        <p className="text-gray-500 mt-1">Progress at {user?.level ?? "your current CEFR level"} across all four skills.</p>
       </div>
 
       {/* Overall */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex items-center gap-6">
         <div className="relative flex-shrink-0">
-          <ProgressRing pct={overall} size={96} stroke={8} color="#2C0B78" />
+          <ProgressRing pct={overall} size={96} stroke={8} color="var(--color-brand-600)" />
           <div className="absolute inset-0 flex items-center justify-center">
             <p className="text-xl font-800 text-gray-900">{overall}%</p>
           </div>

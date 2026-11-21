@@ -1,0 +1,32 @@
+@startuml
+' Status: PARTIAL; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Mengelola Kelas dan Level Pembelajaran (UC18)
+
+actor Admin as A
+participant "Frontend React" as FE
+database "Supabase Database" as D
+
+alt membuat kelas
+  A -> FE : handleCreate()
+  FE -> D : from("classes").insert()
+  D --> FE : kelas tersimpan
+  FE --> A : hasil pengelolaan kelas
+else melihat katalog level
+  A -> FE : Levels()
+  FE -> FE : loadAdminLevels()
+  FE -> D : from("cefr_levels").select()
+  D --> FE : katalog level
+  FE --> A : daftar level dan jumlah Student
+end
+note over FE
+PARTIAL — hanya alur yang tersedia;
+batas implementasi dijelaskan pada README.
+end note
+@enduml

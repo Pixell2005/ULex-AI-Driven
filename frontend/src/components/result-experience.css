@@ -1,0 +1,9 @@
+.result-experience, .result-review { overflow-wrap: anywhere; min-width: 0; }
+.result-experience button, .result-review summary { min-height: 44px; }
+.result-experience button:focus-visible, .result-review summary:focus-visible { outline: 3px solid #0d9488; outline-offset: 3px; }
+.result-score { animation: result-score-enter 350ms ease-out both; }
+@keyframes result-score-enter { from { opacity: .4; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .result-score { animation: none; }
+  .result-experience *, .result-review * { transition: none !important; }
+}

@@ -1,43 +1,34 @@
-import { useState, useRef, useCallback } from "react";
-import { supabase } from "../../lib/supabase";
+import UniversityLogo from "../../components/UniversityLogo";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { accountErrors, paymentFileError, paymentContentError, type FieldErrors } from "../../lib/account-validation";
 import { Link } from "react-router";
-import { Sparkles, CheckCircle2, Upload, X, ImageIcon, FileImage } from "lucide-react";
+import { CheckCircle2, Upload, X, ImageIcon, FileImage } from "lucide-react";
 
 export default function Register() {
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
   const [form, setForm] = useState({ name: "", nim: "", email: "", phone: "" });
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [serverErrors, setServerErrors] = useState<FieldErrors>({});
+  const errors = { ...accountErrors(form, true, true), ...serverErrors };
+  const stepOneValid = !errors.name && !errors.nim && !errors.phone;
+  const fieldError = (key: keyof typeof form) => touched[key] && errors[key] ? <p id={`${key}-error`} role="alert" className="text-xs text-danger mt-1">{errors[key]}</p> : null;
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [paymentProof, setPaymentProof] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   function set(key: keyof typeof form) {
-    return (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [key]: e.target.value }));
+    return (e: React.ChangeEvent<HTMLInputElement>) => { setForm((f) => ({ ...f, [key]: e.target.value })); setTouched(t => ({ ...t, [key]: true })); setServerErrors(old => { const next = { ...old }; delete next[key]; return next; }); };
   }
 
-  function getErrorMessage(code: string | undefined): string {
-    if (!code) return "Registration failed. Please try again.";
-    if (code === "23505") return "This registration information may already exist. Please check your email or NIM.";
-    if (code === "23502") return "Please fill in all required fields.";
-    return "Registration failed. Please try again.";
-  }
-
-  function handleFile(file: File) {
-    const allowed = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowed.includes(file.type)) {
-      setSubmitError("Only JPEG, PNG, or WebP images are accepted.");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setSubmitError("Image must be smaller than 5 MB.");
-      return;
-    }
-    setSubmitError(null);
-    setPaymentProof(file);
-    setPreviewUrl(URL.createObjectURL(file));
+  async function handleFile(file: File) {
+    const problem = paymentFileError(file) ?? await paymentContentError(file);
+    if (problem) { setSubmitError(problem); setPaymentProof(null); setPreviewUrl(null); return; }
+    setSubmitError(null); setPaymentProof(file); setPreviewUrl(URL.createObjectURL(file));
   }
 
   const onDrop = useCallback((e: React.DragEvent) => {
@@ -49,55 +40,31 @@ export default function Register() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (submitting || !paymentProof) return;
-    setSubmitting(true);
-    setSubmitError(null);
-
-    // 1. Upload payment proof to Storage
-    const ext = paymentProof.name.split(".").pop() ?? "jpg";
-    const storagePath = `${crypto.randomUUID()}.${ext}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("payment-proofs")
-      .upload(storagePath, paymentProof, { cacheControl: "3600", upsert: false });
-
-    if (uploadError) {
-      console.error("Storage upload error:", uploadError);
-      setSubmitError("Failed to upload payment proof. Please try again.");
-      setSubmitting(false);
-      return;
-    }
-
-    // 2. Get the public URL
-    const { data: urlData } = supabase.storage
-      .from("payment-proofs")
-      .getPublicUrl(storagePath);
-    const publicUrl = urlData.publicUrl;
-
-    // 3. Insert the registration record
-    const { error: insertError } = await supabase.from("registrations").insert({
-      name: form.name.trim(),
-      email: form.email.trim().toLowerCase(),
-      nim: form.nim.trim(),
-      phone: form.phone.trim() || null,
-      payment_proof_url: publicUrl,
-      payment_status: "Pending",
-      status: "Pending",
-    });
-
-    if (insertError) {
-      console.error("Registration insert error:", insertError);
-      // Note: payment proof file is NOT rolled back from Storage.
-      // The bucket is private and anonymous DELETE is not permitted.
-      // Orphan files can be cleaned up by an admin later if needed.
-      console.warn("Orphan payment proof may remain in Storage:", storagePath);
-      setSubmitError(getErrorMessage(insertError.code));
-      setSubmitting(false);
-      return;
-    }
-
-    setSubmitting(false);
-    setSubmitted(true);
+    if (submitting) return;
+    const invalid = accountErrors(form, true, true);
+    setTouched({ name: true, nim: true, phone: true, email: true });
+    if (Object.keys(invalid).length) { setStep(invalid.name || invalid.nim || invalid.phone ? 1 : 2); return; }
+    if (!paymentProof) { setSubmitError("Choose a payment proof image."); return; }
+    const fileError = paymentFileError(paymentProof) ?? await paymentContentError(paymentProof);
+    if (fileError) { setSubmitError(fileError); return; }
+    setSubmitting(true); setSubmitError(null);
+    try {
+      const payload = new FormData();
+      for (const [key, value] of Object.entries(form)) payload.append(key, value);
+      payload.append("payment_proof", paymentProof);
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/submit-registration`, {
+        method: "POST", headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY }, body: payload,
+      });
+      const data = await response.json();
+      if (!response.ok || data.success !== true) {
+        if (data.field_errors) {
+          setServerErrors(data.field_errors); setStep(data.field_errors.name || data.field_errors.nim || data.field_errors.phone ? 1 : 2);
+        }
+        setSubmitError(typeof data.error === "string" ? data.error : "Registration was not confirmed."); return;
+      }
+      setSubmitted(true);
+    } catch { setSubmitError("Registration was not confirmed. Please try again later."); }
+    finally { setSubmitting(false); }
   }
 
   const stepLabels = ["Personal Info", "Account", "Payment Proof"];
@@ -124,18 +91,16 @@ export default function Register() {
   }
 
   return (
-    <div className="min-h-full flex flex-col" style={{ background: "linear-gradient(160deg, #2C0B78 0%, #5B3AAE 55%, #F2EEF8 55%)", paddingTop: "env(safe-area-inset-top)" }}>
+    <div className="ulex-auth min-h-full flex flex-col" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       <div className="flex-1 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
+        <div className="ulex-auth-heading text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-6">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: "rgba(255,255,255,0.2)" }}>
-              <Sparkles size={18} className="text-white" />
-            </div>
+            <UniversityLogo className="h-12 w-12" />
             <span className="text-2xl font-800 text-white tracking-tight">ULex</span>
           </Link>
           <h1 className="text-2xl font-800 text-white mb-1.5">Create an account</h1>
-          <p className="text-sm" style={{ color: "rgba(255,255,255,0.65)" }}>Register as a new ULex student</p>
+          <p className="text-sm" style={{ color: "var(--ulex-auth-muted)" }}>Register as a new ULex student</p>
         </div>
 
         {/* Steps */}
@@ -159,23 +124,27 @@ export default function Register() {
         </div>
 
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} noValidate>
+            {step < 3 && submitError && <p role="alert" className="text-sm text-danger mb-3">{submitError}</p>}
             {step === 1 ? (
               <div className="space-y-4">
                 <h3 className="font-700 text-gray-900 mb-4">Personal information</h3>
                 <div>
                   <label className="block text-sm font-500 text-gray-700 mb-1.5">Full name</label>
-                  <input value={form.name} onChange={set("name")} placeholder="Your full name" required className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all" />
+                  <input aria-label="Full name" aria-invalid={!!errors.name} aria-describedby="name-error" value={form.name} onChange={set("name")} placeholder="Your full name" required className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all" />
+                  {fieldError("name")}
                 </div>
                 <div>
                   <label className="block text-sm font-500 text-gray-700 mb-1.5">Student ID (NIM)</label>
-                  <input value={form.nim} onChange={set("nim")} placeholder="e.g. 2024001" required className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all" />
+                  <input aria-label="Student ID (NIM)" aria-invalid={!!errors.nim} aria-describedby="nim-error" value={form.nim} onChange={set("nim")} placeholder="Your official Student ID" required className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all" />
+                  {fieldError("nim")}
                 </div>
                 <div>
                   <label className="block text-sm font-500 text-gray-700 mb-1.5">Phone number</label>
-                  <input value={form.phone} onChange={set("phone")} placeholder="+62 812-3456-7890" className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all" />
+                  <input aria-label="Phone number" aria-invalid={!!errors.phone} aria-describedby="phone-error" value={form.phone} onChange={set("phone")} placeholder="+62 812-3456-7890" className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all" />
+                  {fieldError("phone")}
                 </div>
-                <button type="button" onClick={() => setStep(2)} className="w-full bg-brand-600 text-white py-2.5 rounded-xl font-600 text-sm hover:bg-brand-700 transition-colors mt-2">
+                <button type="button" disabled={!stepOneValid} onClick={() => { setTouched(t => ({ ...t, name: true, nim: true, phone: true })); if (stepOneValid) setStep(2); }} className="w-full bg-brand-600 text-white py-2.5 rounded-xl font-600 text-sm hover:bg-brand-700 transition-colors mt-2">
                   Continue
                 </button>
               </div>
@@ -183,8 +152,9 @@ export default function Register() {
               <div className="space-y-4">
                 <h3 className="font-700 text-gray-900 mb-4">Account information</h3>
                 <div>
-                  <label className="block text-sm font-500 text-gray-700 mb-1.5">University email</label>
-                  <input type="email" value={form.email} onChange={set("email")} placeholder="you@student.unklab.ac.id" required className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all" />
+                  <label className="block text-sm font-500 text-gray-700 mb-1.5">Email address</label>
+                  <input aria-label="Email address" aria-invalid={!!errors.email} aria-describedby="email-error" type="email" value={form.email} onChange={set("email")} placeholder="you@example.com" required className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all" />
+                  {fieldError("email")}
                 </div>
                 <p className="text-xs text-gray-400 bg-gray-50 rounded-xl p-3 leading-relaxed">
                   Your login credentials will be sent to this email after your registration is approved by the admin.
@@ -193,7 +163,7 @@ export default function Register() {
                   <button type="button" onClick={() => setStep(1)} className="flex-1 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-500 text-sm hover:bg-gray-200 transition-colors">
                     Back
                   </button>
-                  <button type="button" onClick={() => setStep(3)} className="flex-1 bg-brand-600 text-white py-2.5 rounded-xl font-600 text-sm hover:bg-brand-700 transition-colors">
+                  <button type="button" disabled={!!errors.email} onClick={() => { setTouched(t => ({ ...t, email: true })); if (!errors.email) setStep(3); }} className="flex-1 bg-brand-600 text-white py-2.5 rounded-xl font-600 text-sm hover:bg-brand-700 transition-colors">
                     Continue
                   </button>
                 </div>
@@ -232,7 +202,7 @@ export default function Register() {
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       className="hidden"
                       onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
                     />
@@ -269,7 +239,7 @@ export default function Register() {
                     <input
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp"
                       className="hidden"
                       onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }}
                     />
@@ -292,7 +262,7 @@ export default function Register() {
                   </button>
                   <button
                     type="submit"
-                    disabled={!paymentProof || submitting}
+                    disabled={!paymentProof || submitting || Object.keys(errors).length > 0}
                     className="flex-1 bg-brand-600 text-white py-2.5 rounded-xl font-600 text-sm hover:bg-brand-700 disabled:opacity-40 transition-colors"
                   >
                     {submitting ? "Submitting…" : "Submit registration"}
@@ -303,9 +273,9 @@ export default function Register() {
           </form>
         </div>
 
-        <p className="text-center text-sm mt-6" style={{ color: "rgba(255,255,255,0.65)" }}>
+        <p className="text-center text-sm mt-6" style={{ color: "var(--ulex-auth-muted)" }}>
           Already have an account?{" "}
-          <Link to="/login" className="text-white font-600 underline underline-offset-2">Sign in</Link>
+          <Link to="/login" className="text-brand-700 font-600 underline underline-offset-2">Sign in</Link>
         </p>
       </div>
       </div>

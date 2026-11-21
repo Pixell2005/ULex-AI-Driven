@@ -1,0 +1,21 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Memantau Progres dan Analitik Student (UC12)
+
+|Teacher|
+start
+:Pilih Student dari kelasnya;
+|Sistem|
+:Periksa relasi kelas dan Student;
+:Ambil profil dan sesi selesai;
+:Hitung rata-rata per skill;
+:Susun tren dan area perbaikan;
+|Teacher|
+:Tinjau analitik Student;
+stop
+@enduml

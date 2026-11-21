@@ -1,0 +1,9 @@
+{
+  "files_checked": 177,
+  "changed_production_files": [
+    "backend/app/core/evaluation_diagnostics.py",
+    "backend/app/services/speaking_semantics.py"
+  ],
+  "other_production_files_byte_identical": 175,
+  "generation_feedback_parser_lifecycle_other_skills_frozen": true
+}

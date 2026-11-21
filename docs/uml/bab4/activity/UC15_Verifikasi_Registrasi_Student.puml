@@ -1,0 +1,25 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Verifikasi Registrasi Student (UC15)
+
+|Admin|
+start
+:Buka registrasi Pending;
+:Periksa bukti pembayaran (UC16);
+if (Disetujui?) then (Ya)
+  :Pilih kelas dan konfirmasi;
+  |Sistem|
+  :Validasi Admin, registrasi, dan kapasitas;
+  :Siapkan akun, profil, dan enrollment;
+  :Tampilkan hasil persetujuan;
+else (Tidak)
+  |Sistem|
+  :Simpan penolakan registrasi;
+endif
+stop
+@enduml

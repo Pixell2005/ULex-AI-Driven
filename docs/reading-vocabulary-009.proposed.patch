@@ -1,0 +1,10 @@
+--- a/backend/app/services/reading_native.py
++++ b/backend/app/services/reading_native.py
+@@ -82,7 +82,6 @@
+             # Match migration 008's additional textual schema predicates before RPC.
+             why=metadata['correct_explanation'];kind=q['type']
+             patterns={'main_idea':r'overall|whole|main|together|several|throughout|central',
+-                'vocabulary':r'context|sentence|phrase|used|means|refers|meaning',
+                 'cause_effect':r'because|leads?|results?|therefore|if |when |caus|so |condition',
+                 'inference':r'suggest|infer|clue|\bmay\b|likely','implication':r'suggest|infer|clue|\bmay\b|likely'}
+             if kind in patterns and not re.search(patterns[kind],why,re.I):

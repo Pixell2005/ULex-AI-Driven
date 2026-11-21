@@ -1,0 +1,4 @@
+{
+  "backend/app/services/openai_service.py": "83b2397e7de863b2c4b5260eb3bec3271faf58bd9e71f4c3ef81a95d973ae152",
+  "backend/app/core/writing_evaluation_diagnostics.py": "65917f652fa8b2421a59e1f5e7b8126929bbd73d64ed03674eef478526343a51"
+}

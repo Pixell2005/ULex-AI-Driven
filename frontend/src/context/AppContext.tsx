@@ -6,6 +6,7 @@ import {
   ReactNode,
 } from "react";
 import { supabase } from "../lib/supabase";
+import { clearEvaluationDrafts } from "../lib/evaluation-status";
 import type { Session } from "@supabase/supabase-js";
 
 export type Role = "student" | "teacher" | "admin";
@@ -50,6 +51,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       (_event, newSession) => {
         const requestRevision = ++revision;
         const nextUserId = newSession?.user.id ?? null;
+        if (!nextUserId || (currentUserId && nextUserId !== currentUserId)) clearEvaluationDrafts();
         // Refreshing the same user's token must not unmount an active exercise.
         if (nextUserId !== currentUserId) {
           setUser(null);

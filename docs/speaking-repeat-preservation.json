@@ -1,0 +1,10 @@
+{
+  "files_checked": 177,
+  "changed_production_files": [
+    "backend/app/services/speaking_generation.py",
+    "backend/app/services/speaking_semantics.py"
+  ],
+  "other_production_files_byte_identical": 175,
+  "writing_grounding_diagnostics_unchanged": true,
+  "evaluation_lifecycle_routes_frontend_frozen": true
+}

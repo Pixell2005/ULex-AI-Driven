@@ -21,7 +21,7 @@ class PersistenceTests(unittest.TestCase):
                 self.assertEqual(response.status_code,409)
                 self.assertNotIn('success',response.json())
     def delete(self, metadata=None, failure=None, storage_failure=False):
-        row={'id':MATERIAL,'class_id':OTHER,'added_by':USER,'file_url':f'{OTHER}/{USER}/{MATERIAL}.pdf'}
+        row={'id':MATERIAL,'class_id':OTHER,'added_by':USER,'deletion_state':'pending_delete','file_url':f'{OTHER}/{USER}/{MATERIAL}.pdf'}
         with patch('app.routes.materials._fetch_and_authorize',return_value=row), patch('app.routes.materials._require_teacher_class'), patch('app.routes.materials.supabase_delete_object',side_effect=RuntimeError('secret') if storage_failure else None) as storage, patch('app.routes.materials.supabase_delete',return_value=metadata,side_effect=failure) as delete:
             return self.client.delete(f'/api/materials/{MATERIAL}'), storage, delete
     def test_delete_success_confirms_metadata(self):
@@ -36,7 +36,7 @@ class PersistenceTests(unittest.TestCase):
     def test_metadata_error_after_storage_no_false_success(self):
         response, _, _=self.delete(failure=RuntimeError('secret'))
         self.assertEqual(response.status_code,502); self.assertNotIn('secret',response.text)
-        self.assertIn('Storage may already be removed',response.text)
+        self.assertIn('cleanup is pending',response.text)
     def test_storage_failure_no_metadata_delete(self):
         response, _, delete=self.delete(storage_failure=True)
         self.assertEqual(response.status_code,502); delete.assert_not_called()

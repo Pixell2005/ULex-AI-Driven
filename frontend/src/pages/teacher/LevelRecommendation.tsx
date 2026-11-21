@@ -1,3 +1,4 @@
+import { userError } from "../../lib/errors";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, CheckCircle2, Star, Loader2, AlertCircle } from "lucide-react";
@@ -134,7 +135,7 @@ export default function LevelRecommendation() {
   // ── Submit recommendation ───────────────────────────────────────────────────
 
   async function handleSubmit() {
-    if (!student || !user?.id || !recommendedLevel || !reason.trim()) return;
+    if (!student || !user?.id || !recommendedLevel || recommendedLevel === student.level || !reason.trim()) return;
     setSubmitting(true);
     setSubmitError("");
 
@@ -158,8 +159,8 @@ export default function LevelRecommendation() {
 
       setSubmitted(true);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to submit recommendation.";
-      console.error("LevelRecommendation: submit error:", msg);
+      const msg = userError(err);
+      console.error("ULex LevelRecommendation: request event");
       setSubmitError(msg);
     } finally {
       setSubmitting(false);
@@ -226,8 +227,8 @@ export default function LevelRecommendation() {
 
   // ── Render: form ────────────────────────────────────────────────────────────
 
-  // Available levels: exclude current level
-  const availableLevels = cefrLevels.filter((l) => l.code !== student.level);
+  // Keep the current level visible so the full CEFR scale is clear.
+  const availableLevels = cefrLevels;
 
   return (
     <div className="p-6 lg:p-8 max-w-xl mx-auto space-y-5">
@@ -290,6 +291,7 @@ export default function LevelRecommendation() {
 
         <div className="mb-4">
           <label className="block text-sm font-500 text-gray-700 mb-2">Recommended level *</label>
+          <p className="text-xs text-gray-500 mb-3">CEFR levels: A1, A2, B1, B2, C1, C2. Choose a different level to recommend a change.</p>
           <div className="space-y-2">
             {availableLevels.length === 0 ? (
               <p className="text-sm text-gray-400 py-4 text-center">No other levels available.</p>
@@ -297,10 +299,16 @@ export default function LevelRecommendation() {
               availableLevels.map((l) => (
                 <button
                   key={l.code}
+                  type="button"
+                  disabled={l.code === student.level}
+                  aria-pressed={recommendedLevel === l.code}
                   onClick={() => setRecommendedLevel(l.code)}
-                  className={`w-full text-left p-3.5 rounded-xl border-2 transition-all ${recommendedLevel === l.code ? "border-brand-600 bg-brand-50" : "border-gray-200 hover:border-brand-300"}`}
+                  className={`w-full text-left p-3.5 rounded-xl border-2 transition-all disabled:bg-gray-50 disabled:cursor-not-allowed ${recommendedLevel === l.code ? "border-brand-600 bg-brand-50" : "border-gray-200 enabled:hover:border-brand-300"}`}
                 >
-                  <p className={`font-700 text-sm ${recommendedLevel === l.code ? "text-brand-700" : "text-gray-900"}`}>{l.name}</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className={`font-700 text-sm ${recommendedLevel === l.code ? "text-brand-700" : "text-gray-900"}`}>{l.code} — {l.name}</p>
+                    {l.code === student.level && <span className="text-xs font-600 text-brand-700 bg-brand-50 rounded-full px-2 py-1">Current level</span>}
+                  </div>
                   {l.description && <p className="text-xs text-gray-500 mt-0.5">{l.description}</p>}
                 </button>
               ))

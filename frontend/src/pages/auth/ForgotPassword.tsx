@@ -1,7 +1,9 @@
+import UniversityLogo from "../../components/UniversityLogo";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { supabase } from "../../lib/supabase";
-import { Sparkles, Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
+import { stagingEmailHold } from "../../lib/panelist-mode";
+import { Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -15,6 +17,7 @@ export default function ForgotPassword() {
     if (pending.current) return;
     const address = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) { setError("Enter a valid email address."); return; }
+    if (stagingEmailHold) { setError(stagingEmailHold); return; }
     pending.current = true; setLoading(true); setError("");
     try {
       const { error: providerError } = await supabase.auth.resetPasswordForEmail(address, {
@@ -27,13 +30,11 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="min-h-full bg-page flex items-center justify-center p-4">
+    <div className="ulex-auth--plain min-h-full bg-page flex items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-6">
-            <div className="w-9 h-9 rounded-xl bg-brand-600 flex items-center justify-center">
-              <Sparkles size={18} className="text-white" />
-            </div>
+            <UniversityLogo className="h-12 w-12" />
             <span className="text-2xl font-800 text-gray-900 tracking-tight">ULex</span>
           </Link>
         </div>

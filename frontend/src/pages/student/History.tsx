@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { ChevronRight, Filter, BookOpen, Loader2, AlertCircle } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
+import { panelistSavedOnly } from "../../lib/panelist-mode";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -45,63 +46,75 @@ export default function History() {
   const { user } = useApp();
   const navigate = useNavigate();
   const [skillFilter, setSkillFilter] = useState("All");
-  const [rows, setRows] = useState<HistoryRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const userId = user?.id ?? null;
+  const [history, setHistory] = useState<{
+    identity: string | null; rows: HistoryRow[]; loading: boolean; error: string;
+  } | null>(null);
+  // Hide a previous identity's data and status during render, before effects run.
+  const current = history?.identity === userId ? history : null;
+  const rows = current?.rows ?? [];
+  const loading = !!userId && (current?.loading ?? true);
+  const error = current?.error ?? "";
 
   useEffect(() => {
-    if (!user?.id) return;
+    let active = true;
+    setHistory({ identity: userId, rows: [], loading: !!userId, error: "" });
+    if (!userId) return () => { active = false; };
 
     async function load() {
-      setLoading(true);
-      setError("");
+      try {
+        // Fetch completed practice sessions (score IS NOT NULL) for the current student.
+        // RLS already restricts to owner, but we filter by student_id for clarity.
+        const { data, error: fetchErr } = await supabase
+          .from("practice_sessions")
+          .select("id, skill, score, cefr_level_at_session, created_at, material_id")
+          .eq("student_id", userId)
+          .not("score", "is", null)
+          .order("created_at", { ascending: false });
 
-      // Fetch completed practice sessions (score IS NOT NULL) for the current student.
-      // RLS already restricts to owner, but we filter by student_id for clarity.
-      const { data, error: fetchErr } = await supabase
-        .from("practice_sessions")
-        .select("id, skill, score, cefr_level_at_session, created_at, material_id")
-        .eq("student_id", user!.id)
-        .not("score", "is", null)
-        .order("created_at", { ascending: false });
+        if (!active) return;
+        if (fetchErr) {
+          console.error("ULex History: request event");
+          setHistory({ identity: userId, rows: [], loading: false, error: "Could not load practice history. Please try again." });
+          return;
+        }
 
-      if (fetchErr) {
-        console.error("History: failed to load sessions:", fetchErr);
-        setError("Could not load practice history. Please try again.");
-        setLoading(false);
-        return;
+        if (!data || data.length === 0) {
+          setHistory({ identity: userId, rows: [], loading: false, error: "" });
+          return;
+        }
+
+        // Fetch material titles for the sessions
+        const materialIds = [...new Set(data.map((r) => r.material_id))];
+        const { data: matData } = await supabase
+          .from("materials")
+          .select("id, title")
+          .in("id", materialIds);
+
+        if (!active) return;
+        const matMap: Record<string, string> = {};
+        if (matData) {
+          for (const m of matData) matMap[m.id] = m.title;
+        }
+
+        setHistory({ identity: userId, loading: false, error: "", rows:
+          data.map((r) => ({
+            ...r,
+            score: r.score as number,
+            material_title: matMap[r.material_id] ?? null,
+          }))
+        });
+      } catch {
+        if (active) {
+          console.error("ULex History: request event");
+          setHistory({ identity: userId, rows: [], loading: false, error: "Could not load practice history. Please try again." });
+        }
       }
-
-      if (!data || data.length === 0) {
-        setRows([]);
-        setLoading(false);
-        return;
-      }
-
-      // Fetch material titles for the sessions
-      const materialIds = [...new Set(data.map((r) => r.material_id))];
-      const { data: matData } = await supabase
-        .from("materials")
-        .select("id, title")
-        .in("id", materialIds);
-
-      const matMap: Record<string, string> = {};
-      if (matData) {
-        for (const m of matData) matMap[m.id] = m.title;
-      }
-
-      setRows(
-        data.map((r) => ({
-          ...r,
-          score: r.score as number,
-          material_title: matMap[r.material_id] ?? null,
-        }))
-      );
-      setLoading(false);
     }
 
-    load();
-  }, [user?.id]);
+    void load();
+    return () => { active = false; };
+  }, [userId]);
 
   const skills = ["All", "listening", "speaking", "reading", "writing"];
   const filtered =
@@ -151,7 +164,7 @@ export default function History() {
               onClick={() => window.location.reload()}
               className="text-xs text-red-600 underline mt-2"
             >
-              Retry
+              {panelistSavedOnly ? "Reload History" : "Retry"}
             </button>
           </div>
         </div>
@@ -163,7 +176,7 @@ export default function History() {
               ? "No completed practice sessions yet."
               : "No practice sessions found for this filter."}
           </p>
-          {rows.length === 0 && (
+          {!panelistSavedOnly && rows.length === 0 && (
             <button
               onClick={() => navigate("/student/practice")}
               className="mt-3 text-sm text-brand-600 font-600 hover:text-brand-700"

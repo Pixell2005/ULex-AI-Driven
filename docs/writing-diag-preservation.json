@@ -1,0 +1,14 @@
+{
+  "beforeCount": 176,
+  "afterCount": 177,
+  "changedExisting": [
+    "backend/app/services/openai_service.py"
+  ],
+  "added": [
+    "backend/app/core/writing_evaluation_diagnostics.py"
+  ],
+  "unexpectedChanges": 0,
+  "speakingAndExistingEvaluationDiagnosticsUnchanged": true,
+  "learningReviewAndGroundingUnchanged": true,
+  "frontendSupabaseReadingListeningUnchanged": true
+}

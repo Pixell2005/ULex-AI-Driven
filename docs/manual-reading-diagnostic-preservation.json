@@ -1,0 +1,15 @@
+{
+  "changed_baseline_files": [
+    "backend/app/core/safe_errors.py",
+    "backend/app/services/grounding.py",
+    "backend/app/services/source_windows.py",
+    "backend/app/core/config.py",
+    "backend/app/main.py",
+    "backend/app/routes/ai.py",
+    "backend/app/services/exercise_design.py",
+    "backend/app/services/openai_service.py"
+  ],
+  "unexpected_changes": [],
+  "head": "4be1b920ec6b6b1f7782d01c86759a007aa7cc15",
+  "branch": "development"
+}

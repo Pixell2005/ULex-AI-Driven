@@ -7,7 +7,7 @@ Responsibilities:
   - Fetch the user's profile (role, status) from public.profiles.
   - Check material access by role:
       admin   → always allowed
-      teacher → material.added_by == user OR material.class_id in teacher's classes
+      teacher → material.class_id in teacher's current classes
       student → material.class_id in student's enrolled classes (class_students)
   - Check practice_session ownership:
       practice_sessions.student_id must equal current user.
@@ -89,16 +89,9 @@ def _check_student_material_access(user_id: str, class_id: str) -> None:
 
 def _check_teacher_material_access(user_id: str, material_row: dict) -> None:
     """
-    Teacher is allowed if:
-      - material.added_by == user_id  (they uploaded it), OR
-      - classes.teacher_id == user_id  (they own the class the material belongs to)
+    Teacher is allowed while assigned to the material's class.
     Raises HTTP 403 otherwise.
     """
-    # Fast path: teacher uploaded the material themselves
-    if str(material_row.get("added_by", "")) == user_id:
-        return
-
-    # Slower path: teacher owns the class
     class_id = str(material_row.get("class_id", ""))
     try:
         cls = supabase_get_one(
@@ -122,6 +115,7 @@ def _check_teacher_material_access(user_id: str, material_row: dict) -> None:
 def require_material_access(
     user: AuthenticatedUser,
     material_row: dict,
+    allow_pending: bool = False,
 ) -> None:
     """
     Top-level material access gate.
@@ -131,31 +125,26 @@ def require_material_access(
 
     Args:
         user:         The verified AuthenticatedUser from get_current_user.
-        material_row: The full row dict from public.materials (must include class_id, added_by).
+        material_row: The full row dict from public.materials (must include class_id).
 
     Raises:
         HTTP 403 — insufficient permission.
         HTTP 502 — Supabase unreachable.
     """
     profile = _get_profile(user.user_id)
-    role    = profile.get("role", "")
-
+    role = profile.get("role", "")
     if role == "admin":
-        return  # Admin sees everything
-
-    if role == "teacher":
+        pass
+    elif role == "teacher":
         _check_teacher_material_access(user.user_id, material_row)
-        return
-
-    if role == "student":
+    elif role == "student":
         _check_student_material_access(user.user_id, str(material_row.get("class_id", "")))
-        return
-
-    # Unknown role → deny
-    raise HTTPException(
-        status_code=status.HTTP_403_FORBIDDEN,
-        detail="Access denied: unrecognised user role.",
-    )
+    else:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Access denied: unrecognised user role.")
+    # Authorize first: unauthorized callers must not learn cleanup state.
+    if material_row.get("deletion_state", "active") != "active" and not allow_pending:
+        raise HTTPException(409, "This material is pending cleanup and is unavailable for practice.")
 
 
 # ── Practice session ownership ────────────────────────────────────────────────
@@ -198,6 +187,19 @@ def require_session_owner(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access denied: this practice session does not belong to you.",
         )
+
+
+def require_matching_session_owner(user: AuthenticatedUser, session_row: dict) -> None:
+    """Check an authoritative row against the authenticated actor."""
+    if str(session_row.get("student_id")) != user.user_id:
+        raise HTTPException(403, "Practice is available to the Student owner only.")
+
+
+def require_student_session_owner(user: AuthenticatedUser, session_row: dict) -> None:
+    """Authorize Student session operations that read private details or spend quota."""
+    require_matching_session_owner(user, session_row)
+    if _get_profile(user.user_id).get("role") != "student":
+        raise HTTPException(403, "Practice is available to the Student owner only.")
 
 
 # -- Active-user gate (Phase 15F) ----------------------------------------------

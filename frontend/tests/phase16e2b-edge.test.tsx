@@ -22,11 +22,11 @@ describe('F11 privileged Auth lookup',()=>{
   expect(await findAuthUser({listUsers},'missing@invalid.test')).toBeNull(); expect(listUsers).toHaveBeenCalledTimes(2);
  });
 });
-const start={success:true,attempt_id:'private-fixture',name:'Fixture',email:' New@invalid.test ',nim:'fixture',phone:null,class_name:'Fixture class'};
+const start={success:true,attempt_id:'private-fixture',name:'Fixture',email:' New@invalid.test ',nim:'fixture',phone:'081234567890',class_name:'Fixture class'};
 function setup() {
  const rpc=vi.fn().mockResolvedValueOnce({data:start,error:null}).mockResolvedValue({data:{success:true,status:'Approved',auth_user_id:'user'},error:null});
  const admin={listUsers:vi.fn().mockResolvedValue({data:{users:[]},error:null}),inviteUserByEmail:vi.fn().mockResolvedValue({data:{user:{id:'user'}},error:null})};
- const run=()=>approveRegistration({rpc},admin,'registration','class','https://fixture.invalid/accept-invite');
+ const run=()=>approveRegistration({rpc},admin,'registration','class','https://fixture.invalid/accept-invite',true);
  return {rpc,admin,run};
 }
 describe('F6 retryable invitation orchestration (real helper, mocked services)',()=>{

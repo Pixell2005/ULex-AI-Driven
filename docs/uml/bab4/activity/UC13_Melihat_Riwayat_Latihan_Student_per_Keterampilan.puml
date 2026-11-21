@@ -1,0 +1,25 @@
+@startuml
+' Status: PARTIAL; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Melihat Riwayat Latihan Student per Keterampilan (UC13)
+
+|Teacher|
+start
+:Buka analitik satu Student;
+|Sistem|
+:Periksa enrollment pada kelas Teacher;
+:Ambil completed sessions Student;
+:Pilih lima sesi terbaru;
+:Tampilkan skill, tanggal, dan skor;
+|Teacher|
+:Tinjau ringkasan sesi terbaru;
+note right
+PARTIAL: hanya alur yang tersedia.
+Rincian gap ada pada README.
+end note
+stop
+@enduml

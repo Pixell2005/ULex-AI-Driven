@@ -43,7 +43,7 @@ it("load failure displays retry", async () => {
 });
 it("failed approval does not display success", async () => {
   mocks.review.mockRejectedValue(new Error("Review incomplete")); await start(); await click("Update Level");
-  expect(host.textContent).toContain("Review incomplete");
+  expect(host.textContent).toContain("Reload before retrying");
   expect(host.textContent).not.toContain("Level updated successfully");
 });
 it("approved screen appears only after confirmed backend review", async () => {

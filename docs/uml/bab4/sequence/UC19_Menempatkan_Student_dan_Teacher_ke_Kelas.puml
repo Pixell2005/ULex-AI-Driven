@@ -1,0 +1,37 @@
+@startuml
+' Status: PARTIAL; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Menempatkan Student dan Teacher ke Kelas (UC19)
+
+actor Admin as A
+participant "Frontend React" as FE
+participant "Backend FastAPI" as B
+database "Supabase Database" as D
+
+alt menempatkan Student
+  A -> FE : run()
+  FE -> B : add_account_class()
+  B -> D : account_write()
+  note over D
+Constraint/trigger kapasitas
+mengontrol enrollment Student.
+end note
+  D --> B : enrollment tersimpan
+  B --> FE : hasil konfirmasi
+else menetapkan Teacher
+  A -> FE : saveTeacher()
+  FE -> D : from("classes").update()
+  D --> FE : teacher_id terbaru
+end
+FE --> A : hasil penempatan
+note over FE
+PARTIAL — hanya alur yang tersedia;
+batas implementasi dijelaskan pada README.
+end note
+@enduml

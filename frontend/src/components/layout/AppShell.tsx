@@ -1,12 +1,13 @@
+import UniversityLogo from "../UniversityLogo";
 import { useState } from "react";
 import { Outlet, NavLink, useNavigate } from "react-router";
 import {
   LayoutDashboard, BookOpen, ClipboardList, User,
   FileText, Users, BarChart2, Star, UserPlus, GraduationCap,
   BookUser, School, Layers, Menu, X, LogOut, ChevronRight,
-  Sparkles,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
+import { panelistSavedOnly } from "../../lib/panelist-mode";
 
 const studentNav = [
   { to: "/student", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -54,7 +55,8 @@ export default function AppShell() {
   // RequireRole only mounts this layout after a valid profile is loaded.
   if (!user) return null;
   const role = user.role;
-  const nav = role === "teacher" ? teacherNav : role === "admin" ? adminNav : studentNav;
+  const roleNav = role === "teacher" ? teacherNav : role === "admin" ? adminNav : studentNav;
+  const nav = panelistSavedOnly ? roleNav.filter(item => item.to === "/student/history") : roleNav;
 
   async function handleLogout() {
     await logout();
@@ -69,24 +71,25 @@ export default function AppShell() {
   const SidebarContent = () => (
     <div className="flex flex-col h-full">
       {/* Logo */}
-      <div className="px-5 pt-6 pb-5 flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center flex-shrink-0">
-          <Sparkles size={16} className="text-white" />
-        </div>
-        <span className="text-lg font-800 text-white tracking-tight">ULex</span>
+      <div className="classroom-brand px-5 pt-6 pb-5 flex items-center gap-3">
+        <UniversityLogo className="h-12 w-12 drop-shadow-sm" />
+        <div><span className="classroom-brand-name text-lg font-800 text-white tracking-tight">ULex</span>
+          <p className="mt-0.5 text-[10px] font-500 tracking-wide text-white/60">Universitas Klabat</p></div>
       </div>
 
+      <p className="classroom-side-caption">Your learning corner</p>
+
       {/* Role badge */}
-      <div className="px-5 pb-4">
+      <div className="classroom-role px-5 pb-4">
         <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-600 ${roleColors[role]}`}>
           {roleLabels[role]}
         </span>
       </div>
 
-      <div className="mx-4 border-t border-white/10 mb-4" />
+      <div className="classroom-sidebar-rule mx-4 border-t border-white/10 mb-4" />
 
       {/* Nav items */}
-      <nav className="flex-1 px-3 space-y-0.5 overflow-y-auto">
+      <nav className="classroom-nav flex-1 px-3 space-y-0.5 overflow-y-auto">
         {nav.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
@@ -94,7 +97,7 @@ export default function AppShell() {
             end={end}
             onClick={() => setSidebarOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-500 transition-all duration-150 group ${
+              `ulex-nav-link ${label.length > 13 ? "classroom-nav-link--long " : ""}flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-500 transition-all duration-150 group ${
                 isActive
                   ? "bg-white/15 text-white"
                   : "text-white/60 hover:bg-white/8 hover:text-white/90"
@@ -105,7 +108,7 @@ export default function AppShell() {
               <>
                 <Icon size={18} className={isActive ? "text-white" : "text-white/50 group-hover:text-white/80"} />
                 <span>{label}</span>
-                {isActive && <div className="ml-auto w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "#D4C36B" }} />}
+                {isActive && <div className="ulex-nav-dot ml-auto w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "#edb34f" }} />}
               </>
             )}
           </NavLink>
@@ -116,8 +119,9 @@ export default function AppShell() {
 
       {/* User profile */}
       <div className="p-4">
-        <div className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/10 transition-colors cursor-pointer" onClick={() => navigate(`/${role}/profile`)}>
-          <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-700 flex-shrink-0">
+        <div className={`flex items-center gap-3 p-2 rounded-xl${panelistSavedOnly ? "" : " hover:bg-white/10 transition-colors cursor-pointer"}`}
+          onClick={panelistSavedOnly ? undefined : () => navigate(`/${role}/profile`)}>
+          <div className="ulex-user-avatar w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-700 flex-shrink-0">
             {initials}
           </div>
           <div className="flex-1 min-w-0">
@@ -137,18 +141,19 @@ export default function AppShell() {
   );
 
   return (
-    <div className="flex h-full bg-page">
+    <div className="ulex-app flex h-full bg-page">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex flex-col w-64 flex-shrink-0" style={{ backgroundColor: "#2C0B78" }}>
+      <aside className="ulex-sidebar hidden min-[641px]:flex flex-col w-64 flex-shrink-0">
         <SidebarContent />
       </aside>
 
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 flex">
+        <div className="min-[641px]:hidden fixed inset-0 z-40 flex">
           <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
-          <aside className="relative w-72 h-full shadow-2xl z-50 flex flex-col" style={{ backgroundColor: "#2C0B78" }}>
+          <aside className="ulex-sidebar relative w-72 h-full shadow-2xl z-50 flex flex-col">
             <button
+              aria-label="Close navigation menu"
               onClick={() => setSidebarOpen(false)}
               className="absolute top-4 right-4 p-2 rounded-lg text-gray-400 hover:text-gray-600"
             >
@@ -162,23 +167,25 @@ export default function AppShell() {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Mobile top bar */}
-        <header className="lg:hidden flex items-center justify-between px-4 pb-3 text-white" style={{ backgroundColor: "#2C0B78", paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)" }}>
-          <button onClick={() => setSidebarOpen(true)} className="p-2 -ml-2 text-white/70 hover:text-white">
+        <header className="ulex-mobile-bar min-[641px]:hidden flex items-center justify-between px-4 pb-3 text-white" style={{ backgroundColor: "var(--ulex-sidebar)", paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)" }}>
+          <button aria-label="Open navigation menu" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(true)} className="p-2 -ml-2 text-white/70 hover:text-white">
             <Menu size={22} />
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-md bg-white/15 flex items-center justify-center">
-              <Sparkles size={12} className="text-white" />
-            </div>
+            <UniversityLogo className="h-8 w-8" />
             <span className="font-800 text-white">ULex</span>
           </div>
-          <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-700">
+          <div className="ulex-user-avatar w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-white text-xs font-700">
             {initials}
           </div>
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto">
+        <main className="classroom-content flex-1 overflow-y-auto">
+          {panelistSavedOnly && <p className="border-b border-brand-100 bg-brand-50 px-4 py-3 text-sm text-brand-800" role="status">
+            Panelist demo · Saved results only. New practice and audio playback are unavailable.
+            {role !== "student" && " Use a Student account to view its saved practices."}
+          </p>}
           <Outlet />
         </main>
       </div>

@@ -1,0 +1,23 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Login (UC03)
+
+|User|
+start
+:Buka halaman Login;
+:Masukkan email dan password;
+:Kirim form Login;
+|Sistem|
+:Autentikasi dan baca profil;
+if (Profil aktif dan role valid?) then (Ya)
+  :Arahkan ke dashboard sesuai role;
+else (Tidak)
+  :Tolak akses dan tampilkan pesan;
+endif
+stop
+@enduml

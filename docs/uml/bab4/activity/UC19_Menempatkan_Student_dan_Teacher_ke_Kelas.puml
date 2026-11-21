@@ -1,0 +1,27 @@
+@startuml
+' Status: PARTIAL; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Menempatkan Student dan Teacher ke Kelas (UC19)
+
+|Admin|
+start
+:Pilih pengguna dan kelas tujuan;
+:Konfirmasi penempatan;
+|Sistem|
+:Periksa role, akses, dan kelas;
+if (Pengguna Student?) then (Ya)
+  :Periksa kapasitas dan tambah enrollment;
+else (Teacher)
+  :Perbarui Teacher penanggung jawab kelas;
+endif
+:Tampilkan hasil penempatan;
+note right
+PARTIAL: hanya alur yang tersedia.
+Rincian gap ada pada README.
+end note
+stop
+@enduml

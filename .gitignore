@@ -1,3 +1,6 @@
+# Isolated offline database/test output
+/.local-tests/
+
 # Environment / secrets
 .env
 .env.*
@@ -11,6 +14,9 @@ backend/.env
 node_modules/
 frontend/node_modules/
 frontend/dist/
+frontend/dist-staging/
+frontend/dist-staging-full/
+frontend/dist-local-mock-ai/
 
 # Python
 __pycache__/
@@ -29,6 +35,7 @@ Thumbs.db
 
 # Logs
 *.log
+backend/.diagnostics/
 
 # Supabase local temp
 supabase/.temp/
@@ -41,3 +48,13 @@ backend/.phase16e2a-rotation.json*
 
 # Local live-audit target identifiers/object paths (no credentials)
 frontend/tests/.phase16e2a-targets.json
+
+# Local testing credentials
+.ulex-test-accounts.env
+
+# Generated local test output; keep reports, manifests and required snapshots
+docs/*-run.txt
+docs/*-interrupted-run.txt
+docs/*-suite-*.json
+.pytest_cache/
+frontend/.vite/

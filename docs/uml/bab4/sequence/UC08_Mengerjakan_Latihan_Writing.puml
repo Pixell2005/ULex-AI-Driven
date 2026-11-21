@@ -1,0 +1,43 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Mengerjakan Latihan Writing (UC08)
+
+actor Student as A
+participant "Frontend React" as FE
+participant "Backend FastAPI" as B
+database "Supabase Database" as D
+participant OpenAI as AI
+
+A -> FE : startExercise()
+FE -> B : generate_exercise_endpoint()
+note over B
+Otorisasi material, CEFR profil,
+PDF kanonik via fetch(); tanpa ekstraksi lokal.
+end note
+loop Generator, kemudian Verifier (2 peran; PDF sama)
+  B -> AI : post("/responses")
+  AI --> B : output per peran
+end
+B -> D : persist_generated_practice()
+D --> B : session dan soal tersimpan
+B --> FE : task aman tanpa kunci
+A -> FE : handleSubmit()
+FE -> B : evaluate_session()
+note over B
+load() dan evaluate_ai_first()
+memakai Writing Task kanonik.
+end note
+B -> AI : completions.create()
+AI --> B : assessment dan feedback
+B -> D : supabase_update_one()
+D --> B : hasil tersimpan
+B --> FE : skor dan review Writing
+FE --> A : Result Writing
+@enduml

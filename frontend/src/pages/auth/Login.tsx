@@ -1,8 +1,11 @@
+import UniversityLogo from "../../components/UniversityLogo";
+import { userError } from "../../lib/errors";
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router";
-import { Sparkles, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import type { Role } from "../../context/AppContext";
+import { panelistSavedOnly } from "../../lib/panelist-mode";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -35,7 +38,7 @@ export default function Login() {
       if (authError?.message?.toLowerCase().includes("invalid")) {
         setError("Invalid email or password. Please try again.");
       } else {
-        setError(authError?.message ?? "Sign in failed. Please try again.");
+        setError(userError(authError));
       }
       return;
     }
@@ -85,19 +88,17 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-full flex flex-col" style={{ background: "linear-gradient(160deg, #2C0B78 0%, #5B3AAE 55%, #F2EEF8 55%)", paddingTop: "env(safe-area-inset-top)" }}>
+    <div className="ulex-auth min-h-full flex flex-col" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       <div className="flex-1 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Logo */}
-        <div className="text-center mb-8">
+        <div className="ulex-auth-heading text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2.5 mb-6">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: "rgba(255,255,255,0.2)" }}>
-              <Sparkles size={18} className="text-white" />
-            </div>
+            <UniversityLogo className="h-12 w-12" />
             <span className="text-2xl font-800 text-white tracking-tight">ULex</span>
           </Link>
           <h1 className="text-2xl font-800 text-white mb-1.5">Welcome back</h1>
-          <p className="text-sm" style={{ color: "rgba(255,255,255,0.65)" }}>Sign in to your ULex account</p>
+          <p className="text-sm" style={{ color: "var(--ulex-auth-muted)" }}>Sign in to your ULex account</p>
         </div>
 
         {/* Form */}
@@ -123,9 +124,9 @@ export default function Login() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-sm font-500 text-gray-700">Password</label>
-                <Link to="/forgot-password" className="text-xs text-brand-600 hover:text-brand-700 font-500">
+                {!panelistSavedOnly && <Link to="/forgot-password" className="text-xs text-brand-600 hover:text-brand-700 font-500">
                   Forgot password?
-                </Link>
+                </Link>}
               </div>
               <div className="relative">
                 <input
@@ -155,12 +156,12 @@ export default function Login() {
           </form>
         </div>
 
-        <p className="text-center text-sm text-gray-500 mt-6">
+        {panelistSavedOnly ? <p className="text-center text-sm text-gray-500 mt-6">Sign in with your assigned panelist demo account.</p> : <p className="text-center text-sm text-gray-500 mt-6">
           New student?{" "}
           <Link to="/register" className="text-brand-600 font-600 hover:text-brand-700">
             Create an account
           </Link>
-        </p>
+        </p>}
       </div>
       </div>
     </div>

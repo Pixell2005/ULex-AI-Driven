@@ -1,0 +1,47 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+frontend/.env
+frontend/.env.local
+backend/.env
+
+# Node
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+backend/.venv/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+backend/.diagnostics/
+
+# Supabase local temp
+supabase/.temp/
+
+# Local backup archive
+frontend/src.zip
+
+# Local legacy rotation journal (contains private object locators)
+backend/.phase16e2a-rotation.json*
+
+# Local live-audit target identifiers/object paths (no credentials)
+frontend/tests/.phase16e2a-targets.json
+
+# Local testing credentials
+.ulex-test-accounts.env

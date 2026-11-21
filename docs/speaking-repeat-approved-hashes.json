@@ -1,0 +1,4 @@
+{
+  "backend/app/services/speaking_generation.py": "615b463883906654a8f3b127a0984bba171c81965af4f2ce19be13cba18ba258",
+  "backend/app/services/speaking_semantics.py": "89a27b75414795297180c64452bbd04a5bfe708fb21153a61ff21716f5af6576"
+}

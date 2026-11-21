@@ -30,13 +30,32 @@ interface SessionRow {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const scoreColor = (s: number) => s >= 80 ? "text-success" : s >= 65 ? "text-write" : "text-danger";
-const skillColors: Record<string, string> = { Listening: "#3B82F6", Speaking: "#8368CA", Reading: "#10B981", Writing: "#9A8710" };
+const skillColors: Record<string, string> = { Listening: "#a5a5d2", Speaking: "#cc9eae", Reading: "#9abcaa", Writing: "#debb78" };
 const skillBgs: Record<string, string> = { Listening: "bg-listen-bg text-listen", Speaking: "bg-speak-bg text-speak", Reading: "bg-read-bg text-read", Writing: "bg-write-bg text-write" };
 const avg = averageScore;
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+export function weeklyTrend(sessions: Pick<SessionRow, "created_at" | "score">[]) {
+  // Retain the existing Sunday-start week in the viewer's local calendar.
+  // Its full start date is the identity, including across December/January.
+  const weeks = new Map<string, { start: Date; scores: number[] }>();
+  for (const row of sessions) {
+    const start = new Date(row.created_at);
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - start.getDay());
+    const key = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}-${String(start.getDate()).padStart(2, "0")}`;
+    if (!weeks.has(key)) weeks.set(key, { start, scores: [] });
+    weeks.get(key)!.scores.push(row.score);
+  }
+  return [...weeks.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([weekStart, { start, scores }]) => ({
+    weekStart,
+    week: start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+    score: avg(scores),
+  }));
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -52,73 +71,108 @@ export default function StudentAnalytics() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!user?.id || !id) return;
+    let active = true;
 
     async function load() {
       setLoading(true);
       setError("");
-
-      // 1. Verify teacher teaches a class this student is in
-      const { data: teacherClasses } = await supabase
-        .from("classes")
-        .select("id")
-        .eq("teacher_id", user!.id);
-
-      if (!teacherClasses || teacherClasses.length === 0) {
-        setError("You have no assigned classes.");
+      setStudent(null);
+      setSessions([]);
+      if (!user?.id || !id) {
+        setError("Student analytics is unavailable. Please sign in and select a student.");
         setLoading(false);
         return;
       }
 
-      const classIds = teacherClasses.map((c) => c.id);
+      try {
+        // 1. Verify teacher teaches a class this student is in
+        const { data: teacherClasses, error: classesError } = await supabase
+          .from("classes")
+          .select("id")
+          .eq("teacher_id", user!.id);
 
-      const { data: enrollment } = await supabase
-        .from("class_students")
-        .select("student_id")
-        .eq("student_id", id!)
-        .in("class_id", classIds)
-        .limit(1);
+        if (!active) return;
+        if (classesError || !Array.isArray(teacherClasses)) {
+          setError("Could not load assigned classes. Please refresh.");
+          return;
+        }
 
-      if (!enrollment || enrollment.length === 0) {
-        setError("Student not found in your classes.");
-        setLoading(false);
-        return;
+        if (!teacherClasses || teacherClasses.length === 0) {
+          setError("You have no assigned classes.");
+          return;
+        }
+
+        const classIds = teacherClasses.map((c) => c.id);
+
+        const { data: enrollment, error: enrollmentError } = await supabase
+          .from("class_students")
+          .select("student_id")
+          .eq("student_id", id!)
+          .in("class_id", classIds)
+          .limit(1);
+
+        if (!active) return;
+        if (enrollmentError || !Array.isArray(enrollment)) {
+          setError("Could not verify student enrollment. Please refresh.");
+          return;
+        }
+
+        if (!enrollment || enrollment.length === 0) {
+          setError("Student not found in your classes.");
+          return;
+        }
+
+        // 2. Fetch student profile
+        const { data: prof, error: profileError } = await supabase
+          .from("profiles")
+          .select("id, name, email, cefr_level, status")
+          .eq("id", id!)
+          .maybeSingle();
+
+        if (!active) return;
+        if (profileError) {
+          setError("Could not load the student profile. Please refresh.");
+          return;
+        }
+
+        if (!prof) {
+          setError("Student profile not found.");
+          return;
+        }
+
+        const loadedStudent = {
+          id: prof.id,
+          name: prof.name,
+          email: prof.email,
+          level: prof.cefr_level,
+          status: prof.status,
+        };
+
+        // 3. Fetch completed practice_sessions
+        const { data: sessData, error: sessionsError } = await supabase
+          .from("practice_sessions")
+          .select("skill, score, created_at, strengths, improvements, cefr_level_at_session, score_breakdown, duration_seconds")
+          .eq("student_id", id!)
+          .not("score", "is", null)
+          .order("created_at", { ascending: false });
+
+        if (!active) return;
+        if (sessionsError || !Array.isArray(sessData)) {
+          setError("Could not load practice sessions. Please refresh.");
+          return;
+        }
+
+        setStudent(loadedStudent);
+        setSessions(sessData.filter(hasScore) as SessionRow[]);
+      } catch {
+        if (active) setError("Could not load student analytics. Please refresh.");
+      } finally {
+        if (active) setLoading(false);
       }
-
-      // 2. Fetch student profile
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("id, name, email, cefr_level, status")
-        .eq("id", id!)
-        .maybeSingle();
-
-      if (!prof) {
-        setError("Student profile not found.");
-        setLoading(false);
-        return;
-      }
-
-      setStudent({
-        id: prof.id,
-        name: prof.name,
-        email: prof.email,
-        level: prof.cefr_level,
-        status: prof.status,
-      });
-
-      // 3. Fetch completed practice_sessions
-      const { data: sessData } = await supabase
-        .from("practice_sessions")
-        .select("skill, score, created_at, strengths, improvements, cefr_level_at_session, score_breakdown, duration_seconds")
-        .eq("student_id", id!)
-        .not("score", "is", null)
-        .order("created_at", { ascending: false });
-
-      setSessions((sessData ?? []).filter(hasScore) as SessionRow[]);
-      setLoading(false);
     }
 
     load();
+    return () => { active = false; };
   }, [user?.id, id]);
 
   // ── Render: loading / error ─────────────────────────────────────────────────
@@ -140,7 +194,7 @@ export default function StudentAnalytics() {
         <button onClick={() => navigate("/teacher/students")} className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700">
           <ArrowLeft size={16} /> Back to Students
         </button>
-        <div className="bg-red-50 border border-red-200 rounded-2xl p-6 flex gap-3">
+        <div role="alert" className="bg-red-50 border border-red-200 rounded-2xl p-6 flex gap-3">
           <AlertCircle size={18} className="text-red-500 flex-shrink-0 mt-0.5" />
           <p className="font-600 text-red-700 text-sm">{error || "Student not found."}</p>
         </div>
@@ -160,18 +214,7 @@ export default function StudentAnalytics() {
   const skills: Record<string, number | null> = {};
   for (const k of Object.keys(skillScores)) skills[k] = avg(skillScores[k]);
 
-  // Weekly trend (ascending)
-  const sorted = [...sessions].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-  const weekMap = new Map<string, number[]>();
-  for (const r of sorted) {
-    const d = new Date(r.created_at);
-    const ws = new Date(d);
-    ws.setDate(d.getDate() - d.getDay());
-    const label = ws.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    if (!weekMap.has(label)) weekMap.set(label, []);
-    weekMap.get(label)!.push(r.score);
-  }
-  const trend = [...weekMap.entries()].map(([week, scores]) => ({ week, score: avg(scores) }));
+  const trend = weeklyTrend(sessions);
 
   // Aggregate areas to improve from recent sessions
   const improvementCounts: Record<string, number> = {};
@@ -274,7 +317,7 @@ export default function StudentAnalytics() {
               <XAxis dataKey="week" tick={{ fontSize: 12, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
               <YAxis domain={[0, 100]} tick={{ fontSize: 12, fill: "#9CA3AF" }} axisLine={false} tickLine={false} />
               <Tooltip contentStyle={{ borderRadius: "10px", border: "1px solid #E2D9F0", fontSize: "12px" }} />
-              <Line type="monotone" dataKey="score" stroke="#2C0B78" strokeWidth={2.5} dot={{ r: 4, fill: "#2C0B78", strokeWidth: 0 }} />
+              <Line type="monotone" dataKey="score" stroke="var(--color-brand-600)" strokeWidth={2.5} dot={{ r: 4, fill: "var(--color-brand-600)", strokeWidth: 0 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>

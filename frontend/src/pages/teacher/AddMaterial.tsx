@@ -1,3 +1,5 @@
+import { listChapters } from "../../lib/chapters";
+import { userError } from "../../lib/errors";
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router";
 import { ArrowLeft, Upload, FileText, CheckCircle2, X, AlertCircle, School } from "lucide-react";
@@ -31,6 +33,7 @@ export default function AddMaterial() {
   // Data from Supabase
   const [classes, setClasses] = useState<DbClass[]>([]);
   const [chapters, setChapters] = useState<DbChapter[]>([]);
+  const [classesError, setClassesError] = useState("");
   const [loadingClasses, setLoadingClasses] = useState(true);
 
   // Wizard selections
@@ -59,18 +62,25 @@ export default function AddMaterial() {
       .eq("teacher_id", user.id)
       .order("name")
       .then(({ data, error }) => {
-        if (!error) setClasses(data ?? []);
+        if (error) setClassesError("Could not load classes. Please refresh.");
+        else setClasses(data ?? []);
         setLoadingClasses(false);
       });
 
-    supabase
-      .from("chapters")
-      .select("id, number, title, sort_order")
-      .order("sort_order")
-      .then(({ data, error }) => {
-        if (!error) setChapters(data ?? []);
-      });
   }, [user?.id]);
+
+  const [chapterError, setChapterError] = useState("");
+  const [loadingChapters, setLoadingChapters] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setChapters([]); setSelectedChapter(""); setChapterError("");
+    if (!selectedClass || !user?.id) return;
+    setLoadingChapters(true);
+    listChapters(selectedClass).then(rows => { if (active) setChapters(rows); })
+      .catch(() => { if (active) setChapterError("Could not load chapters. Please refresh."); })
+      .finally(() => { if (active) setLoadingChapters(false); });
+    return () => { active = false; };
+  }, [selectedClass, user?.id]);
 
   // ── File validation ─────────────────────────────────────────────────────────
   function handleFile(f: File | null) {
@@ -100,8 +110,8 @@ export default function AddMaterial() {
       setUploadProgress(100);
       setSuccess(true);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Upload failed. Please try again.";
-      console.error("AddMaterial upload error:", err);
+      const msg = userError(err);
+      console.error("ULex AddMaterial: request event");
       setUploadError(msg);
       setUploading(false);
     }
@@ -211,7 +221,7 @@ export default function AddMaterial() {
         {step === 1 && (
           <div className="space-y-4">
             <h2 className="font-700 text-gray-900 mb-4">Choose a class</h2>
-            {loadingClasses ? (
+            {classesError ? <p role="alert">{classesError}</p> : loadingClasses ? (
               <div className="space-y-2.5">
                 {[0, 1].map((i) => (
                   <div key={i} className="h-16 bg-gray-50 rounded-xl animate-pulse" />
@@ -250,7 +260,7 @@ export default function AddMaterial() {
             )}
             <button
               onClick={() => setStep(2)}
-              disabled={!selectedClass || loadingClasses}
+              disabled={!selectedClass || loadingClasses || !!classesError}
               className="w-full bg-brand-600 text-white py-2.5 rounded-xl font-600 text-sm hover:bg-brand-700 disabled:opacity-40 transition-colors mt-4"
             >
               Continue
@@ -266,9 +276,9 @@ export default function AddMaterial() {
               <span className="text-xs text-gray-400">for {cls?.name}</span>
             </div>
             <div className="space-y-2.5">
-              {chapters.length === 0 ? (
+              {loadingChapters ? <p>Loading chapters…</p> : chapterError ? <p role="alert">{chapterError}</p> : chapters.length === 0 ? (
                 <p className="text-sm text-gray-400 text-center py-6">
-                  No chapters found. Chapters must be created by an Admin first.
+                  No chapters yet. Add your first chapter. <button className="text-brand-600 underline" onClick={() => navigate("/teacher/materials", { state: { classId: selectedClass } })}>Manage chapters</button>
                 </p>
               ) : (
                 chapters.map((c) => (

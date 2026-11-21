@@ -1,0 +1,21 @@
+{
+  "unchanged_mechanical_policy": {
+    "target_word": true,
+    "context_for": true,
+    "factual_veto": true,
+    "prepare": true,
+    "payload": true,
+    "finalize": true
+  },
+  "unchanged_reference_and_design_files": {
+    "backend/app/services/reading_passage.py": true,
+    "backend/app/services/exercise_design.py": true
+  },
+  "backend_tests": 353,
+  "frontend_tests": 256,
+  "frontend_files": 20,
+  "sql_pass": 49,
+  "sql_fail": 0,
+  "sql_skipped": 1,
+  "new_matrix_combinations": 432
+}

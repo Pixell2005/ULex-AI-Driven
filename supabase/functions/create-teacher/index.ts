@@ -13,6 +13,7 @@
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { findAuthUser } from "../_shared/auth-users.ts";
+import { accountErrors, normalizePhone } from "../_shared/account-validation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -44,23 +45,10 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  const { name, email, phone } = body;
-
-  if (!name?.trim() || !email?.trim()) {
-    return new Response(
-      JSON.stringify({ error: "name and email are required" }),
-      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
-
-  // Basic email format sanity check
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(email.trim())) {
-    return new Response(
-      JSON.stringify({ error: "Invalid email address" }),
-      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return new Response(JSON.stringify({ error: "Invalid account fields" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  const fields = accountErrors(body);
+  if (Object.keys(fields).length) return new Response(JSON.stringify({ error: "Check the highlighted fields.", field_errors: fields }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  const name = body.name!, email = body.email!, phone = body.phone;
 
   const normalizedEmail = email.trim().toLowerCase();
 
@@ -153,7 +141,7 @@ Deno.serve(async (req: Request) => {
   const { data: existingProfile, error: existingProfileError } = await supabase
     .from("profiles")
     .select("id, email")
-    .eq("email", normalizedEmail)
+    .ilike("email", normalizedEmail.replace(/[\\%_]/g, "\\$&"))
     .maybeSingle();
 
   if (existingProfileError) {
@@ -161,7 +149,7 @@ Deno.serve(async (req: Request) => {
   }
   if (existingProfile) {
     return new Response(
-      JSON.stringify({ error: "A profile with this email already exists." }),
+      JSON.stringify({ error: "A profile with this email already exists.", field_errors: { email: "Email is already registered." } }),
       { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
@@ -176,7 +164,7 @@ Deno.serve(async (req: Request) => {
   }
   if (authEmailExists) {
     return new Response(
-      JSON.stringify({ error: "An account with this email already exists in authentication." }),
+      JSON.stringify({ error: "An account with this email already exists in authentication.", field_errors: { email: "Email is already registered." } }),
       { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
@@ -194,7 +182,7 @@ Deno.serve(async (req: Request) => {
   );
 
   if (inviteError || !inviteData?.user) {
-    console.error("Auth invite error:", inviteError);
+    console.error("Teacher invitation was not confirmed");
     return new Response(
       JSON.stringify({ error: "Failed to send teacher invitation. Please try again." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -209,12 +197,12 @@ Deno.serve(async (req: Request) => {
     name: name.trim(),
     email: normalizedEmail,
     role: "teacher",
-    phone: phone?.trim() || null,
+    phone: phone?.trim() ? normalizePhone(phone) : null,
     status: "Active",
   });
 
   if (profileError) {
-    console.error("Teacher profile insert error:", profileError);
+    console.error("Teacher profile creation was not confirmed");
     // Roll back: delete the newly created auth user
     let cleanupConfirmed = false;
     try {

@@ -1,8 +1,14 @@
+import { getPracticeReview, type LearningReview as Review, type EvaluateResponse } from "../../lib/backend";
+import SpeakingSavedResult from "../../components/SpeakingSavedResult";
+import ResultExperience from "../../components/ResultExperience";
+import { UserSafeError } from "../../lib/errors";
+import LearningReview from "../../components/LearningReview";
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Clock, Loader2, AlertCircle } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
+import { panelistSavedOnly } from "../../lib/panelist-mode";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -67,38 +73,90 @@ export default function PracticeDetail() {
   const [materialTitle, setMaterialTitle] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [review, setReview] = useState<Review | null>(null);
+  const [reviewError, setReviewError] = useState("");
+  const [speakingResult, setSpeakingResult] = useState<EvaluateResponse | null>(null);
+  const [listeningResult, setListeningResult] = useState<{ identity: string; data: EvaluateResponse } | null>(null);
+  const [readingResult, setReadingResult] = useState<{ identity: string; data: EvaluateResponse } | null>(null);
+  const [writingResult, setWritingResult] = useState<{ identity: string; data: EvaluateResponse } | null>(null);
+  const [loadedFor, setLoadedFor] = useState("");
+  const identity = `${user?.id ?? ""}:${id ?? ""}`;
 
   useEffect(() => {
     if (!user?.id || !id) return;
 
+    let active = true;
     async function load() {
       setLoading(true);
       setError("");
+      setSession(null); setMaterialTitle(null); setSpeakingResult(null); setLoadedFor(identity);
+      setWritingResult(null); setListeningResult(null); setReadingResult(null);
+      setReview(null); setReviewError("");
 
       // Fetch the practice session. RLS enforces ownership.
-      const { data, error: fetchErr } = await supabase
+      const sessionQuery = supabase
         .from("practice_sessions")
         .select(
           "id, skill, score, cefr_level_at_session, duration_seconds, feedback, strengths, improvements, score_breakdown, created_at, material_id"
         )
         .eq("id", id!)
-        .eq("student_id", user!.id)
-        .maybeSingle();
+        .eq("student_id", user!.id);
+      const { data, error: fetchErr } = await (panelistSavedOnly ? sessionQuery.not("score", "is", null) : sessionQuery).maybeSingle();
 
+      if (!active) return;
       if (fetchErr) {
-        console.error("PracticeDetail: fetch error:", fetchErr);
+        console.error("ULex PracticeDetail: request event");
         setError("Could not load practice session.");
         setLoading(false);
         return;
       }
 
-      if (!data) {
+      if (!data || (panelistSavedOnly && data.score == null)) {
         setError("Practice session not found.");
         setLoading(false);
         return;
       }
 
+      if (data.skill === "speaking" && data.score !== null && (!Number.isInteger(data.score) || data.score < 0 || data.score > 100)) {
+        setError("Saved score could not be confirmed. Please reload this practice.");
+        setLoading(false);
+        return;
+      }
+
+      if (!active) return;
       setSession(data as SessionRow);
+      if (data.score != null) {
+        try {
+          const result = await getPracticeReview(id!);
+          if (panelistSavedOnly && (result.session_id !== id || result.skill !== data.skill || result.score !== data.score)) {
+            throw new Error("Saved result did not match History");
+          }
+          if (active && data.skill === "writing" && (result.session_id !== id || result.skill !== "writing")) {
+            throw new Error("Writing review context mismatch");
+          }
+          if (active && result.session_id === id) {
+            setReview(result.review ?? null);
+            if (data.skill === "writing") setWritingResult({ identity, data: result });
+            if (data.skill === "speaking" && result.skill === "speaking") setSpeakingResult(result);
+            if (data.skill === "listening" && result.skill === "listening") setListeningResult({ identity, data: result });
+            if (data.skill === "reading" && result.skill === "reading") setReadingResult({ identity, data: result });
+          }
+        } catch (error) {
+          if (panelistSavedOnly) {
+            if (active) {
+              setError("This saved result could not be verified. Return to History to try again.");
+              setLoading(false);
+            }
+            return;
+          }
+          if (active && data.skill === "speaking" && error instanceof UserSafeError && (error.code === "ACCESS_DENIED" || [401,403,404,409].includes(error.status ?? 0))) {
+            setError(error.status === 409 ? "This practice has not been completed." : error.status === 404 ? "Practice session not found." : "You do not have permission to view this saved result.");
+          }
+          if (active) setReviewError(data.skill === "writing"
+            ? "Your writing feedback is temporarily unavailable. Please try again later."
+            : "Detailed review could not be loaded. Your saved score and feedback are shown below.");
+        }
+      }
 
       // Fetch material title
       if (data.material_id) {
@@ -107,18 +165,19 @@ export default function PracticeDetail() {
           .select("title")
           .eq("id", data.material_id)
           .maybeSingle();
-        if (mat) setMaterialTitle(mat.title);
+        if (active && mat) setMaterialTitle(mat.title);
       }
 
-      setLoading(false);
+      if (active) setLoading(false);
     }
 
-    load();
+    load().catch(() => { if (active) { setError("Could not load practice session."); setLoading(false); } });
+    return () => { active = false; };
   }, [user?.id, id]);
 
   // ── Render: loading / error ─────────────────────────────────────────────────
 
-  if (loading) {
+  if (loading || loadedFor !== identity) {
     return (
       <div className="p-6 lg:p-8 max-w-2xl mx-auto">
         <div className="flex flex-col items-center gap-3 py-16">
@@ -158,10 +217,36 @@ export default function PracticeDetail() {
 
   // ── Render: session detail ──────────────────────────────────────────────────
 
+  if (session.skill === "speaking" && session.score != null) {
+    const basic: EvaluateResponse = {success:true, session_id:session.id, skill:"speaking", score:session.score,
+      feedback:session.feedback ?? "", strengths:session.strengths, improvements:session.improvements,
+      score_breakdown:session.score_breakdown, review:null,
+      speaking_context:{version:1,prompt:null,transcript:null,transcript_origin:"unavailable",
+        level:session.cefr_level_at_session,material_title:materialTitle,created_at:session.created_at,practice_seconds:session.duration_seconds}};
+    return <SpeakingSavedResult key={id} data={speakingResult ?? basic} notice={reviewError} onNavigate={navigate} ownerId={user?.id} />;
+  }
+
   const skillLabel = capitalize(session.skill);
   const completed = session.score != null;
-  const breakdownEntries = completed && session.score_breakdown
-    ? Object.entries(session.score_breakdown).map(([name, score]) => ({
+  if (session.skill === "listening" && listeningResult?.identity === identity) {
+    return <ResultExperience key={id} data={listeningResult.data} onNavigate={navigate} />;
+  }
+  if (session.skill === "reading" && readingResult?.identity === identity) {
+    return <ResultExperience key={id} data={readingResult.data} onNavigate={navigate} />;
+  }
+
+  // Writing text feedback comes only from the authenticated review endpoint.
+  // Session metadata remains separate; absent review fields never use raw text.
+  const feedback = session.skill === "writing"
+    ? (writingResult?.identity === identity ? writingResult.data : null)
+    : session;
+  const trustedBreakdown = session.skill === "writing"
+    ? (writingResult?.identity === identity && writingResult.data.session_id === id
+      && writingResult.data.session_id === session.id && writingResult.data.skill === "writing"
+      ? writingResult.data.score_breakdown : null)
+    : session.score_breakdown;
+  const breakdownEntries = completed && trustedBreakdown
+    ? Object.entries(trustedBreakdown).map(([name, score]) => ({
         name: name.charAt(0).toUpperCase() + name.slice(1),
         score: Number(score),
       }))
@@ -205,7 +290,7 @@ export default function PracticeDetail() {
             <p className="font-700 text-gray-900 text-sm">
               {fmtDuration(session.duration_seconds)}
             </p>
-            <p className="text-xs text-gray-400">Duration</p>
+            <p className="text-xs text-gray-400">{session.skill === "speaking" ? "Practice Time" : "Duration"}</p>
           </div>
           <div className="bg-gray-50 rounded-xl p-3 text-center">
             <div
@@ -251,13 +336,13 @@ export default function PracticeDetail() {
       )}
 
       {/* Strengths */}
-      {completed && session.strengths && session.strengths.length > 0 && (
+      {completed && review?.version !== 5 && feedback?.strengths && feedback.strengths.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <p className="text-xs font-700 text-success uppercase tracking-wide mb-3">
             What went well
           </p>
           <div className="space-y-2">
-            {session.strengths.map((s) => (
+            {feedback.strengths.map((s) => (
               <div key={s} className="flex items-center gap-2.5 text-sm text-gray-700">
                 <div className="w-1.5 h-1.5 rounded-full bg-success flex-shrink-0" />
                 {s}
@@ -268,13 +353,13 @@ export default function PracticeDetail() {
       )}
 
       {/* Improvements */}
-      {completed && session.improvements && session.improvements.length > 0 && (
+      {completed && review?.version !== 5 && feedback?.improvements && feedback.improvements.length > 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <p className="text-xs font-700 text-warning uppercase tracking-wide mb-3">
             Areas to improve
           </p>
           <div className="space-y-2">
-            {session.improvements.map((s) => (
+            {feedback.improvements.map((s) => (
               <div key={s} className="flex items-center gap-2.5 text-sm text-gray-700">
                 <div className="w-1.5 h-1.5 rounded-full bg-warning flex-shrink-0" />
                 {s}
@@ -285,7 +370,7 @@ export default function PracticeDetail() {
       )}
 
       {/* AI Feedback */}
-      {completed && session.feedback && (
+      {completed && review?.version !== 5 && feedback?.feedback && (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-5 h-5 rounded-md bg-brand-50 flex items-center justify-center">
@@ -293,16 +378,18 @@ export default function PracticeDetail() {
             </div>
             <p className="text-sm font-700 text-gray-900">Feedback</p>
           </div>
-          <p className="text-sm text-gray-600 leading-relaxed">{session.feedback}</p>
+          <p className="text-sm text-gray-600 leading-relaxed">{feedback.feedback}</p>
         </div>
       )}
 
-      <button
+      {completed && <LearningReview key={id} review={review} writingData={session.skill === "writing" && writingResult?.identity === identity ? writingResult.data : undefined} ownerId={user?.id} />}
+      {completed && reviewError && <p role="status" className="text-sm text-gray-500">{reviewError}</p>}
+      {!panelistSavedOnly && <button
         onClick={() => navigate("/student/practice")}
         className="w-full bg-brand-600 text-white py-3 rounded-xl font-700 text-sm hover:bg-brand-700 transition-colors"
       >
         Practice Again
-      </button>
+      </button>}
     </div>
   );
 }

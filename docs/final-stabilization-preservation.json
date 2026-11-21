@@ -1,0 +1,15 @@
+{
+  "baseline_production_files": 177,
+  "current_production_files": 175,
+  "byte_identical": 171,
+  "changes": {
+    "backend/app/core/deep_generation_diagnostics.py": "modified",
+    "backend/app/core/speaking_runtime_identity.py": "deleted",
+    "backend/app/main.py": "modified",
+    "backend/app/routes/speaking_runtime_identity.py": "deleted",
+    "frontend/src/components/LearningReview.tsx": "modified",
+    "frontend/src/pages/student/Exercise.tsx": "modified"
+  },
+  "migrations_unchanged": true,
+  "all_other_production_byte_identical": true
+}

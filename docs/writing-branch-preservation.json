@@ -1,0 +1,10 @@
+{
+  "files_checked": 177,
+  "changed_production_files": [
+    "backend/app/core/writing_evaluation_diagnostics.py",
+    "backend/app/services/grounding.py"
+  ],
+  "other_production_files_identical": 175,
+  "shared_terms_and_morphology_helper_ast_identical": true,
+  "provider_parser_other_skills_frontend_supabase_identical": true
+}

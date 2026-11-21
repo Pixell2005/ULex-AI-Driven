@@ -6,6 +6,9 @@
   "scripts": {
     "test": "vitest run --config vitest.config.ts",
     "dev": "vite --host 0.0.0.0",
+    "dev:staging": "vite --mode staging",
+    "dev:staging:full": "vite --mode staging-full",
+    "dev:mock-ai": "vite --mode local-mock-ai",
     "build": "vite build",
     "preview": "vite preview",
     "format": "oxfmt"

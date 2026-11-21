@@ -1,15 +1,16 @@
+import AccountManagement from "../../components/admin/AccountManagement";
 import { useCallback } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, Mail, Hash, GraduationCap, School, Phone } from "lucide-react";
-import { loadAdminStudents, loadAdminLevels, useAdminData } from "../../lib/admin-data";
+import { loadAdminStudents, loadAdminLevels, useAdminData, readAdminRows, type AdminClassRow, type EnrollmentRow } from "../../lib/admin-data";
 import DataState from "../../components/admin/DataState";
 
 export default function AdminStudentDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const load = useCallback(async () => {
-    const [students, { levels }] = await Promise.all([loadAdminStudents(), loadAdminLevels()]);
-    return { student: students.find(s => s.id === id), levels };
+    const [students, { levels }, classes, enrollments] = await Promise.all([loadAdminStudents(), loadAdminLevels(), readAdminRows<AdminClassRow>("classes", "id,name,teacher_id,status"), readAdminRows<EnrollmentRow>("class_students", "student_id,class_id", { student_id: id! })]);
+    return { student: students.find(s => s.id === id), levels, classes, memberships: enrollments.map(e => e.class_id) };
   }, [id]);
   const { data, loading, error, reload } = useAdminData(load);
   if (loading || error) return <DataState loading={loading} error={error} retry={reload} />;
@@ -25,7 +26,7 @@ export default function AdminStudentDetail() {
             <div className="w-12 h-12 rounded-2xl bg-brand-100 flex items-center justify-center text-brand-700 text-lg font-700">{student.name.split(" ").map(w => w[0]).join("")}</div>
             <div><h1 className="text-xl font-800 text-gray-900">{student.name}</h1><span className="text-xs font-700 px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700">{student.level}{levelLabel ? ` · ${levelLabel}` : ""}</span></div>
           </div>
-          <button disabled title="Profile editing is not available." className="text-sm text-gray-400 px-3.5 py-2 rounded-xl border border-gray-200 cursor-not-allowed">Edit</button>
+
         </div>
         <div className="space-y-3">
           {[
@@ -41,7 +42,7 @@ export default function AdminStudentDetail() {
         {[{ label: "Level", val: student.level }, { label: "Completed Sessions", val: student.practices }, { label: "Status", val: student.status }].map(({ label, val }) => <div key={label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 text-center"><p className="text-sm font-800 text-gray-900">{val}</p><p className="text-xs text-gray-400 mt-0.5">{label}</p></div>)}
       </div>
       <p className="text-sm text-gray-500">Average completed score: {student.average === null ? "—" : `${student.average}%`}</p>
-      <button disabled title="Account deactivation is not available." className="w-full bg-danger-bg text-danger py-2.5 rounded-xl font-600 text-sm border border-danger/20 opacity-50 cursor-not-allowed">Deactivate Student</button>
+      <AccountManagement key={student.id} account={student} role="student" studentDetail classes={data.classes} memberships={data.memberships} onChanged={reload} />
     </div>
   );
 }

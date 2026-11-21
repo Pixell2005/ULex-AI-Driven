@@ -23,6 +23,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import settings
+from app.core import deep_generation_diagnostics as deep
 
 # ── Bearer token extractor ────────────────────────────────────────────────────
 # auto_error=True → FastAPI returns 403 automatically if the header is absent.
@@ -104,22 +105,27 @@ async def get_current_user(
         )
 
     # ── Step 3: Interpret the response ────────────────────────────────────────
-    # 200 → valid token; anything else → reject with 401.
-    if response.status_code != 200:
+    # Only an explicit credential rejection is a 401. Provider outages should
+    # not look like an expired session to the browser.
+    if response.status_code in (401, 403):
         # Do NOT log the token or the full response body (may contain sensitive data).
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired access token.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if response.status_code != 200:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Could not verify your session right now.")
 
     try:
         user_data = response.json()
-    except Exception:
+        if not isinstance(user_data, dict):
+            raise ValueError('Expected Auth user object')
+    except ValueError:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Supabase Auth returned an unexpected response format.",
-        )
+        ) from None
 
     user_id = user_data.get("id")
     if not user_id:
@@ -129,6 +135,7 @@ async def get_current_user(
         )
 
     # ── Step 4: Return typed authenticated user ───────────────────────────────
+    deep.exclude_auth(user_data, token)  # Redaction-only; never writes identity/credentials.
     return AuthenticatedUser(
         user_id=str(user_id),
         email=user_data.get("email") or None,

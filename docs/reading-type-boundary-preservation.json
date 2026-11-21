@@ -1,0 +1,17 @@
+{
+  "baseline_files": 111,
+  "changed_baseline_files": [
+    "backend/app/core/deep_generation_diagnostics.py",
+    "backend/app/core/verifier_diagnostics.py",
+    "backend/app/services/reading_semantics.py",
+    "backend/app/services/reading_suitability.py"
+  ],
+  "unchanged_baseline_files": 107,
+  "migrations_001_009_unchanged": true,
+  "frontend_source_unchanged": true,
+  "sql_pass": 63,
+  "sql_fail": 0,
+  "sql_skipped": 1,
+  "reliability_pass": 91,
+  "reliability_fail": 0
+}

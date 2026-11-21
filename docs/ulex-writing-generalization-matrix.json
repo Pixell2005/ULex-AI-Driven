@@ -1,0 +1,3850 @@
+{
+  "cases": [
+    {
+      "id": "A1-travel-good",
+      "level": "A1",
+      "domain": "travel",
+      "style": "good",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "A1-travel-partial",
+      "level": "A1",
+      "domain": "travel",
+      "style": "partial",
+      "task_complexity": "single_requirement",
+      "words": 26,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A1-travel-weak",
+      "level": "A1",
+      "domain": "travel",
+      "style": "weak",
+      "task_complexity": "single_requirement",
+      "words": 36,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "A1-travel-off_topic",
+      "level": "A1",
+      "domain": "travel",
+      "style": "off_topic",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A1-travel-short",
+      "level": "A1",
+      "domain": "travel",
+      "style": "short",
+      "task_complexity": "single_requirement",
+      "words": 20,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A1-travel-long",
+      "level": "A1",
+      "domain": "travel",
+      "style": "long",
+      "task_complexity": "single_requirement",
+      "words": 198,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "A1-travel-complex",
+      "level": "A1",
+      "domain": "travel",
+      "style": "complex",
+      "task_complexity": "single_requirement",
+      "words": 55,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "A1-travel-many_errors",
+      "level": "A1",
+      "domain": "travel",
+      "style": "many_errors",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A1-travel-no_errors",
+      "level": "A1",
+      "domain": "travel",
+      "style": "no_errors",
+      "task_complexity": "single_requirement",
+      "words": 44,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "A1-travel-vocabulary_choice",
+      "level": "A1",
+      "domain": "travel",
+      "style": "vocabulary_choice",
+      "task_complexity": "single_requirement",
+      "words": 38,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A1-procedure-good",
+      "level": "A1",
+      "domain": "procedure",
+      "style": "good",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "A1-procedure-partial",
+      "level": "A1",
+      "domain": "procedure",
+      "style": "partial",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A1-procedure-weak",
+      "level": "A1",
+      "domain": "procedure",
+      "style": "weak",
+      "task_complexity": "single_requirement",
+      "words": 28,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "A1-procedure-off_topic",
+      "level": "A1",
+      "domain": "procedure",
+      "style": "off_topic",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A1-procedure-short",
+      "level": "A1",
+      "domain": "procedure",
+      "style": "short",
+      "task_complexity": "single_requirement",
+      "words": 20,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A1-procedure-long",
+      "level": "A1",
+      "domain": "procedure",
+      "style": "long",
+      "task_complexity": "single_requirement",
+      "words": 198,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "A1-procedure-complex",
+      "level": "A1",
+      "domain": "procedure",
+      "style": "complex",
+      "task_complexity": "single_requirement",
+      "words": 55,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "A1-procedure-many_errors",
+      "level": "A1",
+      "domain": "procedure",
+      "style": "many_errors",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A1-procedure-no_errors",
+      "level": "A1",
+      "domain": "procedure",
+      "style": "no_errors",
+      "task_complexity": "single_requirement",
+      "words": 44,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "A1-procedure-vocabulary_choice",
+      "level": "A1",
+      "domain": "procedure",
+      "style": "vocabulary_choice",
+      "task_complexity": "single_requirement",
+      "words": 38,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A1-science-good",
+      "level": "A1",
+      "domain": "science",
+      "style": "good",
+      "task_complexity": "multi_requirement",
+      "words": 34,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "A1-science-partial",
+      "level": "A1",
+      "domain": "science",
+      "style": "partial",
+      "task_complexity": "multi_requirement",
+      "words": 27,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A1-science-weak",
+      "level": "A1",
+      "domain": "science",
+      "style": "weak",
+      "task_complexity": "multi_requirement",
+      "words": 40,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "A1-science-off_topic",
+      "level": "A1",
+      "domain": "science",
+      "style": "off_topic",
+      "task_complexity": "multi_requirement",
+      "words": 24,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A1-science-short",
+      "level": "A1",
+      "domain": "science",
+      "style": "short",
+      "task_complexity": "multi_requirement",
+      "words": 20,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A1-science-long",
+      "level": "A1",
+      "domain": "science",
+      "style": "long",
+      "task_complexity": "multi_requirement",
+      "words": 204,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "A1-science-complex",
+      "level": "A1",
+      "domain": "science",
+      "style": "complex",
+      "task_complexity": "multi_requirement",
+      "words": 56,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "A1-science-many_errors",
+      "level": "A1",
+      "domain": "science",
+      "style": "many_errors",
+      "task_complexity": "multi_requirement",
+      "words": 34,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A1-science-no_errors",
+      "level": "A1",
+      "domain": "science",
+      "style": "no_errors",
+      "task_complexity": "multi_requirement",
+      "words": 45,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "A1-science-vocabulary_choice",
+      "level": "A1",
+      "domain": "science",
+      "style": "vocabulary_choice",
+      "task_complexity": "multi_requirement",
+      "words": 39,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A1-workplace-good",
+      "level": "A1",
+      "domain": "workplace",
+      "style": "good",
+      "task_complexity": "multi_requirement",
+      "words": 33,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "A1-workplace-partial",
+      "level": "A1",
+      "domain": "workplace",
+      "style": "partial",
+      "task_complexity": "multi_requirement",
+      "words": 26,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A1-workplace-weak",
+      "level": "A1",
+      "domain": "workplace",
+      "style": "weak",
+      "task_complexity": "multi_requirement",
+      "words": 36,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "A1-workplace-off_topic",
+      "level": "A1",
+      "domain": "workplace",
+      "style": "off_topic",
+      "task_complexity": "multi_requirement",
+      "words": 24,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A1-workplace-short",
+      "level": "A1",
+      "domain": "workplace",
+      "style": "short",
+      "task_complexity": "multi_requirement",
+      "words": 20,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A1-workplace-long",
+      "level": "A1",
+      "domain": "workplace",
+      "style": "long",
+      "task_complexity": "multi_requirement",
+      "words": 198,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "A1-workplace-complex",
+      "level": "A1",
+      "domain": "workplace",
+      "style": "complex",
+      "task_complexity": "multi_requirement",
+      "words": 55,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "A1-workplace-many_errors",
+      "level": "A1",
+      "domain": "workplace",
+      "style": "many_errors",
+      "task_complexity": "multi_requirement",
+      "words": 33,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A1-workplace-no_errors",
+      "level": "A1",
+      "domain": "workplace",
+      "style": "no_errors",
+      "task_complexity": "multi_requirement",
+      "words": 44,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "A1-workplace-vocabulary_choice",
+      "level": "A1",
+      "domain": "workplace",
+      "style": "vocabulary_choice",
+      "task_complexity": "multi_requirement",
+      "words": 38,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A2-travel-good",
+      "level": "A2",
+      "domain": "travel",
+      "style": "good",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "A2-travel-partial",
+      "level": "A2",
+      "domain": "travel",
+      "style": "partial",
+      "task_complexity": "single_requirement",
+      "words": 26,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A2-travel-weak",
+      "level": "A2",
+      "domain": "travel",
+      "style": "weak",
+      "task_complexity": "single_requirement",
+      "words": 36,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "A2-travel-off_topic",
+      "level": "A2",
+      "domain": "travel",
+      "style": "off_topic",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A2-travel-short",
+      "level": "A2",
+      "domain": "travel",
+      "style": "short",
+      "task_complexity": "single_requirement",
+      "words": 20,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A2-travel-long",
+      "level": "A2",
+      "domain": "travel",
+      "style": "long",
+      "task_complexity": "single_requirement",
+      "words": 198,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "A2-travel-complex",
+      "level": "A2",
+      "domain": "travel",
+      "style": "complex",
+      "task_complexity": "single_requirement",
+      "words": 55,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "A2-travel-many_errors",
+      "level": "A2",
+      "domain": "travel",
+      "style": "many_errors",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A2-travel-no_errors",
+      "level": "A2",
+      "domain": "travel",
+      "style": "no_errors",
+      "task_complexity": "single_requirement",
+      "words": 44,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "A2-travel-vocabulary_choice",
+      "level": "A2",
+      "domain": "travel",
+      "style": "vocabulary_choice",
+      "task_complexity": "single_requirement",
+      "words": 38,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A2-procedure-good",
+      "level": "A2",
+      "domain": "procedure",
+      "style": "good",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "A2-procedure-partial",
+      "level": "A2",
+      "domain": "procedure",
+      "style": "partial",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A2-procedure-weak",
+      "level": "A2",
+      "domain": "procedure",
+      "style": "weak",
+      "task_complexity": "single_requirement",
+      "words": 28,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "A2-procedure-off_topic",
+      "level": "A2",
+      "domain": "procedure",
+      "style": "off_topic",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A2-procedure-short",
+      "level": "A2",
+      "domain": "procedure",
+      "style": "short",
+      "task_complexity": "single_requirement",
+      "words": 20,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A2-procedure-long",
+      "level": "A2",
+      "domain": "procedure",
+      "style": "long",
+      "task_complexity": "single_requirement",
+      "words": 198,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "A2-procedure-complex",
+      "level": "A2",
+      "domain": "procedure",
+      "style": "complex",
+      "task_complexity": "single_requirement",
+      "words": 55,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "A2-procedure-many_errors",
+      "level": "A2",
+      "domain": "procedure",
+      "style": "many_errors",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A2-procedure-no_errors",
+      "level": "A2",
+      "domain": "procedure",
+      "style": "no_errors",
+      "task_complexity": "single_requirement",
+      "words": 44,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "A2-procedure-vocabulary_choice",
+      "level": "A2",
+      "domain": "procedure",
+      "style": "vocabulary_choice",
+      "task_complexity": "single_requirement",
+      "words": 38,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A2-science-good",
+      "level": "A2",
+      "domain": "science",
+      "style": "good",
+      "task_complexity": "multi_requirement",
+      "words": 34,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "A2-science-partial",
+      "level": "A2",
+      "domain": "science",
+      "style": "partial",
+      "task_complexity": "multi_requirement",
+      "words": 27,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A2-science-weak",
+      "level": "A2",
+      "domain": "science",
+      "style": "weak",
+      "task_complexity": "multi_requirement",
+      "words": 40,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "A2-science-off_topic",
+      "level": "A2",
+      "domain": "science",
+      "style": "off_topic",
+      "task_complexity": "multi_requirement",
+      "words": 24,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A2-science-short",
+      "level": "A2",
+      "domain": "science",
+      "style": "short",
+      "task_complexity": "multi_requirement",
+      "words": 20,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A2-science-long",
+      "level": "A2",
+      "domain": "science",
+      "style": "long",
+      "task_complexity": "multi_requirement",
+      "words": 204,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "A2-science-complex",
+      "level": "A2",
+      "domain": "science",
+      "style": "complex",
+      "task_complexity": "multi_requirement",
+      "words": 56,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "A2-science-many_errors",
+      "level": "A2",
+      "domain": "science",
+      "style": "many_errors",
+      "task_complexity": "multi_requirement",
+      "words": 34,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A2-science-no_errors",
+      "level": "A2",
+      "domain": "science",
+      "style": "no_errors",
+      "task_complexity": "multi_requirement",
+      "words": 45,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "A2-science-vocabulary_choice",
+      "level": "A2",
+      "domain": "science",
+      "style": "vocabulary_choice",
+      "task_complexity": "multi_requirement",
+      "words": 39,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A2-workplace-good",
+      "level": "A2",
+      "domain": "workplace",
+      "style": "good",
+      "task_complexity": "multi_requirement",
+      "words": 33,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "A2-workplace-partial",
+      "level": "A2",
+      "domain": "workplace",
+      "style": "partial",
+      "task_complexity": "multi_requirement",
+      "words": 26,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A2-workplace-weak",
+      "level": "A2",
+      "domain": "workplace",
+      "style": "weak",
+      "task_complexity": "multi_requirement",
+      "words": 36,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "A2-workplace-off_topic",
+      "level": "A2",
+      "domain": "workplace",
+      "style": "off_topic",
+      "task_complexity": "multi_requirement",
+      "words": 24,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "A2-workplace-short",
+      "level": "A2",
+      "domain": "workplace",
+      "style": "short",
+      "task_complexity": "multi_requirement",
+      "words": 20,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A2-workplace-long",
+      "level": "A2",
+      "domain": "workplace",
+      "style": "long",
+      "task_complexity": "multi_requirement",
+      "words": 198,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "A2-workplace-complex",
+      "level": "A2",
+      "domain": "workplace",
+      "style": "complex",
+      "task_complexity": "multi_requirement",
+      "words": 55,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "A2-workplace-many_errors",
+      "level": "A2",
+      "domain": "workplace",
+      "style": "many_errors",
+      "task_complexity": "multi_requirement",
+      "words": 33,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "A2-workplace-no_errors",
+      "level": "A2",
+      "domain": "workplace",
+      "style": "no_errors",
+      "task_complexity": "multi_requirement",
+      "words": 44,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "A2-workplace-vocabulary_choice",
+      "level": "A2",
+      "domain": "workplace",
+      "style": "vocabulary_choice",
+      "task_complexity": "multi_requirement",
+      "words": 38,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B1-travel-good",
+      "level": "B1",
+      "domain": "travel",
+      "style": "good",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "B1-travel-partial",
+      "level": "B1",
+      "domain": "travel",
+      "style": "partial",
+      "task_complexity": "single_requirement",
+      "words": 26,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B1-travel-weak",
+      "level": "B1",
+      "domain": "travel",
+      "style": "weak",
+      "task_complexity": "single_requirement",
+      "words": 36,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "B1-travel-off_topic",
+      "level": "B1",
+      "domain": "travel",
+      "style": "off_topic",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B1-travel-short",
+      "level": "B1",
+      "domain": "travel",
+      "style": "short",
+      "task_complexity": "single_requirement",
+      "words": 20,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B1-travel-long",
+      "level": "B1",
+      "domain": "travel",
+      "style": "long",
+      "task_complexity": "single_requirement",
+      "words": 198,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "B1-travel-complex",
+      "level": "B1",
+      "domain": "travel",
+      "style": "complex",
+      "task_complexity": "single_requirement",
+      "words": 55,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "B1-travel-many_errors",
+      "level": "B1",
+      "domain": "travel",
+      "style": "many_errors",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B1-travel-no_errors",
+      "level": "B1",
+      "domain": "travel",
+      "style": "no_errors",
+      "task_complexity": "single_requirement",
+      "words": 44,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "B1-travel-vocabulary_choice",
+      "level": "B1",
+      "domain": "travel",
+      "style": "vocabulary_choice",
+      "task_complexity": "single_requirement",
+      "words": 38,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B1-procedure-good",
+      "level": "B1",
+      "domain": "procedure",
+      "style": "good",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "B1-procedure-partial",
+      "level": "B1",
+      "domain": "procedure",
+      "style": "partial",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B1-procedure-weak",
+      "level": "B1",
+      "domain": "procedure",
+      "style": "weak",
+      "task_complexity": "single_requirement",
+      "words": 28,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "B1-procedure-off_topic",
+      "level": "B1",
+      "domain": "procedure",
+      "style": "off_topic",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B1-procedure-short",
+      "level": "B1",
+      "domain": "procedure",
+      "style": "short",
+      "task_complexity": "single_requirement",
+      "words": 20,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B1-procedure-long",
+      "level": "B1",
+      "domain": "procedure",
+      "style": "long",
+      "task_complexity": "single_requirement",
+      "words": 198,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "B1-procedure-complex",
+      "level": "B1",
+      "domain": "procedure",
+      "style": "complex",
+      "task_complexity": "single_requirement",
+      "words": 55,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "B1-procedure-many_errors",
+      "level": "B1",
+      "domain": "procedure",
+      "style": "many_errors",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B1-procedure-no_errors",
+      "level": "B1",
+      "domain": "procedure",
+      "style": "no_errors",
+      "task_complexity": "single_requirement",
+      "words": 44,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "B1-procedure-vocabulary_choice",
+      "level": "B1",
+      "domain": "procedure",
+      "style": "vocabulary_choice",
+      "task_complexity": "single_requirement",
+      "words": 38,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B1-science-good",
+      "level": "B1",
+      "domain": "science",
+      "style": "good",
+      "task_complexity": "multi_requirement",
+      "words": 34,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "B1-science-partial",
+      "level": "B1",
+      "domain": "science",
+      "style": "partial",
+      "task_complexity": "multi_requirement",
+      "words": 27,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B1-science-weak",
+      "level": "B1",
+      "domain": "science",
+      "style": "weak",
+      "task_complexity": "multi_requirement",
+      "words": 40,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "B1-science-off_topic",
+      "level": "B1",
+      "domain": "science",
+      "style": "off_topic",
+      "task_complexity": "multi_requirement",
+      "words": 24,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B1-science-short",
+      "level": "B1",
+      "domain": "science",
+      "style": "short",
+      "task_complexity": "multi_requirement",
+      "words": 20,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B1-science-long",
+      "level": "B1",
+      "domain": "science",
+      "style": "long",
+      "task_complexity": "multi_requirement",
+      "words": 204,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "B1-science-complex",
+      "level": "B1",
+      "domain": "science",
+      "style": "complex",
+      "task_complexity": "multi_requirement",
+      "words": 56,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "B1-science-many_errors",
+      "level": "B1",
+      "domain": "science",
+      "style": "many_errors",
+      "task_complexity": "multi_requirement",
+      "words": 34,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B1-science-no_errors",
+      "level": "B1",
+      "domain": "science",
+      "style": "no_errors",
+      "task_complexity": "multi_requirement",
+      "words": 45,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "B1-science-vocabulary_choice",
+      "level": "B1",
+      "domain": "science",
+      "style": "vocabulary_choice",
+      "task_complexity": "multi_requirement",
+      "words": 39,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B1-workplace-good",
+      "level": "B1",
+      "domain": "workplace",
+      "style": "good",
+      "task_complexity": "multi_requirement",
+      "words": 33,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "B1-workplace-partial",
+      "level": "B1",
+      "domain": "workplace",
+      "style": "partial",
+      "task_complexity": "multi_requirement",
+      "words": 26,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B1-workplace-weak",
+      "level": "B1",
+      "domain": "workplace",
+      "style": "weak",
+      "task_complexity": "multi_requirement",
+      "words": 36,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "B1-workplace-off_topic",
+      "level": "B1",
+      "domain": "workplace",
+      "style": "off_topic",
+      "task_complexity": "multi_requirement",
+      "words": 24,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B1-workplace-short",
+      "level": "B1",
+      "domain": "workplace",
+      "style": "short",
+      "task_complexity": "multi_requirement",
+      "words": 20,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B1-workplace-long",
+      "level": "B1",
+      "domain": "workplace",
+      "style": "long",
+      "task_complexity": "multi_requirement",
+      "words": 198,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "B1-workplace-complex",
+      "level": "B1",
+      "domain": "workplace",
+      "style": "complex",
+      "task_complexity": "multi_requirement",
+      "words": 55,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "B1-workplace-many_errors",
+      "level": "B1",
+      "domain": "workplace",
+      "style": "many_errors",
+      "task_complexity": "multi_requirement",
+      "words": 33,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B1-workplace-no_errors",
+      "level": "B1",
+      "domain": "workplace",
+      "style": "no_errors",
+      "task_complexity": "multi_requirement",
+      "words": 44,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "B1-workplace-vocabulary_choice",
+      "level": "B1",
+      "domain": "workplace",
+      "style": "vocabulary_choice",
+      "task_complexity": "multi_requirement",
+      "words": 38,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B2-travel-good",
+      "level": "B2",
+      "domain": "travel",
+      "style": "good",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "B2-travel-partial",
+      "level": "B2",
+      "domain": "travel",
+      "style": "partial",
+      "task_complexity": "single_requirement",
+      "words": 26,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B2-travel-weak",
+      "level": "B2",
+      "domain": "travel",
+      "style": "weak",
+      "task_complexity": "single_requirement",
+      "words": 36,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "B2-travel-off_topic",
+      "level": "B2",
+      "domain": "travel",
+      "style": "off_topic",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B2-travel-short",
+      "level": "B2",
+      "domain": "travel",
+      "style": "short",
+      "task_complexity": "single_requirement",
+      "words": 20,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B2-travel-long",
+      "level": "B2",
+      "domain": "travel",
+      "style": "long",
+      "task_complexity": "single_requirement",
+      "words": 198,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "B2-travel-complex",
+      "level": "B2",
+      "domain": "travel",
+      "style": "complex",
+      "task_complexity": "single_requirement",
+      "words": 55,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "B2-travel-many_errors",
+      "level": "B2",
+      "domain": "travel",
+      "style": "many_errors",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B2-travel-no_errors",
+      "level": "B2",
+      "domain": "travel",
+      "style": "no_errors",
+      "task_complexity": "single_requirement",
+      "words": 44,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "B2-travel-vocabulary_choice",
+      "level": "B2",
+      "domain": "travel",
+      "style": "vocabulary_choice",
+      "task_complexity": "single_requirement",
+      "words": 38,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B2-procedure-good",
+      "level": "B2",
+      "domain": "procedure",
+      "style": "good",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "B2-procedure-partial",
+      "level": "B2",
+      "domain": "procedure",
+      "style": "partial",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B2-procedure-weak",
+      "level": "B2",
+      "domain": "procedure",
+      "style": "weak",
+      "task_complexity": "single_requirement",
+      "words": 28,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "B2-procedure-off_topic",
+      "level": "B2",
+      "domain": "procedure",
+      "style": "off_topic",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B2-procedure-short",
+      "level": "B2",
+      "domain": "procedure",
+      "style": "short",
+      "task_complexity": "single_requirement",
+      "words": 20,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B2-procedure-long",
+      "level": "B2",
+      "domain": "procedure",
+      "style": "long",
+      "task_complexity": "single_requirement",
+      "words": 198,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "B2-procedure-complex",
+      "level": "B2",
+      "domain": "procedure",
+      "style": "complex",
+      "task_complexity": "single_requirement",
+      "words": 55,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "B2-procedure-many_errors",
+      "level": "B2",
+      "domain": "procedure",
+      "style": "many_errors",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B2-procedure-no_errors",
+      "level": "B2",
+      "domain": "procedure",
+      "style": "no_errors",
+      "task_complexity": "single_requirement",
+      "words": 44,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "B2-procedure-vocabulary_choice",
+      "level": "B2",
+      "domain": "procedure",
+      "style": "vocabulary_choice",
+      "task_complexity": "single_requirement",
+      "words": 38,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B2-science-good",
+      "level": "B2",
+      "domain": "science",
+      "style": "good",
+      "task_complexity": "multi_requirement",
+      "words": 34,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "B2-science-partial",
+      "level": "B2",
+      "domain": "science",
+      "style": "partial",
+      "task_complexity": "multi_requirement",
+      "words": 27,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B2-science-weak",
+      "level": "B2",
+      "domain": "science",
+      "style": "weak",
+      "task_complexity": "multi_requirement",
+      "words": 40,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "B2-science-off_topic",
+      "level": "B2",
+      "domain": "science",
+      "style": "off_topic",
+      "task_complexity": "multi_requirement",
+      "words": 24,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B2-science-short",
+      "level": "B2",
+      "domain": "science",
+      "style": "short",
+      "task_complexity": "multi_requirement",
+      "words": 20,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B2-science-long",
+      "level": "B2",
+      "domain": "science",
+      "style": "long",
+      "task_complexity": "multi_requirement",
+      "words": 204,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "B2-science-complex",
+      "level": "B2",
+      "domain": "science",
+      "style": "complex",
+      "task_complexity": "multi_requirement",
+      "words": 56,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "B2-science-many_errors",
+      "level": "B2",
+      "domain": "science",
+      "style": "many_errors",
+      "task_complexity": "multi_requirement",
+      "words": 34,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B2-science-no_errors",
+      "level": "B2",
+      "domain": "science",
+      "style": "no_errors",
+      "task_complexity": "multi_requirement",
+      "words": 45,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "B2-science-vocabulary_choice",
+      "level": "B2",
+      "domain": "science",
+      "style": "vocabulary_choice",
+      "task_complexity": "multi_requirement",
+      "words": 39,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B2-workplace-good",
+      "level": "B2",
+      "domain": "workplace",
+      "style": "good",
+      "task_complexity": "multi_requirement",
+      "words": 33,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "B2-workplace-partial",
+      "level": "B2",
+      "domain": "workplace",
+      "style": "partial",
+      "task_complexity": "multi_requirement",
+      "words": 26,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B2-workplace-weak",
+      "level": "B2",
+      "domain": "workplace",
+      "style": "weak",
+      "task_complexity": "multi_requirement",
+      "words": 36,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "B2-workplace-off_topic",
+      "level": "B2",
+      "domain": "workplace",
+      "style": "off_topic",
+      "task_complexity": "multi_requirement",
+      "words": 24,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "B2-workplace-short",
+      "level": "B2",
+      "domain": "workplace",
+      "style": "short",
+      "task_complexity": "multi_requirement",
+      "words": 20,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B2-workplace-long",
+      "level": "B2",
+      "domain": "workplace",
+      "style": "long",
+      "task_complexity": "multi_requirement",
+      "words": 198,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "B2-workplace-complex",
+      "level": "B2",
+      "domain": "workplace",
+      "style": "complex",
+      "task_complexity": "multi_requirement",
+      "words": 55,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "B2-workplace-many_errors",
+      "level": "B2",
+      "domain": "workplace",
+      "style": "many_errors",
+      "task_complexity": "multi_requirement",
+      "words": 33,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "B2-workplace-no_errors",
+      "level": "B2",
+      "domain": "workplace",
+      "style": "no_errors",
+      "task_complexity": "multi_requirement",
+      "words": 44,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "B2-workplace-vocabulary_choice",
+      "level": "B2",
+      "domain": "workplace",
+      "style": "vocabulary_choice",
+      "task_complexity": "multi_requirement",
+      "words": 38,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C1-travel-good",
+      "level": "C1",
+      "domain": "travel",
+      "style": "good",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "C1-travel-partial",
+      "level": "C1",
+      "domain": "travel",
+      "style": "partial",
+      "task_complexity": "single_requirement",
+      "words": 26,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C1-travel-weak",
+      "level": "C1",
+      "domain": "travel",
+      "style": "weak",
+      "task_complexity": "single_requirement",
+      "words": 36,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "C1-travel-off_topic",
+      "level": "C1",
+      "domain": "travel",
+      "style": "off_topic",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C1-travel-short",
+      "level": "C1",
+      "domain": "travel",
+      "style": "short",
+      "task_complexity": "single_requirement",
+      "words": 20,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C1-travel-long",
+      "level": "C1",
+      "domain": "travel",
+      "style": "long",
+      "task_complexity": "single_requirement",
+      "words": 198,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "C1-travel-complex",
+      "level": "C1",
+      "domain": "travel",
+      "style": "complex",
+      "task_complexity": "single_requirement",
+      "words": 55,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "C1-travel-many_errors",
+      "level": "C1",
+      "domain": "travel",
+      "style": "many_errors",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C1-travel-no_errors",
+      "level": "C1",
+      "domain": "travel",
+      "style": "no_errors",
+      "task_complexity": "single_requirement",
+      "words": 44,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "C1-travel-vocabulary_choice",
+      "level": "C1",
+      "domain": "travel",
+      "style": "vocabulary_choice",
+      "task_complexity": "single_requirement",
+      "words": 38,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C1-procedure-good",
+      "level": "C1",
+      "domain": "procedure",
+      "style": "good",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "C1-procedure-partial",
+      "level": "C1",
+      "domain": "procedure",
+      "style": "partial",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C1-procedure-weak",
+      "level": "C1",
+      "domain": "procedure",
+      "style": "weak",
+      "task_complexity": "single_requirement",
+      "words": 28,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "C1-procedure-off_topic",
+      "level": "C1",
+      "domain": "procedure",
+      "style": "off_topic",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C1-procedure-short",
+      "level": "C1",
+      "domain": "procedure",
+      "style": "short",
+      "task_complexity": "single_requirement",
+      "words": 20,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C1-procedure-long",
+      "level": "C1",
+      "domain": "procedure",
+      "style": "long",
+      "task_complexity": "single_requirement",
+      "words": 198,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "C1-procedure-complex",
+      "level": "C1",
+      "domain": "procedure",
+      "style": "complex",
+      "task_complexity": "single_requirement",
+      "words": 55,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "C1-procedure-many_errors",
+      "level": "C1",
+      "domain": "procedure",
+      "style": "many_errors",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C1-procedure-no_errors",
+      "level": "C1",
+      "domain": "procedure",
+      "style": "no_errors",
+      "task_complexity": "single_requirement",
+      "words": 44,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "C1-procedure-vocabulary_choice",
+      "level": "C1",
+      "domain": "procedure",
+      "style": "vocabulary_choice",
+      "task_complexity": "single_requirement",
+      "words": 38,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C1-science-good",
+      "level": "C1",
+      "domain": "science",
+      "style": "good",
+      "task_complexity": "multi_requirement",
+      "words": 34,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "C1-science-partial",
+      "level": "C1",
+      "domain": "science",
+      "style": "partial",
+      "task_complexity": "multi_requirement",
+      "words": 27,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C1-science-weak",
+      "level": "C1",
+      "domain": "science",
+      "style": "weak",
+      "task_complexity": "multi_requirement",
+      "words": 40,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "C1-science-off_topic",
+      "level": "C1",
+      "domain": "science",
+      "style": "off_topic",
+      "task_complexity": "multi_requirement",
+      "words": 24,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C1-science-short",
+      "level": "C1",
+      "domain": "science",
+      "style": "short",
+      "task_complexity": "multi_requirement",
+      "words": 20,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C1-science-long",
+      "level": "C1",
+      "domain": "science",
+      "style": "long",
+      "task_complexity": "multi_requirement",
+      "words": 204,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "C1-science-complex",
+      "level": "C1",
+      "domain": "science",
+      "style": "complex",
+      "task_complexity": "multi_requirement",
+      "words": 56,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "C1-science-many_errors",
+      "level": "C1",
+      "domain": "science",
+      "style": "many_errors",
+      "task_complexity": "multi_requirement",
+      "words": 34,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C1-science-no_errors",
+      "level": "C1",
+      "domain": "science",
+      "style": "no_errors",
+      "task_complexity": "multi_requirement",
+      "words": 45,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "C1-science-vocabulary_choice",
+      "level": "C1",
+      "domain": "science",
+      "style": "vocabulary_choice",
+      "task_complexity": "multi_requirement",
+      "words": 39,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C1-workplace-good",
+      "level": "C1",
+      "domain": "workplace",
+      "style": "good",
+      "task_complexity": "multi_requirement",
+      "words": 33,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "C1-workplace-partial",
+      "level": "C1",
+      "domain": "workplace",
+      "style": "partial",
+      "task_complexity": "multi_requirement",
+      "words": 26,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C1-workplace-weak",
+      "level": "C1",
+      "domain": "workplace",
+      "style": "weak",
+      "task_complexity": "multi_requirement",
+      "words": 36,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "C1-workplace-off_topic",
+      "level": "C1",
+      "domain": "workplace",
+      "style": "off_topic",
+      "task_complexity": "multi_requirement",
+      "words": 24,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C1-workplace-short",
+      "level": "C1",
+      "domain": "workplace",
+      "style": "short",
+      "task_complexity": "multi_requirement",
+      "words": 20,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C1-workplace-long",
+      "level": "C1",
+      "domain": "workplace",
+      "style": "long",
+      "task_complexity": "multi_requirement",
+      "words": 198,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "C1-workplace-complex",
+      "level": "C1",
+      "domain": "workplace",
+      "style": "complex",
+      "task_complexity": "multi_requirement",
+      "words": 55,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "C1-workplace-many_errors",
+      "level": "C1",
+      "domain": "workplace",
+      "style": "many_errors",
+      "task_complexity": "multi_requirement",
+      "words": 33,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C1-workplace-no_errors",
+      "level": "C1",
+      "domain": "workplace",
+      "style": "no_errors",
+      "task_complexity": "multi_requirement",
+      "words": 44,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "C1-workplace-vocabulary_choice",
+      "level": "C1",
+      "domain": "workplace",
+      "style": "vocabulary_choice",
+      "task_complexity": "multi_requirement",
+      "words": 38,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C2-travel-good",
+      "level": "C2",
+      "domain": "travel",
+      "style": "good",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "C2-travel-partial",
+      "level": "C2",
+      "domain": "travel",
+      "style": "partial",
+      "task_complexity": "single_requirement",
+      "words": 26,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C2-travel-weak",
+      "level": "C2",
+      "domain": "travel",
+      "style": "weak",
+      "task_complexity": "single_requirement",
+      "words": 36,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "C2-travel-off_topic",
+      "level": "C2",
+      "domain": "travel",
+      "style": "off_topic",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C2-travel-short",
+      "level": "C2",
+      "domain": "travel",
+      "style": "short",
+      "task_complexity": "single_requirement",
+      "words": 20,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C2-travel-long",
+      "level": "C2",
+      "domain": "travel",
+      "style": "long",
+      "task_complexity": "single_requirement",
+      "words": 198,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "C2-travel-complex",
+      "level": "C2",
+      "domain": "travel",
+      "style": "complex",
+      "task_complexity": "single_requirement",
+      "words": 55,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "C2-travel-many_errors",
+      "level": "C2",
+      "domain": "travel",
+      "style": "many_errors",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C2-travel-no_errors",
+      "level": "C2",
+      "domain": "travel",
+      "style": "no_errors",
+      "task_complexity": "single_requirement",
+      "words": 44,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "C2-travel-vocabulary_choice",
+      "level": "C2",
+      "domain": "travel",
+      "style": "vocabulary_choice",
+      "task_complexity": "single_requirement",
+      "words": 38,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C2-procedure-good",
+      "level": "C2",
+      "domain": "procedure",
+      "style": "good",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "C2-procedure-partial",
+      "level": "C2",
+      "domain": "procedure",
+      "style": "partial",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C2-procedure-weak",
+      "level": "C2",
+      "domain": "procedure",
+      "style": "weak",
+      "task_complexity": "single_requirement",
+      "words": 28,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "C2-procedure-off_topic",
+      "level": "C2",
+      "domain": "procedure",
+      "style": "off_topic",
+      "task_complexity": "single_requirement",
+      "words": 24,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C2-procedure-short",
+      "level": "C2",
+      "domain": "procedure",
+      "style": "short",
+      "task_complexity": "single_requirement",
+      "words": 20,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C2-procedure-long",
+      "level": "C2",
+      "domain": "procedure",
+      "style": "long",
+      "task_complexity": "single_requirement",
+      "words": 198,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "C2-procedure-complex",
+      "level": "C2",
+      "domain": "procedure",
+      "style": "complex",
+      "task_complexity": "single_requirement",
+      "words": 55,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "C2-procedure-many_errors",
+      "level": "C2",
+      "domain": "procedure",
+      "style": "many_errors",
+      "task_complexity": "single_requirement",
+      "words": 33,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C2-procedure-no_errors",
+      "level": "C2",
+      "domain": "procedure",
+      "style": "no_errors",
+      "task_complexity": "single_requirement",
+      "words": 44,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "C2-procedure-vocabulary_choice",
+      "level": "C2",
+      "domain": "procedure",
+      "style": "vocabulary_choice",
+      "task_complexity": "single_requirement",
+      "words": 38,
+      "requirements": 1,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C2-science-good",
+      "level": "C2",
+      "domain": "science",
+      "style": "good",
+      "task_complexity": "multi_requirement",
+      "words": 34,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "C2-science-partial",
+      "level": "C2",
+      "domain": "science",
+      "style": "partial",
+      "task_complexity": "multi_requirement",
+      "words": 27,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C2-science-weak",
+      "level": "C2",
+      "domain": "science",
+      "style": "weak",
+      "task_complexity": "multi_requirement",
+      "words": 40,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "C2-science-off_topic",
+      "level": "C2",
+      "domain": "science",
+      "style": "off_topic",
+      "task_complexity": "multi_requirement",
+      "words": 24,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C2-science-short",
+      "level": "C2",
+      "domain": "science",
+      "style": "short",
+      "task_complexity": "multi_requirement",
+      "words": 20,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C2-science-long",
+      "level": "C2",
+      "domain": "science",
+      "style": "long",
+      "task_complexity": "multi_requirement",
+      "words": 204,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "C2-science-complex",
+      "level": "C2",
+      "domain": "science",
+      "style": "complex",
+      "task_complexity": "multi_requirement",
+      "words": 56,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "C2-science-many_errors",
+      "level": "C2",
+      "domain": "science",
+      "style": "many_errors",
+      "task_complexity": "multi_requirement",
+      "words": 34,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C2-science-no_errors",
+      "level": "C2",
+      "domain": "science",
+      "style": "no_errors",
+      "task_complexity": "multi_requirement",
+      "words": 45,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "C2-science-vocabulary_choice",
+      "level": "C2",
+      "domain": "science",
+      "style": "vocabulary_choice",
+      "task_complexity": "multi_requirement",
+      "words": 39,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C2-workplace-good",
+      "level": "C2",
+      "domain": "workplace",
+      "style": "good",
+      "task_complexity": "multi_requirement",
+      "words": 33,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 86,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 84
+      }
+    },
+    {
+      "id": "C2-workplace-partial",
+      "level": "C2",
+      "domain": "workplace",
+      "style": "partial",
+      "task_complexity": "multi_requirement",
+      "words": 26,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 58,
+        "grammar": 84,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C2-workplace-weak",
+      "level": "C2",
+      "domain": "workplace",
+      "style": "weak",
+      "task_complexity": "multi_requirement",
+      "words": 36,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 35,
+        "grammar": 80,
+        "vocabulary": 45,
+        "organization": 45
+      }
+    },
+    {
+      "id": "C2-workplace-off_topic",
+      "level": "C2",
+      "domain": "workplace",
+      "style": "off_topic",
+      "task_complexity": "multi_requirement",
+      "words": 24,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 15,
+        "grammar": 85,
+        "vocabulary": 82,
+        "organization": 82
+      }
+    },
+    {
+      "id": "C2-workplace-short",
+      "level": "C2",
+      "domain": "workplace",
+      "style": "short",
+      "task_complexity": "multi_requirement",
+      "words": 20,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 60,
+        "grammar": 80,
+        "vocabulary": 80,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C2-workplace-long",
+      "level": "C2",
+      "domain": "workplace",
+      "style": "long",
+      "task_complexity": "multi_requirement",
+      "words": 198,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 85,
+        "vocabulary": 55,
+        "organization": 55
+      }
+    },
+    {
+      "id": "C2-workplace-complex",
+      "level": "C2",
+      "domain": "workplace",
+      "style": "complex",
+      "task_complexity": "multi_requirement",
+      "words": 55,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 88,
+        "grammar": 86,
+        "vocabulary": 86,
+        "organization": 86
+      }
+    },
+    {
+      "id": "C2-workplace-many_errors",
+      "level": "C2",
+      "domain": "workplace",
+      "style": "many_errors",
+      "task_complexity": "multi_requirement",
+      "words": 33,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 84,
+        "grammar": 50,
+        "vocabulary": 82,
+        "organization": 80
+      }
+    },
+    {
+      "id": "C2-workplace-no_errors",
+      "level": "C2",
+      "domain": "workplace",
+      "style": "no_errors",
+      "task_complexity": "multi_requirement",
+      "words": 44,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 90,
+        "grammar": 92,
+        "vocabulary": 88,
+        "organization": 90
+      }
+    },
+    {
+      "id": "C2-workplace-vocabulary_choice",
+      "level": "C2",
+      "domain": "workplace",
+      "style": "vocabulary_choice",
+      "task_complexity": "multi_requirement",
+      "words": 38,
+      "requirements": 3,
+      "oracle": "AUTHORED_SYNTHETIC_RESPONSE_NOT_MODEL_QUALITY_PROOF",
+      "expected_scores": {
+        "content": 85,
+        "grammar": 70,
+        "vocabulary": 60,
+        "organization": 82
+      }
+    }
+  ],
+  "semantic_negative_controls": {
+    "wrong_grammar_rule": "ACCEPTED_BY_CURRENT_CONTRACT_HUMAN_REVIEW_REQUIRED",
+    "irrelevant_observation": "ACCEPTED_BY_CURRENT_CONTRACT_HUMAN_REVIEW_REQUIRED",
+    "invented_quoted_phrase": "ACCEPTED_BY_CURRENT_CONTRACT_HUMAN_REVIEW_REQUIRED",
+    "invented_strength": "ACCEPTED_BY_CURRENT_CONTRACT_HUMAN_REVIEW_REQUIRED"
+  }
+}

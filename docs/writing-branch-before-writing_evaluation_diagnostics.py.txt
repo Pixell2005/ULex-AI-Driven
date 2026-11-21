@@ -1,0 +1,75 @@
+"""Writing-only metadata in the existing opt-in evaluation trace; no content."""
+import json
+from openai import APIConnectionError
+from app.core import evaluation_diagnostics as evaluation
+
+STAGES = frozenset('WRITING_EVALUATION_PROVIDER WRITING_EVALUATION_PROVIDER_RETURNED WRITING_FEEDBACK_PARSE WRITING_SUCCESS'.split())
+PARSE_REASONS = {
+    'Invalid evaluation score.': 'WRITING_SCORE_INVALID',
+    'Invalid corrective feedback text.': 'WRITING_TEXT_INVALID',
+    'Invalid feedback list.': 'WRITING_LIST_INVALID',
+    'Invalid rubric.': 'WRITING_RUBRIC_INVALID',
+    'Missing corrective criteria.': 'WRITING_CRITERIA_MISSING',
+    'Invalid criterion.': 'WRITING_CRITERION_INVALID',
+    'Criterion score mismatch.': 'WRITING_SCORE_MISMATCH',
+    'Feedback quote is not an exact short student fragment.': 'WRITING_QUOTE_INVALID',
+    'A correction must be grounded in the submitted answer.': 'WRITING_CORRECTION_UNGROUNDED',
+    'Do not invent corrections for a criterion without an issue.': 'WRITING_CORRECTION_WITHOUT_ISSUE',
+    'Correction changes meaning or invents an issue': 'WRITING_CORRECTION_RELATION_INVALID',
+    'Correction changes factual meaning': 'WRITING_CORRECTION_FACT_INVALID',
+    'Explanation does not describe the edit': 'WRITING_CORRECTION_EXPLANATION_INVALID',
+    'Improved version changes intended content': 'WRITING_IMPROVED_VERSION_CONTENT_CHANGED',
+    'Invalid evaluation structure.': 'WRITING_PROVIDER_STRUCTURE_INVALID',
+}
+CATEGORIES = frozenset(PARSE_REASONS.values()) | frozenset('WRITING_PROVIDER_JSON_INVALID WRITING_PROVIDER_TRANSPORT_FAILURE WRITING_PROVIDER_UNAVAILABLE WRITING_PROVIDER_AUTHENTICATION WRITING_PROVIDER_RATE_LIMIT WRITING_SUCCESS'.split())
+FLAGS = frozenset('provider_started provider_returned feedback_parsed'.split())
+
+
+def observe(*, attempt=None, stage=None, category=None, **facts):
+    """Reuse the route's gated ContextVar/sink without changing Speaking rules."""
+    try:
+        trace = evaluation._current.get()
+        if trace is None:
+            return
+        if type(attempt) is int and attempt in (1, 2):
+            attempts = trace.setdefault('attempts', [])
+            if len(attempts) < 2 and not any(item['number'] == attempt for item in attempts):
+                attempts.append({'number': attempt, 'provider_started': False, 'provider_returned': False, 'feedback_parsed': False})
+            trace['attempt'] = attempt
+        current = next((item for item in trace.get('attempts', []) if item['number'] == trace.get('attempt')), None)
+        if type(stage) is str and stage in STAGES:
+            trace['stage'] = stage
+            if len(trace.get('stages', [])) < 48:
+                trace.setdefault('stages', []).append(stage)
+        if type(category) is str and category in CATEGORIES:
+            trace['category'] = category
+            if current is not None:
+                current['category'] = category
+        for key, value in facts.items():
+            if key in FLAGS and type(value) is bool:
+                trace[key] = value
+                if current is not None:
+                    current[key] = value
+    except Exception:
+        pass
+
+
+def failure(error):
+    """Fixed local messages/types only, never serialize a message or traceback."""
+    try:
+        if isinstance(error, (json.JSONDecodeError, UnicodeDecodeError)):
+            category = 'WRITING_PROVIDER_JSON_INVALID'
+        else:
+            # Type/Key/Index/Attribute errors are the evaluator's existing
+            # structural catch boundary. Unknown messages use that safe fallback.
+            category = PARSE_REASONS.get(str(error), 'WRITING_PROVIDER_STRUCTURE_INVALID')
+        observe(category=category)
+    except Exception:
+        pass
+
+
+def provider_failure(error):
+    try:
+        observe(category='WRITING_PROVIDER_TRANSPORT_FAILURE' if isinstance(error, APIConnectionError) else 'WRITING_PROVIDER_UNAVAILABLE')
+    except Exception:
+        pass

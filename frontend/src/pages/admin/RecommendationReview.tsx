@@ -1,3 +1,4 @@
+import { userError } from "../../lib/errors";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ArrowLeft, CheckCircle2, XCircle, Star } from "lucide-react";
@@ -29,7 +30,7 @@ export default function RecommendationReview() {
       await reviewLevelRecommendation(r.id, decision);
       if (requestRevision === revision.current) setDone(decision === "approve" ? "approved" : "rejected");
     } catch (err) {
-      if (requestRevision === revision.current) setActionError(err instanceof Error ? err.message : "Could not save review. Please reload and retry.");
+      if (requestRevision === revision.current) setActionError(userError(err));
     } finally { if (requestRevision === revision.current) setSubmitting(false); }
   }
 

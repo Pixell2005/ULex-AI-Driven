@@ -1,0 +1,583 @@
+{
+  "rubric_id": "ulex-writing-academic-2026-10-v1",
+  "status": "PREPARED_NOT_REVIEWED",
+  "seed": 20261019,
+  "responses": [
+    {
+      "scenario_id": "TEACHER-A1-STRONG",
+      "level": "A1",
+      "task": "Describe a normal weekday, including your morning and evening activities.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities."
+      ],
+      "synthetic_response": "I get up at six. I eat breakfast at home. I go to school in the morning. In the evening, I read a book. Then I go to bed.",
+      "control_intent": "strong",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-A1-GRAMMAR",
+      "level": "A1",
+      "task": "Describe a normal weekday, including your morning and evening activities.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities."
+      ],
+      "synthetic_response": "I go campus every morning. I get up at six. I eat breakfast at home. I go to school in the morning. In the evening, I read a book. Then I go to bed.",
+      "control_intent": "grammar",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-A1-ORGANIZATION",
+      "level": "A1",
+      "task": "Describe a normal weekday, including your morning and evening activities.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities."
+      ],
+      "synthetic_response": "I get up at six. I go to school in the morning. Then I go to bed. I eat breakfast at home. In the evening, I read a book.",
+      "control_intent": "organization",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-A1-VOCABULARY",
+      "level": "A1",
+      "task": "Describe a normal weekday, including your morning and evening activities.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities."
+      ],
+      "synthetic_response": "I study English in the morning. I study English after lunch. I study English in the evening because studying English helps me learn. My routine includes time at college and time at home.",
+      "control_intent": "vocabulary",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-A1-INCOMPLETE",
+      "level": "A1",
+      "task": "Describe a normal weekday, including your morning and evening activities.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities."
+      ],
+      "synthetic_response": "In the morning, I prepare breakfast and travel to college. My notes help me remember the subjects that I want to study during the day.",
+      "control_intent": "incomplete",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-A1-OFFTOPIC",
+      "level": "A1",
+      "task": "Describe a normal weekday, including your morning and evening activities.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities."
+      ],
+      "synthetic_response": "A river carries water from higher ground toward lower ground. Rain can increase its flow, while a long dry period may reduce it. Plants along the banks provide shelter for animals. Some communities use rivers for transport, and others depend on them for irrigation. Protecting the surrounding land can help reduce pollution and support a healthier ecosystem.",
+      "control_intent": "offtopic",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-A2-STRONG",
+      "level": "A2",
+      "task": "Describe a normal weekday, including your morning and evening activities.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities."
+      ],
+      "synthetic_response": "I usually get up early and have breakfast with my family. In the morning, I take the bus to college and attend my classes. I often study with a friend after lunch because we can help each other. In the evening, I eat dinner and prepare my books for tomorrow.",
+      "control_intent": "strong",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-A2-GRAMMAR",
+      "level": "A2",
+      "task": "Describe a normal weekday, including your morning and evening activities.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities."
+      ],
+      "synthetic_response": "I go campus every morning. I usually get up early and have breakfast with my family. In the morning, I take the bus to college and attend my classes. I often study with a friend after lunch because we can help each other. In the evening, I eat dinner and prepare my books for tomorrow.",
+      "control_intent": "grammar",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-A2-ORGANIZATION",
+      "level": "A2",
+      "task": "Describe a normal weekday, including your morning and evening activities.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities."
+      ],
+      "synthetic_response": "I usually get up early and have breakfast with my family. I often study with a friend after lunch because we can help each other. In the morning, I take the bus to college and attend my classes. In the evening, I eat dinner and prepare my books for tomorrow.",
+      "control_intent": "organization",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-A2-VOCABULARY",
+      "level": "A2",
+      "task": "Describe a normal weekday, including your morning and evening activities.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities."
+      ],
+      "synthetic_response": "I study English in the morning. I study English after lunch. I study English in the evening because studying English helps me learn. My routine includes time at college and time at home.",
+      "control_intent": "vocabulary",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-A2-INCOMPLETE",
+      "level": "A2",
+      "task": "Describe a normal weekday, including your morning and evening activities.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities."
+      ],
+      "synthetic_response": "In the morning, I prepare breakfast and travel to college. My notes help me remember the subjects that I want to study during the day.",
+      "control_intent": "incomplete",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-A2-OFFTOPIC",
+      "level": "A2",
+      "task": "Describe a normal weekday, including your morning and evening activities.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities."
+      ],
+      "synthetic_response": "A river carries water from higher ground toward lower ground. Rain can increase its flow, while a long dry period may reduce it. Plants along the banks provide shelter for animals. Some communities use rivers for transport, and others depend on them for irrigation. Protecting the surrounding land can help reduce pollution and support a healthier ecosystem.",
+      "control_intent": "offtopic",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-B1-STRONG",
+      "level": "B1",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice."
+      ],
+      "synthetic_response": "On weekdays, I usually get up at half past six and prepare a simple breakfast. I travel to college in the morning and review my notes before the first class. After lunch, I often work on assignments with two classmates because discussing difficult questions helps us understand them. I take a short walk when I return home so that I can relax before starting my homework. In the evening, I have dinner with my family, check the next day's timetable, and read for a while before going to bed.",
+      "control_intent": "strong",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-B1-GRAMMAR",
+      "level": "B1",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice."
+      ],
+      "synthetic_response": "I go campus every morning. On weekdays, I usually get up at half past six and prepare a simple breakfast. I travel to college in the morning and review my notes before the first class. After lunch, I often work on assignments with two classmates because discussing difficult questions helps us understand them. I take a short walk when I return home so that I can relax before starting my homework. In the evening, I have dinner with my family, check the next day's timetable, and read for a while before going to bed.",
+      "control_intent": "grammar",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-B1-ORGANIZATION",
+      "level": "B1",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice."
+      ],
+      "synthetic_response": "On weekdays, I usually get up at half past six and prepare a simple breakfast. After lunch, I often work on assignments with two classmates because discussing difficult questions helps us understand them. In the evening, I have dinner with my family, check the next day's timetable, and read for a while before going to bed. I travel to college in the morning and review my notes before the first class. I take a short walk when I return home so that I can relax before starting my homework.",
+      "control_intent": "organization",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-B1-VOCABULARY",
+      "level": "B1",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice."
+      ],
+      "synthetic_response": "I study English in the morning. I study English after lunch. I study English in the evening because studying English helps me learn. My routine includes time at college and time at home.",
+      "control_intent": "vocabulary",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-B1-INCOMPLETE",
+      "level": "B1",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice."
+      ],
+      "synthetic_response": "In the morning, I prepare breakfast and travel to college. My notes help me remember the subjects that I want to study during the day.",
+      "control_intent": "incomplete",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-B1-OFFTOPIC",
+      "level": "B1",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice."
+      ],
+      "synthetic_response": "A river carries water from higher ground toward lower ground. Rain can increase its flow, while a long dry period may reduce it. Plants along the banks provide shelter for animals. Some communities use rivers for transport, and others depend on them for irrigation. Protecting the surrounding land can help reduce pollution and support a healthier ecosystem.",
+      "control_intent": "offtopic",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-B2-STRONG",
+      "level": "B2",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice."
+      ],
+      "synthetic_response": "My weekday routine balances college work with time to recover. I usually prepare breakfast before reviewing the tasks that need my attention. This short planning period helps me distinguish urgent assignments from work that can wait. During the morning, I attend classes and make brief notes about questions I want to investigate later. Although studying with classmates can take longer than working alone, it often exposes weaknesses in my understanding. After lunch, I reserve a quiet period for assignments that require concentration. I try to finish the most demanding task before travelling home, rather than leaving everything until late at night. In the evening, I have dinner, take a walk, and prepare for the next morning. The routine is useful because it gives my day a clear structure while leaving enough flexibility for unexpected work.",
+      "control_intent": "strong",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-B2-GRAMMAR",
+      "level": "B2",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice."
+      ],
+      "synthetic_response": "I go campus every morning. My weekday routine balances college work with time to recover. I usually prepare breakfast before reviewing the tasks that need my attention. This short planning period helps me distinguish urgent assignments from work that can wait. During the morning, I attend classes and make brief notes about questions I want to investigate later. Although studying with classmates can take longer than working alone, it often exposes weaknesses in my understanding. After lunch, I reserve a quiet period for assignments that require concentration. I try to finish the most demanding task before travelling home, rather than leaving everything until late at night. In the evening, I have dinner, take a walk, and prepare for the next morning. The routine is useful because it gives my day a clear structure while leaving enough flexibility for unexpected work.",
+      "control_intent": "grammar",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-B2-ORGANIZATION",
+      "level": "B2",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice."
+      ],
+      "synthetic_response": "My weekday routine balances college work with time to recover. This short planning period helps me distinguish urgent assignments from work that can wait. Although studying with classmates can take longer than working alone, it often exposes weaknesses in my understanding. I try to finish the most demanding task before travelling home, rather than leaving everything until late at night. The routine is useful because it gives my day a clear structure while leaving enough flexibility for unexpected work. I usually prepare breakfast before reviewing the tasks that need my attention. During the morning, I attend classes and make brief notes about questions I want to investigate later. After lunch, I reserve a quiet period for assignments that require concentration. In the evening, I have dinner, take a walk, and prepare for the next morning.",
+      "control_intent": "organization",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-B2-VOCABULARY",
+      "level": "B2",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice."
+      ],
+      "synthetic_response": "I study English in the morning. I study English after lunch. I study English in the evening because studying English helps me learn. My routine includes time at college and time at home.",
+      "control_intent": "vocabulary",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-B2-INCOMPLETE",
+      "level": "B2",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice."
+      ],
+      "synthetic_response": "In the morning, I prepare breakfast and travel to college. My notes help me remember the subjects that I want to study during the day.",
+      "control_intent": "incomplete",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-B2-OFFTOPIC",
+      "level": "B2",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice."
+      ],
+      "synthetic_response": "A river carries water from higher ground toward lower ground. Rain can increase its flow, while a long dry period may reduce it. Plants along the banks provide shelter for animals. Some communities use rivers for transport, and others depend on them for irrigation. Protecting the surrounding land can help reduce pollution and support a healthier ecosystem.",
+      "control_intent": "offtopic",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-C1-STRONG",
+      "level": "C1",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you. Discuss a limitation or competing priority.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice.",
+        "Discuss a limitation or competing priority."
+      ],
+      "synthetic_response": "My weekday routine is less a fixed timetable than a framework for managing competing demands. Before leaving for college, I review the tasks ahead and identify one priority that deserves sustained attention. This habit does not remove uncertainty, but it makes a crowded morning easier to navigate. During classes, I distinguish information that requires immediate clarification from questions that can be explored independently. I generally reserve the early afternoon for concentrated work, when the interruption of lectures is less likely. Working with classmates serves a different purpose: discussion helps me test an explanation rather than merely repeat it. However, collaboration becomes less useful when the group has not agreed on a specific question. I therefore try to decide beforehand what we need to resolve. By the evening, my attention is usually less reliable. Instead of treating this as a reason to work indefinitely, I use the time for lighter tasks, dinner, and preparation for the following day. Occasionally an approaching deadline disrupts this pattern, and the plan has to change. Its value lies in making those changes deliberate. A routine that can never be adjusted may look disciplined while becoming ineffective. For me, a workable structure provides direction without confusing a completed schedule with meaningful progress.",
+      "control_intent": "strong",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-C1-GRAMMAR",
+      "level": "C1",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you. Discuss a limitation or competing priority.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice.",
+        "Discuss a limitation or competing priority."
+      ],
+      "synthetic_response": "I go campus every morning. My weekday routine is less a fixed timetable than a framework for managing competing demands. Before leaving for college, I review the tasks ahead and identify one priority that deserves sustained attention. This habit does not remove uncertainty, but it makes a crowded morning easier to navigate. During classes, I distinguish information that requires immediate clarification from questions that can be explored independently. I generally reserve the early afternoon for concentrated work, when the interruption of lectures is less likely. Working with classmates serves a different purpose: discussion helps me test an explanation rather than merely repeat it. However, collaboration becomes less useful when the group has not agreed on a specific question. I therefore try to decide beforehand what we need to resolve. By the evening, my attention is usually less reliable. Instead of treating this as a reason to work indefinitely, I use the time for lighter tasks, dinner, and preparation for the following day. Occasionally an approaching deadline disrupts this pattern, and the plan has to change. Its value lies in making those changes deliberate. A routine that can never be adjusted may look disciplined while becoming ineffective. For me, a workable structure provides direction without confusing a completed schedule with meaningful progress.",
+      "control_intent": "grammar",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-C1-ORGANIZATION",
+      "level": "C1",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you. Discuss a limitation or competing priority.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice.",
+        "Discuss a limitation or competing priority."
+      ],
+      "synthetic_response": "My weekday routine is less a fixed timetable than a framework for managing competing demands. This habit does not remove uncertainty, but it makes a crowded morning easier to navigate. I generally reserve the early afternoon for concentrated work, when the interruption of lectures is less likely. However, collaboration becomes less useful when the group has not agreed on a specific question. By the evening, my attention is usually less reliable. Occasionally an approaching deadline disrupts this pattern, and the plan has to change. A routine that can never be adjusted may look disciplined while becoming ineffective. Before leaving for college, I review the tasks ahead and identify one priority that deserves sustained attention. During classes, I distinguish information that requires immediate clarification from questions that can be explored independently. Working with classmates serves a different purpose: discussion helps me test an explanation rather than merely repeat it. I therefore try to decide beforehand what we need to resolve. Instead of treating this as a reason to work indefinitely, I use the time for lighter tasks, dinner, and preparation for the following day. Its value lies in making those changes deliberate. For me, a workable structure provides direction without confusing a completed schedule with meaningful progress.",
+      "control_intent": "organization",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-C1-VOCABULARY",
+      "level": "C1",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you. Discuss a limitation or competing priority.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice.",
+        "Discuss a limitation or competing priority."
+      ],
+      "synthetic_response": "I study English in the morning. I study English after lunch. I study English in the evening because studying English helps me learn. My routine includes time at college and time at home.",
+      "control_intent": "vocabulary",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-C1-INCOMPLETE",
+      "level": "C1",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you. Discuss a limitation or competing priority.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice.",
+        "Discuss a limitation or competing priority."
+      ],
+      "synthetic_response": "In the morning, I prepare breakfast and travel to college. My notes help me remember the subjects that I want to study during the day.",
+      "control_intent": "incomplete",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-C1-OFFTOPIC",
+      "level": "C1",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you. Discuss a limitation or competing priority.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice.",
+        "Discuss a limitation or competing priority."
+      ],
+      "synthetic_response": "A river carries water from higher ground toward lower ground. Rain can increase its flow, while a long dry period may reduce it. Plants along the banks provide shelter for animals. Some communities use rivers for transport, and others depend on them for irrigation. Protecting the surrounding land can help reduce pollution and support a healthier ecosystem.",
+      "control_intent": "offtopic",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-C2-STRONG",
+      "level": "C2",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you. Discuss a limitation or competing priority.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice.",
+        "Discuss a limitation or competing priority."
+      ],
+      "synthetic_response": "Describing my weekday routine as a timetable would conceal the judgments that give it purpose. The morning begins with a brief review of commitments, but the important decision is not simply which task comes first. I consider which activity would benefit most from uninterrupted attention and which can reasonably be postponed. This distinction prevents the apparent urgency of a message from automatically determining the shape of the day. At college, I move between listening, discussion, and independent work. Each demands a different kind of attention. A lecture may provide an organizing framework, whereas a conversation with classmates can reveal an assumption that I had mistaken for an explanation. Neither activity is intrinsically more productive; its value depends on what I need to understand. In the afternoon, I usually work alone on the most demanding assignment. I leave some time unallocated, partly because unexpected questions are inevitable and partly because an inflexible schedule encourages superficial completion. There is nevertheless a tension here: too much flexibility can become an excuse for avoiding difficult work. I try to address that risk by deciding in advance what a useful outcome would look like. In the evening, dinner and a short walk mark a change of pace. I review unresolved questions and prepare materials for the next morning, rather than attempting to prolong intensive work indefinitely. The routine is not evidence that every day is well managed. Some days remain fragmented, particularly when deadlines coincide. Its practical benefit is more modest: it gives me a way to recognize those disruptions and respond without treating every departure from the plan as a failure. A sustainable routine, in this sense, supports judgment rather than replacing it.",
+      "control_intent": "strong",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-C2-GRAMMAR",
+      "level": "C2",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you. Discuss a limitation or competing priority.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice.",
+        "Discuss a limitation or competing priority."
+      ],
+      "synthetic_response": "I go campus every morning. Describing my weekday routine as a timetable would conceal the judgments that give it purpose. The morning begins with a brief review of commitments, but the important decision is not simply which task comes first. I consider which activity would benefit most from uninterrupted attention and which can reasonably be postponed. This distinction prevents the apparent urgency of a message from automatically determining the shape of the day. At college, I move between listening, discussion, and independent work. Each demands a different kind of attention. A lecture may provide an organizing framework, whereas a conversation with classmates can reveal an assumption that I had mistaken for an explanation. Neither activity is intrinsically more productive; its value depends on what I need to understand. In the afternoon, I usually work alone on the most demanding assignment. I leave some time unallocated, partly because unexpected questions are inevitable and partly because an inflexible schedule encourages superficial completion. There is nevertheless a tension here: too much flexibility can become an excuse for avoiding difficult work. I try to address that risk by deciding in advance what a useful outcome would look like. In the evening, dinner and a short walk mark a change of pace. I review unresolved questions and prepare materials for the next morning, rather than attempting to prolong intensive work indefinitely. The routine is not evidence that every day is well managed. Some days remain fragmented, particularly when deadlines coincide. Its practical benefit is more modest: it gives me a way to recognize those disruptions and respond without treating every departure from the plan as a failure. A sustainable routine, in this sense, supports judgment rather than replacing it.",
+      "control_intent": "grammar",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-C2-ORGANIZATION",
+      "level": "C2",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you. Discuss a limitation or competing priority.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice.",
+        "Discuss a limitation or competing priority."
+      ],
+      "synthetic_response": "Describing my weekday routine as a timetable would conceal the judgments that give it purpose. I consider which activity would benefit most from uninterrupted attention and which can reasonably be postponed. At college, I move between listening, discussion, and independent work. A lecture may provide an organizing framework, whereas a conversation with classmates can reveal an assumption that I had mistaken for an explanation. In the afternoon, I usually work alone on the most demanding assignment. There is nevertheless a tension here: too much flexibility can become an excuse for avoiding difficult work. In the evening, dinner and a short walk mark a change of pace. The routine is not evidence that every day is well managed. Its practical benefit is more modest: it gives me a way to recognize those disruptions and respond without treating every departure from the plan as a failure. The morning begins with a brief review of commitments, but the important decision is not simply which task comes first. This distinction prevents the apparent urgency of a message from automatically determining the shape of the day. Each demands a different kind of attention. Neither activity is intrinsically more productive; its value depends on what I need to understand. I leave some time unallocated, partly because unexpected questions are inevitable and partly because an inflexible schedule encourages superficial completion. I try to address that risk by deciding in advance what a useful outcome would look like. I review unresolved questions and prepare materials for the next morning, rather than attempting to prolong intensive work indefinitely. Some days remain fragmented, particularly when deadlines coincide. A sustainable routine, in this sense, supports judgment rather than replacing it.",
+      "control_intent": "organization",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-C2-VOCABULARY",
+      "level": "C2",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you. Discuss a limitation or competing priority.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice.",
+        "Discuss a limitation or competing priority."
+      ],
+      "synthetic_response": "I study English in the morning. I study English after lunch. I study English in the evening because studying English helps me learn. My routine includes time at college and time at home.",
+      "control_intent": "vocabulary",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-C2-INCOMPLETE",
+      "level": "C2",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you. Discuss a limitation or competing priority.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice.",
+        "Discuss a limitation or competing priority."
+      ],
+      "synthetic_response": "In the morning, I prepare breakfast and travel to college. My notes help me remember the subjects that I want to study during the day.",
+      "control_intent": "incomplete",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    },
+    {
+      "scenario_id": "TEACHER-C2-OFFTOPIC",
+      "level": "C2",
+      "task": "Describe a normal weekday, including your morning and evening activities. Explain how one part of the routine helps you. Discuss a limitation or competing priority.",
+      "requirements": [
+        "Describe morning activities.",
+        "Describe evening activities.",
+        "Explain a reason for one activity or choice.",
+        "Discuss a limitation or competing priority."
+      ],
+      "synthetic_response": "A river carries water from higher ground toward lower ground. Rain can increase its flow, while a long dry period may reduce it. Plants along the banks provide shelter for animals. Some communities use rivers for transport, and others depend on them for irrigation. Protecting the surrounding land can help reduce pollution and support a healthier ecosystem.",
+      "control_intent": "offtopic",
+      "not_a_gold_score": true,
+      "teacher_1": null,
+      "teacher_2": null,
+      "adjudication": null
+    }
+  ]
+}

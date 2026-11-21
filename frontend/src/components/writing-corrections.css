@@ -1,0 +1,5 @@
+.writing-annotations, .writing-finding { min-width: 0; overflow-wrap: anywhere; }
+.writing-answer { white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
+.writing-annotations .writing-highlight { display: inline; min-height: 0; padding: 0 .08em; margin: 0; border-radius: .2em; border: 0; border-bottom: 2px solid #8b6a15; background: #fff1bd; color: #21113d; font: inherit; line-height: inherit; white-space: inherit; text-align: inherit; box-decoration-break: clone; cursor: pointer; }
+.writing-highlight[aria-pressed="true"] { background: #e2d7fa; border-bottom-color: #512b92; }
+.writing-highlight:focus-visible, .writing-finding:focus-visible { outline: 3px solid #512b92; outline-offset: 3px; }

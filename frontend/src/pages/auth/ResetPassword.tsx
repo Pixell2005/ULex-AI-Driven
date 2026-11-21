@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Sparkles } from "lucide-react";
+import UniversityLogo from "../../components/UniversityLogo";
 import { supabase } from "../../lib/supabase";
 import { recoveryUserId, clearRecovery } from "../../lib/password-recovery";
+import { stagingEmailHold } from "../../lib/panelist-mode";
 
 export default function ResetPassword() {
   const navigate = useNavigate();
@@ -35,6 +36,7 @@ export default function ResetPassword() {
     setError("");
     if (password.length < 8) { setError("Password must be at least 8 characters."); return; }
     if (password !== confirm) { setError("Passwords do not match."); return; }
+    if (stagingEmailHold) { setError(stagingEmailHold); return; }
     pending.current = true; setLoading(true);
     let updated = false;
     try {
@@ -51,8 +53,8 @@ export default function ResetPassword() {
     } catch { setError(updated ? "Password changed, but sign-out failed. Please sign out before signing in again." : "Could not change your password. Please retry or request a new reset link."); }
     finally { pending.current = false; setLoading(false); }
   }
-  return <div className="min-h-full bg-page flex items-center justify-center p-4"><div className="w-full max-w-sm">
-    <div className="text-center mb-8"><Sparkles className="text-brand-600 mx-auto mb-3"/><span className="text-2xl font-800 text-gray-900">ULex</span></div>
+  return <div className="ulex-auth--plain min-h-full bg-page flex items-center justify-center p-4"><div className="w-full max-w-sm">
+    <div className="text-center mb-8"><UniversityLogo className="h-10 w-10 mx-auto mb-3" /><span className="text-2xl font-800 text-gray-900">ULex</span></div>
     <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
       <h1 className="font-800 text-gray-900 mb-2">Reset your password</h1>
       {error && <p role="alert" className="text-sm text-danger mb-4">{error}</p>}

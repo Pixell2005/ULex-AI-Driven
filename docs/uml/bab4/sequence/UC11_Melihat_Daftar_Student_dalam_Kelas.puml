@@ -1,0 +1,23 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+hide footbox
+skinparam sequenceMessageAlign center
+title Sequence Diagram — Melihat Daftar Student dalam Kelas (UC11)
+
+actor Teacher as A
+participant "Frontend React" as FE
+database "Supabase Database" as D
+
+A -> FE : TeacherStudents()
+FE -> FE : loadData()
+FE -> D : from("classes").select()
+FE -> D : from("class_students").select()
+FE -> D : from("practice_sessions").select()
+D --> FE : profil dan skor kelas Teacher
+FE --> A : daftar Student dan ringkasan
+@enduml

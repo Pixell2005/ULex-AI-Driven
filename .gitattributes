@@ -1,0 +1,12 @@
+supabase/functions/_shared/account-validation.ts -text
+supabase/functions/_shared/auth-users.ts -text
+supabase/functions/_shared/registration-approval.ts -text
+supabase/functions/_shared/registration-intake.ts -text
+supabase/functions/_shared/registration-issues.ts -text
+supabase/functions/_shared/registration-submit.ts -text
+supabase/functions/approve-registration/index.ts -text
+supabase/functions/create-teacher/index.ts -text
+supabase/functions/submit-registration/index.ts -text
+supabase/release/approve-registration.toml -text
+supabase/release/create-teacher.toml -text
+supabase/release/submit-registration.toml -text

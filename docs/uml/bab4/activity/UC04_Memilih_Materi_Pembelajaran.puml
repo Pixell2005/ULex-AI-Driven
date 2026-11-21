@@ -1,0 +1,24 @@
+@startuml
+' Status: IMPLEMENTED; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Memilih Materi Pembelajaran (UC04)
+
+|Student|
+start
+:Buka menu Practice;
+|Sistem|
+:Ambil chapter dan kelas Student;
+|Student|
+:Pilih chapter;
+|Sistem|
+:Tampilkan materi kelas yang diikuti;
+|Student|
+:Pilih materi;
+|Sistem|
+:Tampilkan detail materi dan pilihan skill;
+stop
+@enduml

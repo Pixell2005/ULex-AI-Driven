@@ -1,0 +1,164 @@
+--- before/backend/app/core/deep_generation_diagnostics.py
++++ after/backend/app/core/deep_generation_diagnostics.py
+@@ -1,4 +1,4 @@
+-"""Explicit local opt-in only. No logging, HTTP output or automatic upload.
++"""Synthetic offline-test opt-in only. No logging, HTTP output or upload.
+ 
+ Candidate excerpts are sensitive. Never accept request/profile/provider objects
+ into the output schema. All public hooks fail closed without changing behavior.
+@@ -79,7 +79,7 @@
+ def start(request_id):
+     from app.core.config import settings
+     if not (settings.GENERATION_DIAGNOSTICS and settings.GENERATION_DEEP_DIAGNOSTICS
+-            and settings.APP_ENV.strip().lower() in ('development','test')):return None
++            and settings.APP_ENV.strip().lower() == 'test'):return None
+     capture=Capture(request_id)
+     OUTPUT.mkdir(parents=True,exist_ok=True)
+     # Non-blocking cross-process lock: concurrent requests simply skip capture.
+--- before/backend/app/core/speaking_runtime_identity.py
++++ after/backend/app/core/speaking_runtime_identity.py
+@@ -1,64 +0,0 @@
+-"""TEMPORARY local development tooling. Remove before the final Speaking commit.
+-
+-Identity comes from loaded code objects, never inspect.getsource or disk files.
+-"""
+-import hashlib
+-import json
+-from types import CodeType
+-from app.core import evaluation_diagnostics as diagnostics
+-from app.services import learning_review, speaking_feedback
+-
+-CATEGORIES = (
+-    'FEEDBACK_OVERALL_SCORE_INVALID', 'FEEDBACK_CRITERION_SCORE_INVALID',
+-    'FEEDBACK_BREAKDOWN_SCORE_INVALID', 'FEEDBACK_CRITERION_SCORE_MISMATCH',
+-)
+-
+-
+-def code_identity(code):
+-    """Stable executable representation without filenames or line metadata."""
+-    def constant(value):
+-        if isinstance(value, CodeType): return code_identity(value)
+-        if isinstance(value, tuple): return [constant(item) for item in value]
+-        if isinstance(value, frozenset): return sorted(constant(item) for item in value)
+-        if isinstance(value, bytes): return {'bytes': value.hex()}
+-        if value is None or type(value) in (str, int, float, bool): return value
+-        raise TypeError('Unsupported code constant.')
+-    return {
+-        'bytecode': code.co_code.hex(), 'constants': [constant(v) for v in code.co_consts],
+-        'names': code.co_names, 'variables': code.co_varnames,
+-        'freevars': code.co_freevars, 'cellvars': code.co_cellvars,
+-        'args': [code.co_argcount, code.co_posonlyargcount, code.co_kwonlyargcount],
+-        'flags': code.co_flags, 'exception_table': code.co_exceptiontable.hex(),
+-    }
+-
+-
+-def runtime_identity():
+-    functions = (
+-        learning_review.parse_corrective_feedback, learning_review.SpeakingScoreInvalid.__init__,
+-        speaking_feedback.parse_corrective_feedback, speaking_feedback.SpeakingScoreInvalid.__init__,
+-        speaking_feedback.parse, speaking_feedback.evaluate, diagnostics.failure,
+-    )
+-    implementations = [code_identity(f.__code__) for f in functions]
+-    parser_constants = json.dumps(implementations[0]['constants'])
+-    parse_constants = speaking_feedback.parse.__code__.co_consts
+-    exception_loaded = (speaking_feedback.SpeakingScoreInvalid is learning_review.SpeakingScoreInvalid
+-                        and issubclass(learning_review.SpeakingScoreInvalid, ValueError))
+-    semantic_loaded = (
+-        speaking_feedback.parse_corrective_feedback is learning_review.parse_corrective_feedback
+-        and ('semantic_speaking',) in parse_constants and True in parse_constants
+-    )
+-    mapping = diagnostics.PARSE_REASONS.get('Criterion score mismatch.')
+-    tagged = (exception_loaded and semantic_loaded
+-              and all(c in parser_constants and c in diagnostics.SCORE_CATEGORIES for c in CATEGORIES[:3])
+-              and 'SCORE_CATEGORIES' in diagnostics.failure.__code__.co_names
+-              and mapping == CATEGORIES[3] and all(c in diagnostics.CATEGORIES for c in CATEGORIES))
+-    signature_input = {'implementations': implementations,
+-                       'score_categories': sorted(diagnostics.SCORE_CATEGORIES),
+-                       'allowed_categories': sorted(diagnostics.CATEGORIES),
+-                       'parse_reasons': diagnostics.PARSE_REASONS,
+-                       'exception_identity': exception_loaded, 'semantic_identity': semantic_loaded}
+-    signature = hashlib.sha256(json.dumps(signature_input, sort_keys=True,
+-                                         separators=(',', ':')).encode()).hexdigest()[:24]
+-    return {'runtime_identity_version': 1, 'score_location_tagging': tagged,
+-            'score_categories': list(CATEGORIES), 'speaking_score_exception_loaded': exception_loaded,
+-            'semantic_speaking_path_loaded': semantic_loaded, 'source_signature': signature}
+--- before/backend/app/main.py
++++ after/backend/app/main.py
+@@ -35,10 +35,6 @@
+ app.include_router(storage.router)
+ app.include_router(admin.router)
+ 
+-# TEMPORARY loopback-only Speaking code identity. Remove before final commit.
+-from app.routes.speaking_runtime_identity import router as speaking_runtime_identity_router
+-app.include_router(speaking_runtime_identity_router)
+-
+ from app.core.safe_errors import http_error, validation_error
+ from starlette.exceptions import HTTPException
+ from fastapi.exceptions import RequestValidationError
+--- before/backend/app/routes/speaking_runtime_identity.py
++++ after/backend/app/routes/speaking_runtime_identity.py
+@@ -1,25 +0,0 @@
+-"""TEMPORARY loopback-only code identity; no user/session/provider/DB access."""
+-from ipaddress import ip_address
+-from fastapi import APIRouter, HTTPException, Request
+-from fastapi.responses import JSONResponse
+-from app.core.config import settings
+-from app.core.speaking_runtime_identity import runtime_identity
+-
+-router = APIRouter()
+-
+-
+-@router.get('/api/dev/speaking-runtime-identity', include_in_schema=False)
+-def speaking_runtime_identity(request: Request):
+-    if settings.APP_ENV.strip().lower() not in {'development', 'test'}:
+-        raise HTTPException(404, 'Not found.')
+-    try:
+-        local = request.client is not None and ip_address(request.client.host).is_loopback
+-    except ValueError:
+-        local = False
+-    if not local:
+-        raise HTTPException(404, 'Not found.')
+-    try:
+-        identity = runtime_identity()
+-    except Exception:
+-        raise HTTPException(503, 'Runtime identity unavailable.') from None
+-    return JSONResponse(identity, headers={'Cache-Control': 'no-store'})
+--- before/frontend/src/components/LearningReview.tsx
++++ after/frontend/src/components/LearningReview.tsx
+@@ -20,9 +20,9 @@
+           <p className="font-600 text-gray-900">{q.question}</p>
+           <p>Your answer: <span className="font-600">{q.selected_answer}</span></p>
+           {!q.is_correct && <p>Correct answer: <span className="font-700 text-gray-900">{q.correct_answer}</span></p>}
+-          <details open={!q.is_correct}>
++          <details open={!q.is_correct} className="mt-4 border-t border-gray-100 pt-4">
+             <summary className="font-700 text-brand-600 cursor-pointer">{q.is_correct ? "Explore this answer" : "Review this answer"}</summary>
+-            <div className="mt-3 space-y-3">
++            <div className="mt-3 min-w-0 rounded-xl border border-brand-100 bg-brand-50 p-4 space-y-3 break-words">
+               <p className="text-xs text-gray-500">Review focus: {feedback.focus}</p>
+               {q.legacy_review === false ? <>
+                 <div><h4 className="font-700 text-gray-900">{q.is_correct ? "Why is this correct?" : "Why is the correct answer correct?"}</h4><p className="mt-1">{q.explanation}</p></div>
+--- before/frontend/src/pages/student/Exercise.tsx
++++ after/frontend/src/pages/student/Exercise.tsx
+@@ -227,7 +227,8 @@
+   }, [audioUrl]);
+ 
+   function fmt(s: number) {
+-    return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
++    const seconds = Number.isFinite(s) ? Math.max(0, Math.floor(s)) : 0;
++    return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+   }
+ 
+   // ── Start recording using MediaRecorder ───────────────────────────────────
+--- before/.gitignore
++++ after/.gitignore
+@@ -45,3 +45,10 @@
+ 
+ # Local testing credentials
+ .ulex-test-accounts.env
++
++# Generated local test output; keep reports, manifests and required snapshots
++docs/*-run.txt
++docs/*-interrupted-run.txt
++docs/*-suite-*.json
++.pytest_cache/
++frontend/.vite/

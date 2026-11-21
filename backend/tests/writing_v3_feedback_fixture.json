@@ -1,0 +1,40 @@
+{
+  "provenance": "Exact public objective/requirements/word policy read from the selected persisted task; identities replaced with synthetic UUIDs. No Teacher source content.",
+  "task": {
+    "version": 1,
+    "action_id": "11111111-1111-4111-8111-111111111111",
+    "material_id": "22222222-2222-4222-8222-222222222222",
+    "level": "B1",
+    "task_type": "OPEN_RESPONSE",
+    "objective": "Write one paragraph about what you usually do from Monday to Friday. Include your morning activities, your activities at campus or work, and your evening activities.",
+    "requirements": [
+      {
+        "id": "R1",
+        "text": "Use at least five sentences.",
+        "kind": "SEMANTIC"
+      },
+      {
+        "id": "R2",
+        "text": "Include two adverbs of frequency.",
+        "kind": "SEMANTIC"
+      },
+      {
+        "id": "R3",
+        "text": "Describe activities from morning to night.",
+        "kind": "SEMANTIC"
+      }
+    ],
+    "word_policy": {
+      "minimum_submit": 20,
+      "recommended": [
+        80,
+        120
+      ]
+    }
+  },
+  "synthetic_answer": "From Monday to Friday, I usually wake up at six and have breakfast before going to campus. In the morning, I attend classes and take notes about important topics. I often study with my friends after class because we can help each other understand difficult lessons. At lunchtime, I eat in the cafeteria and take a short break. In the afternoon, I finish my assignments before going home. In the evening, I have dinner with my family and prepare my books for the next day. I sometimes read a book before going to bed at ten.",
+  "static_preservation": {
+    "other_declarations_sha256": "d596bfca941d7c02130455a05ee1b98c82e9b65da8cd5ce47c412692d628e7ff",
+    "request_contract_sha256": "591513984aa134a0b7979ad9d4fa4407bd9d0b738290b68eb6d9a45b2d6a6a15"
+  }
+}

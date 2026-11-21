@@ -1,3 +1,4 @@
+import { userError } from "../../lib/errors";
 import { useState } from "react";
 import { Sparkles, Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import { testAIQuestion, type AITestResponse } from "../../lib/backend";
@@ -28,7 +29,7 @@ export default function AITest() {
       const data = await testAIQuestion({ topic, level });
       setResult(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
+      setError(userError(err));
     } finally {
       setLoading(false);
     }

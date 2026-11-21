@@ -1,0 +1,253 @@
+{
+  "rubric_id": "ulex-writing-academic-2026-10-v1",
+  "provisional": true,
+  "weight_percent": {
+    "content": 25,
+    "grammar": 25,
+    "vocabulary": 25,
+    "organization": 25
+  },
+  "bands": [
+    {
+      "code": "STRONG",
+      "minimum": 90,
+      "maximum": 100,
+      "label": "Strong",
+      "description": "Consistently effective performance on the criterion as elicited by this task."
+    },
+    {
+      "code": "SECURE",
+      "minimum": 80,
+      "maximum": 89,
+      "label": "Secure",
+      "description": "The criterion is clearly demonstrated on this task; this is not a claim of perfection."
+    },
+    {
+      "code": "DEVELOPING",
+      "minimum": 65,
+      "maximum": 79,
+      "label": "Developing",
+      "description": "The criterion is partly established, with a supported opportunity for improvement."
+    },
+    {
+      "code": "LIMITED",
+      "minimum": 40,
+      "maximum": 64,
+      "label": "Limited",
+      "description": "Substantial criterion-specific limitations reduce task effectiveness."
+    },
+    {
+      "code": "MINIMAL",
+      "minimum": 0,
+      "maximum": 39,
+      "label": "Minimal",
+      "description": "Very little criterion achievement is demonstrated in this response."
+    }
+  ],
+  "levels": {
+    "A1": {
+      "content": "Concrete information answers a simple task.",
+      "grammar": "Basic sentence patterns convey an understandable message.",
+      "vocabulary": "Familiar words communicate essential information.",
+      "organization": "A simple order can be followed."
+    },
+    "A2": {
+      "content": "Basic details serve the task purpose.",
+      "grammar": "Simple structures generally communicate the intended meaning.",
+      "vocabulary": "Everyday vocabulary is sufficient for the task.",
+      "organization": "Simple connectors link sentences."
+    },
+    "B1": {
+      "content": "Main points have relevant detail or reasons.",
+      "grammar": "Familiar grammatical patterns are reasonably controlled.",
+      "vocabulary": "Word choices explain experiences and reasons.",
+      "organization": "Ideas form a connected sequence."
+    },
+    "B2": {
+      "content": "Developed explanation supports the purpose or position.",
+      "grammar": "Simple and relevant complex forms show control.",
+      "vocabulary": "Vocabulary is varied and appropriate.",
+      "organization": "Relationships between ideas and paragraphs are clear when applicable."
+    },
+    "C1": {
+      "content": "Purposeful detail and qualifications convey nuance.",
+      "grammar": "Complex expression shows high grammatical accuracy.",
+      "vocabulary": "Precise vocabulary suits the register.",
+      "organization": "Structure and transitions support the purpose."
+    },
+    "C2": {
+      "content": "Complex development conveys fine distinctions.",
+      "grammar": "Complex expression maintains consistent grammatical control.",
+      "vocabulary": "Flexible vocabulary conveys nuances.",
+      "organization": "Effective structure foregrounds significant ideas."
+    }
+  },
+  "reasons": {
+    "C_TASK_ADDRESSED": {
+      "criterion": "content",
+      "bands": [
+        "STRONG",
+        "SECURE"
+      ],
+      "modes": [
+        "NO_ISSUE"
+      ],
+      "text": "The evaluator judged the displayed requirements addressed across the full response."
+    },
+    "C_TASK_GAP": {
+      "criterion": "content",
+      "bands": [
+        "STRONG",
+        "SECURE",
+        "DEVELOPING",
+        "LIMITED",
+        "MINIMAL"
+      ],
+      "modes": [
+        "DEVELOPMENTAL_FEEDBACK"
+      ],
+      "text": "The evaluator identified a task-coverage gap using the full response. The excerpt illustrates what was written, not the absent information.",
+      "focus": "TASK_COVERAGE"
+    },
+    "C_DETAIL": {
+      "criterion": "content",
+      "bands": [
+        "STRONG",
+        "SECURE",
+        "DEVELOPING",
+        "LIMITED",
+        "MINIMAL"
+      ],
+      "modes": [
+        "DEVELOPMENTAL_FEEDBACK"
+      ],
+      "text": "The evaluator identified a relevant opportunity to develop the supporting ideas.",
+      "focus": "MISSING_DETAIL"
+    },
+    "C_IDEA": {
+      "criterion": "content",
+      "bands": [
+        "STRONG",
+        "SECURE",
+        "DEVELOPING",
+        "LIMITED",
+        "MINIMAL"
+      ],
+      "modes": [
+        "DEVELOPMENTAL_FEEDBACK"
+      ],
+      "text": "The evaluator identified a relevant opportunity to develop the supporting ideas.",
+      "focus": "IDEA_DEVELOPMENT"
+    },
+    "G_CONTROL_STRONG": {
+      "criterion": "grammar",
+      "bands": [
+        "STRONG"
+      ],
+      "modes": [
+        "NO_ISSUE"
+      ],
+      "text": "The evaluator judged the task-relevant grammatical patterns consistently controlled across the response."
+    },
+    "G_CONTROL_SECURE": {
+      "criterion": "grammar",
+      "bands": [
+        "SECURE"
+      ],
+      "modes": [
+        "NO_ISSUE"
+      ],
+      "text": "The evaluator identified controlled familiar sentence patterns. No supported local correction was identified; this does not certify error-free writing."
+    },
+    "G_SUPPORTED_EDIT": {
+      "criterion": "grammar",
+      "bands": [
+        "STRONG",
+        "SECURE",
+        "DEVELOPING",
+        "LIMITED",
+        "MINIMAL"
+      ],
+      "modes": [
+        "LOCAL_CORRECTION"
+      ],
+      "text": "A genuine local grammar issue was identified and its correction passed the supported operation checks."
+    },
+    "V_PRECISE": {
+      "criterion": "vocabulary",
+      "bands": [
+        "STRONG"
+      ],
+      "modes": [
+        "NO_ISSUE"
+      ],
+      "text": "The evaluator judged the word choices precise and appropriate for the task and level."
+    },
+    "V_ADEQUATE": {
+      "criterion": "vocabulary",
+      "bands": [
+        "SECURE"
+      ],
+      "modes": [
+        "NO_ISSUE"
+      ],
+      "text": "The evaluator judged the vocabulary sufficient to express the intended meaning for this task."
+    },
+    "V_REPETITION": {
+      "criterion": "vocabulary",
+      "bands": [
+        "STRONG",
+        "SECURE",
+        "DEVELOPING",
+        "LIMITED",
+        "MINIMAL"
+      ],
+      "modes": [
+        "DEVELOPMENTAL_FEEDBACK"
+      ],
+      "text": "The evaluator identified repeated wording as a relevant vocabulary-development opportunity.",
+      "focus": "VOCABULARY_REPETITION"
+    },
+    "O_EFFECTIVE": {
+      "criterion": "organization",
+      "bands": [
+        "STRONG"
+      ],
+      "modes": [
+        "NO_ISSUE"
+      ],
+      "text": "The evaluator judged the sequence and relationships between ideas consistently effective for the task."
+    },
+    "O_CLEAR": {
+      "criterion": "organization",
+      "bands": [
+        "SECURE"
+      ],
+      "modes": [
+        "NO_ISSUE"
+      ],
+      "text": "The evaluator judged the response organized into a clear, connected sequence."
+    },
+    "O_DEVELOP": {
+      "criterion": "organization",
+      "bands": [
+        "STRONG",
+        "SECURE",
+        "DEVELOPING",
+        "LIMITED",
+        "MINIMAL"
+      ],
+      "modes": [
+        "DEVELOPMENTAL_FEEDBACK"
+      ],
+      "text": "The evaluator identified an opportunity to improve the ordering or connections between ideas.",
+      "focus": "ORGANIZATION"
+    }
+  },
+  "optional_practice": {
+    "content": "Optional practice, not an identified weakness: compare your main point and supporting details with each displayed requirement.",
+    "grammar": "Optional practice, not a correction: identify the subjects and verbs in your own sentences and preserve their intended time and meaning.",
+    "vocabulary": "Optional practice, not an identified error: check how your selected words express the intended meaning in context.",
+    "organization": "Optional practice, not an identified weakness: trace the order of your ideas and the links that help the reader follow them."
+  }
+}

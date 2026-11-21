@@ -1,0 +1,5 @@
+project_id = "ykliudmkzuisbuesopel"
+
+[functions.create-teacher]
+enabled = true
+verify_jwt = true

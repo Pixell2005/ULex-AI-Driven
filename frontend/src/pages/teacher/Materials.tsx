@@ -1,5 +1,7 @@
+import { listChapters, createChapter, deleteChapter } from "../../lib/chapters";
+import { userError } from "../../lib/errors";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useLocation } from "react-router";
 import {
   Plus, FileText, HardDrive, MoreHorizontal, Trash2, Eye,
   School, ChevronDown, ArrowLeft, Check, RefreshCw,
@@ -25,6 +27,7 @@ interface DbChapter {
 }
 
 interface DbMaterial {
+  deletion_state?: "active" | "pending_delete";
   id: string;
   title: string;
   description: string | null;
@@ -50,18 +53,27 @@ function fmtDate(isoString: string) {
 export default function Materials() {
   const { user } = useApp();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [classes, setClasses] = useState<DbClass[]>([]);
   const [chapters, setChapters] = useState<DbChapter[]>([]);
   // materials keyed by chapter_id
   const [materialsByChapter, setMaterialsByChapter] = useState<Record<string, DbMaterial[]>>({});
 
+  const requestVersion = useRef(0);
+  const [loadError, setLoadError] = useState("");
+  const [chapterTitle, setChapterTitle] = useState("");
+  const [addingChapter, setAddingChapter] = useState(false);
+  const [chapterNotice, setChapterNotice] = useState("");
   const [loadingClasses, setLoadingClasses] = useState(true);
   const [loadingMaterials, setLoadingMaterials] = useState(false);
 
-  const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
+  const [selectedClassId, setSelectedClassId] = useState<string | null>((location.state as { classId?: string } | null)?.classId ?? null);
   const [chapterFilter, setChapterFilter] = useState("all");
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [chapterDeleteConfirm, setChapterDeleteConfirm] = useState<DbChapter | null>(null);
+  const [deletingChapter, setDeletingChapter] = useState(false);
+  const [chapterDeleteError, setChapterDeleteError] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [classDropdownOpen, setClassDropdownOpen] = useState(false);
@@ -92,46 +104,56 @@ export default function Materials() {
       .eq("teacher_id", user.id)
       .order("name")
       .then(({ data, error }) => {
-        if (!error) setClasses(data ?? []);
+        if (error) setLoadError("Could not load classes. Please refresh.");
+        else setClasses(data ?? []);
         setLoadingClasses(false);
       });
   }, [user?.id]);
 
-  // ── Fetch chapters (global) ──────────────────────────────────────────────────
-  useEffect(() => {
-    supabase
-      .from("chapters")
-      .select("id, number, title, sort_order")
-      .order("sort_order")
-      .then(({ data, error }) => {
-        if (!error) setChapters(data ?? []);
-      });
-  }, []);
-
-  // ── Fetch materials for selected class ──────────────────────────────────────
   const loadMaterials = useCallback(async (classId: string) => {
-    setLoadingMaterials(true);
-    const { data, error } = await supabase
-      .from("materials")
-      .select("id, title, description, file_name, file_size_bytes, file_url, created_at, chapter_id")
-      .eq("class_id", classId)
-      .order("created_at");
-
-    if (!error && data) {
+    const version = ++requestVersion.current;
+    setLoadingMaterials(true); setLoadError("");
+    setChapters([]); setMaterialsByChapter({});
+    try {
+      const [chapterRows, response] = await Promise.all([
+        listChapters(classId),
+        supabase.from("materials").select("*").eq("class_id", classId).order("created_at"),
+      ]);
+      if (response.error) throw new Error("materials");
+      if (version !== requestVersion.current) return;
       const grouped: Record<string, DbMaterial[]> = {};
-      for (const mat of data) {
-        if (!grouped[mat.chapter_id]) grouped[mat.chapter_id] = [];
-        grouped[mat.chapter_id].push(mat);
-      }
-      setMaterialsByChapter(grouped);
+      for (const mat of response.data ?? []) (grouped[mat.chapter_id] ??= []).push(mat);
+      setChapters(chapterRows); setMaterialsByChapter(grouped);
+    } catch {
+      if (version === requestVersion.current) setLoadError("Could not load chapters or materials. Please refresh.");
+    } finally {
+      if (version === requestVersion.current) setLoadingMaterials(false);
     }
-    setLoadingMaterials(false);
   }, []);
 
   useEffect(() => {
-    if (selectedClassId) loadMaterials(selectedClassId);
-    else setMaterialsByChapter({});
+    setChapterTitle(""); setChapterNotice(""); setOpenMenu(null);
+    setChapterDeleteConfirm(null); setChapterDeleteError("");
+    if (selectedClassId) void loadMaterials(selectedClassId);
+    else { ++requestVersion.current; setChapters([]); setMaterialsByChapter({}); }
+    return () => { ++requestVersion.current; };
   }, [selectedClassId, loadMaterials]);
+
+  async function handleAddChapter(event: React.FormEvent) {
+    event.preventDefault();
+    if (!selectedClassId || addingChapter) return;
+    const classId = selectedClassId;
+    const version = requestVersion.current;
+    setAddingChapter(true); setChapterNotice("");
+    try {
+      await createChapter(classId, chapterTitle);
+      if (version !== requestVersion.current) return;
+      setChapterTitle(""); setChapterNotice("Chapter added.");
+      await loadMaterials(classId);
+    } catch {
+      if (version === requestVersion.current) setChapterNotice("Could not add chapter. Refresh before trying again.");
+    } finally { setAddingChapter(false); }
+  }
 
   // ── Delete material ──────────────────────────────────────────────────────────
   async function handleDelete(matId: string) {
@@ -142,7 +164,7 @@ export default function Materials() {
       await deleteMaterial(matId);
       await loadMaterials(selectedClassId);
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : "Material deletion failed.");
+      window.alert(userError(err));
     }
 
     setDeleting(false);
@@ -150,11 +172,29 @@ export default function Materials() {
   }
 
   // ── Material count per class ─────────────────────────────────────────────────
+  async function handleDeleteChapter() {
+    if (!selectedClassId || !chapterDeleteConfirm || deletingChapter) return;
+    const classId = selectedClassId;
+    const chapter = chapterDeleteConfirm;
+    const version = requestVersion.current;
+    setDeletingChapter(true); setChapterDeleteError("");
+    try {
+      await deleteChapter(classId, chapter.id);
+      if (version !== requestVersion.current) return;
+      setChapterDeleteConfirm(null); setChapterFilter("all"); setChapterNotice("Chapter removed from this class.");
+      await loadMaterials(classId);
+    } catch (error) {
+      if (version === requestVersion.current) setChapterDeleteError(
+        error instanceof Error ? error.message : "Could not delete chapter. Refresh before trying again.");
+    } finally { setDeletingChapter(false); }
+  }
+
   const totalMats = Object.values(materialsByChapter).reduce((s, a) => s + a.length, 0);
 
   // ── Render ───────────────────────────────────────────────────────────────────
   return (
     <div className="p-6 lg:p-8 max-w-4xl mx-auto">
+      {loadError && <p role="alert" className="text-danger mb-4">{loadError}</p>}
       <div className="flex items-start justify-between mb-6">
         <div>
           <h1 className="text-2xl font-800 text-gray-900">Learning Materials</h1>
@@ -188,7 +228,7 @@ export default function Materials() {
                 </div>
               ))}
             </div>
-          ) : classes.length === 0 ? (
+          ) : loadError ? <p>Please refresh to load your classes.</p> : classes.length === 0 ? (
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-10 text-center">
               <School size={36} className="text-gray-200 mx-auto mb-3" />
               <p className="font-600 text-gray-500">No classes assigned yet.</p>
@@ -285,6 +325,16 @@ export default function Materials() {
             )}
           </div>
 
+          <form onSubmit={handleAddChapter} className="flex flex-wrap gap-3 mb-4">
+            <input aria-label="Chapter title" value={chapterTitle} maxLength={200}
+              disabled={addingChapter} onChange={e => setChapterTitle(e.target.value)}
+              placeholder="Chapter title" className="border border-gray-200 rounded-xl px-4 py-2 flex-1" />
+            <button disabled={addingChapter || loadingMaterials || !chapterTitle.trim()} className="bg-brand-600 text-white rounded-xl px-4 py-2 disabled:opacity-40">
+              {addingChapter ? "Adding…" : "Add Chapter"}
+            </button>
+          </form>
+          {chapterNotice && <p role="status" className="mb-4 text-sm">{chapterNotice}</p>}
+          {!loadingMaterials && !loadError && chapters.length === 0 && <p className="mb-6">No chapters yet. Add your first chapter.</p>}
           {/* Chapter filter pills */}
           <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-1">
             <button
@@ -327,13 +377,22 @@ export default function Materials() {
               {filteredChapters.map((ch) => {
                 const mats = materialsByChapter[ch.id] ?? [];
                 return (
-                  <div key={ch.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                    <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-gray-50/50">
+                  <div key={ch.id} data-chapter-card={ch.id} className="relative bg-white rounded-2xl border border-gray-100 shadow-sm">
+                    <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100 bg-gray-50/50 rounded-t-2xl">
                       <div>
                         <p className="text-xs font-600 text-gray-400 uppercase tracking-wide">Chapter {ch.number}</p>
                         <p className="font-700 text-gray-900">{ch.title}</p>
                       </div>
-                      <span className="text-xs text-gray-400 font-500">{mats.length} materials</span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-xs text-gray-400 font-500">{mats.length} materials</span>
+                        <button type="button" aria-label={"Delete chapter " + ch.title}
+                          disabled={mats.length > 0 || deletingChapter || addingChapter}
+                          title={mats.length > 0 ? "Only empty chapters can be deleted." : "Delete this empty chapter"}
+                          onClick={() => { setChapterDeleteError(""); setChapterDeleteConfirm(ch); }}
+                          className="text-xs text-red-500 px-3 py-1.5 border border-red-100 rounded-lg hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed">
+                          <Trash2 size={14} className="inline mr-1" /> Delete Chapter
+                        </button>
+                      </div>
                     </div>
 
                     {mats.length === 0 ? (
@@ -362,6 +421,7 @@ export default function Materials() {
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="font-600 text-gray-900 text-sm">{mat.title}</p>
+                              {mat.deletion_state === "pending_delete" && <p className="text-xs text-danger">Cleanup pending — unavailable for practice. Retry deletion to finish.</p>}
                               <div className="flex items-center gap-3 mt-0.5 text-xs text-gray-400">
                                 <span className="flex items-center gap-1">
                                   <HardDrive size={10} />{fmt(mat.file_size_bytes)}
@@ -378,7 +438,7 @@ export default function Materials() {
                                     const url = await getMaterialDownloadUrl(mat.id);
                                     window.open(url, "_blank", "noopener,noreferrer");
                                   } catch (err) {
-                                    console.error("Failed to get download URL:", err);
+                                    console.error("ULex Materials: request event");
                                   }
                                 }}
                                 className="flex items-center gap-1.5 text-xs font-500 text-gray-600 px-3 py-1.5 rounded-lg border border-gray-200 hover:border-brand-300 hover:text-brand-600 transition-colors"
@@ -387,14 +447,17 @@ export default function Materials() {
                               </button>
                               <div className="relative">
                                 <button
+                                  aria-label={"Material actions for " + mat.title}
+                                  aria-expanded={openMenu === mat.id}
                                   onClick={() => setOpenMenu(openMenu === mat.id ? null : mat.id)}
                                   className="p-1.5 text-gray-400 hover:text-gray-600 rounded-lg hover:bg-gray-100 transition-colors"
                                 >
                                   <MoreHorizontal size={16} />
                                 </button>
                                 {openMenu === mat.id && (
-                                  <div className="absolute right-0 top-8 bg-white rounded-xl border border-gray-100 shadow-lg z-20 py-1 min-w-[120px]">
+                                  <div role="menu" className="absolute right-0 top-8 bg-white rounded-xl border border-gray-100 shadow-lg z-20 py-1 min-w-[120px]">
                                     <button
+                                      role="menuitem"
                                       onClick={() => { setOpenMenu(null); setDeleteConfirm(mat.id); }}
                                       className="flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-red-50 w-full"
                                     >
@@ -414,6 +477,23 @@ export default function Materials() {
             </div>
           )}
         </>
+      )}
+
+      {chapterDeleteConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" onClick={() => !deletingChapter && setChapterDeleteConfirm(null)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="chapter-delete-title" className="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4">
+            <h3 id="chapter-delete-title" className="font-700 text-gray-900 mb-2">Delete empty chapter?</h3>
+            <p className="text-sm text-gray-500 mb-4">Remove “{chapterDeleteConfirm.title}” from this class? Only empty chapters can be removed.</p>
+            {chapterDeleteError && <p role="alert" className="text-sm text-danger mb-4">{chapterDeleteError}</p>}
+            <div className="flex gap-2 justify-end">
+              <button disabled={deletingChapter} onClick={() => setChapterDeleteConfirm(null)} className="px-4 py-2 rounded-xl bg-gray-100 text-sm">Cancel</button>
+              <button disabled={deletingChapter} onClick={handleDeleteChapter} className="px-4 py-2 rounded-xl bg-red-500 text-white text-sm disabled:opacity-50">
+                {deletingChapter ? "Deleting…" : "Delete empty chapter"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Delete confirm modal */}

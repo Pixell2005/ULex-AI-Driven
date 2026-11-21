@@ -1,6 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { accountErrors, normalizePhone, type FieldErrors } from "../../lib/account-validation";
+import { userError } from "../../lib/errors";
+import AccountManagement from "../../components/admin/AccountManagement";
+import { readAdminRows, type AdminClassRow } from "../../lib/admin-data";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { BookUser, Plus, Check, X, Mail, Phone, RefreshCw } from "lucide-react";
 import { supabase } from "../../lib/supabase";
+import { stagingOnboardingHold } from "../../lib/panelist-mode";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -23,30 +28,37 @@ function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [serverErrors, setServerErrors] = useState<FieldErrors>({});
+  const fields = { name, email, phone };
+  const fieldErrors = { ...accountErrors(fields), ...serverErrors };
+  const showFieldError = (field: keyof typeof fields) => touched[field] && fieldErrors[field] ? <p role="alert" className="text-xs text-danger mt-1">{fieldErrors[field]}</p> : null;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleCreate() {
-    if (!name.trim() || !email.trim() || saving) return;
+    setTouched({ name: true, email: true, phone: true });
+    if (Object.keys(accountErrors(fields)).length || saving) return;
+    if (stagingOnboardingHold) { setError(stagingOnboardingHold); return; }
     setSaving(true);
     setError(null);
 
     // Get the current Admin session access token.
     // The Edge Function verifies this server-side to confirm the caller is
     // an active Admin before performing any privileged operation.
-    const { data: sessionData } = await supabase.auth.getSession();
-    const accessToken = sessionData?.session?.access_token;
-
-    if (!accessToken) {
-      setError("Your session has expired. Please sign in again.");
-      setSaving(false);
-      return;
-    }
-
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-    const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
-
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+
+      if (!accessToken) {
+        setError("Your session has expired. Please sign in again.");
+        setSaving(false);
+        return;
+      }
+
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
+      const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+
       const res = await fetch(`${supabaseUrl}/functions/v1/create-teacher`, {
         method: "POST",
         headers: {
@@ -59,27 +71,28 @@ function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim().toLowerCase(),
-          phone: phone.trim() || undefined,
+          phone: phone.trim() ? normalizePhone(phone) : undefined,
         }),
       });
 
       const data = await res.json();
 
       if (!res.ok || data.success !== true) {
+        if (data.field_errors) setServerErrors(data.field_errors);
         throw new Error(data.error ?? "Failed to create teacher account.");
       }
 
       // Success — close modal and trigger list refresh
       onCreated();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to create teacher account. Please try again.";
-      console.error("create-teacher Edge Function error:", err);
+      const message = userError(err);
+      console.error("ULex Teachers: request event");
       setError(message);
       setSaving(false);
     }
   }
 
-  const canSubmit = name.trim().length > 0 && email.trim().length > 0 && !saving;
+  const canSubmit = Object.keys(fieldErrors).filter(k => fieldErrors[k as keyof FieldErrors]).length === 0 && !saving;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -95,32 +108,41 @@ function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
         <div>
           <label className="block text-xs font-600 text-gray-500 mb-1.5">Full Name *</label>
           <input
+            aria-label="Full Name"
+            aria-invalid={!!fieldErrors.name}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => { setName(e.target.value); setTouched(t => ({ ...t, name: true })); setServerErrors(old => { const next = { ...old }; delete next.name; return next; }); }}
             placeholder="e.g. Dr. Sarah Johnson"
             className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
           />
+          {showFieldError("name")}
         </div>
 
         <div>
           <label className="block text-xs font-600 text-gray-500 mb-1.5">Email *</label>
           <input
             type="email"
+            aria-label="Email"
+            aria-invalid={!!fieldErrors.email}
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => { setEmail(e.target.value); setTouched(t => ({ ...t, email: true })); setServerErrors(old => { const next = { ...old }; delete next.email; return next; }); }}
             placeholder="teacher@university.ac.id"
             className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
           />
+          {showFieldError("email")}
         </div>
 
         <div>
           <label className="block text-xs font-600 text-gray-500 mb-1.5">Phone <span className="font-400 text-gray-400">(optional)</span></label>
           <input
+            aria-label="Phone"
+            aria-invalid={!!fieldErrors.phone}
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => { setPhone(e.target.value); setTouched(t => ({ ...t, phone: true })); setServerErrors(old => { const next = { ...old }; delete next.phone; return next; }); }}
             placeholder="+62 812-3456-7890"
             className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all"
           />
+          {showFieldError("phone")}
         </div>
 
         <p className="text-xs text-gray-400 bg-gray-50 rounded-xl px-3.5 py-3 leading-relaxed">
@@ -160,6 +182,26 @@ function CreateTeacherModal({ onCreated, onClose }: CreateTeacherModalProps) {
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function Teachers() {
+  const [selected, setSelected] = useState<TeacherProfile | null>(null);
+  const closeTeacherButton = useRef<HTMLButtonElement>(null);
+  const [loadingTaught, setLoadingTaught] = useState(false);
+  useEffect(() => {
+    if (!selected) return;
+    const previous = document.activeElement as HTMLElement | null;
+    closeTeacherButton.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); setSelected(null); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); previous?.focus(); };
+  }, [selected?.id]);
+  const [taught, setTaught] = useState<AdminClassRow[]>([]);
+  const [classError, setClassError] = useState("");
+  useEffect(() => {
+    let active = true; setTaught([]); setClassError(""); setLoadingTaught(!!selected);
+    if (selected) readAdminRows<AdminClassRow>("classes", "id,name,teacher_id,status", { teacher_id: selected.id }).then(rows => { if (active) setTaught(rows); }).catch(() => { if (active) setClassError("Could not load taught classes."); }).finally(() => { if (active) setLoadingTaught(false); });
+    return () => { active = false; };
+  }, [selected?.id]);
   const [teachers, setTeachers] = useState<TeacherProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -179,7 +221,7 @@ export default function Teachers() {
     setLoading(false);
 
     if (error) {
-      console.error("Failed to fetch teachers:", error);
+      console.error("ULex Teachers: request event");
       setFetchError("Failed to load teacher accounts. Please refresh.");
       return;
     }
@@ -259,6 +301,7 @@ export default function Teachers() {
                   <th className="text-left px-5 py-3.5 font-600 text-gray-500">Teacher</th>
                   <th className="text-left px-5 py-3.5 font-600 text-gray-500">Phone</th>
                   <th className="text-left px-5 py-3.5 font-600 text-gray-500">Status</th>
+                  <th className="text-right px-5 py-3.5 font-600 text-gray-500">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -270,7 +313,7 @@ export default function Teachers() {
                           {t.name.split(" ").slice(-1)[0]?.[0] ?? "?"}
                         </div>
                         <div>
-                          <p className="font-600 text-gray-900">{t.name}</p>
+                          <button className="font-600 text-gray-900 hover:text-brand-600" onClick={() => setSelected(t)}>{t.name}</button>
                           <p className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
                             <Mail size={10} /> {t.email}
                           </p>
@@ -295,6 +338,12 @@ export default function Teachers() {
                         {t.status}
                       </span>
                     </td>
+                    <td className="px-5 py-4 text-right">
+                      <button aria-label={"Manage teacher " + t.name} onClick={() => setSelected(t)}
+                        className="text-xs font-600 text-brand-600 border border-brand-200 rounded-lg px-3 py-1.5 hover:bg-brand-50">
+                        Manage
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -304,7 +353,7 @@ export default function Teachers() {
           {/* Mobile cards */}
           <div className="md:hidden space-y-3">
             {teachers.map((t) => (
-              <div key={t.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+              <div key={t.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4"><button className="text-sm text-brand-600 mb-2" onClick={() => setSelected(t)}>Manage {t.name}</button>
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 text-sm font-700 flex-shrink-0">
                     {t.name.split(" ").slice(-1)[0]?.[0] ?? "?"}
@@ -334,6 +383,52 @@ export default function Teachers() {
         </>
       )}
 
+      {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/40 backdrop-blur-sm p-3 sm:p-6">
+        <div role="dialog" aria-modal="true" aria-label="Teacher account"
+          className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <div className="flex flex-shrink-0 items-center justify-between gap-4 border-b border-gray-100 px-5 py-4 sm:px-6">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><BookUser size={20} /></div>
+              <div><h2 className="font-700 text-gray-900">Teacher Account</h2><p className="text-xs text-gray-500">Profile and account access</p></div>
+            </div>
+            <button ref={closeTeacherButton} type="button" aria-label="Close Teacher Account" title="Close"
+              onClick={() => setSelected(null)}
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+              <X size={20} /><span className="sr-only">Close Teacher Account</span>
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+            <div className="mb-5 rounded-xl border border-brand-100 bg-brand-50/50 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-lg font-700 text-gray-900">{selected.name}</h3>
+                  <p className="mt-1 break-all text-sm text-gray-500">{selected.email}</p>
+                </div>
+                <span className={"rounded-full px-2.5 py-1 text-xs font-600 " + (selected.status === "Active" ? "bg-success-bg text-success" : "bg-gray-100 text-gray-600")}>{selected.status}</span>
+              </div>
+              <div className="mt-4 border-t border-brand-100 pt-3">
+                <h4 className="mb-2 text-xs font-600 uppercase tracking-wide text-gray-500">Taught Classes</h4>
+                {loadingTaught ? <p className="text-sm text-gray-500">Loading classes…</p> :
+                  classError ? <p role="alert" className="text-sm text-danger">{classError}</p> :
+                  taught.length ? <div className="flex flex-wrap gap-2">{taught.map(cls => <span key={cls.id} className="rounded-lg border border-brand-100 bg-white px-2.5 py-1 text-xs font-500 text-brand-700">{cls.name}</span>)}</div> :
+                  <p className="text-sm text-gray-500">No taught classes.</p>}
+              </div>
+            </div>
+            <div className="mb-5 rounded-xl border border-gray-100 bg-gray-50 px-4 py-3 text-xs leading-relaxed text-gray-500">
+              Deactivation preserves assigned Classes, materials and History. Reassign Classes separately if needed.
+            </div>
+            <div className="[&>section]:border-0 [&>section]:p-0 [&>section]:shadow-none">
+              <AccountManagement key={selected.id} account={selected} role="teacher" onChanged={() => { setSelected(null); loadTeachers(); }} />
+            </div>
+          </div>
+          <div className="flex flex-shrink-0 justify-end border-t border-gray-100 bg-gray-50 px-5 py-4 sm:px-6">
+            <button type="button" onClick={() => setSelected(null)}
+              className="rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-600 text-white transition-colors hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+              Close
+            </button>
+          </div>
+        </div>
+      </div>}
       {createModalOpen && (
         <CreateTeacherModal
           onCreated={handleCreated}

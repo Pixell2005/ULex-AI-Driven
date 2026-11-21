@@ -1,0 +1,24 @@
+{
+  "production_and_migration_files_compared": 109,
+  "changed": [],
+  "private_capture_unchanged": true,
+  "task_artifacts": [
+    "docs/reading-semantic-review-type-contract-audit.json",
+    "docs/reading-semantic-review-type-contract-audit.py",
+    "docs/reading-semantic-review-type-contract-backend-check.py",
+    "docs/reading-semantic-review-type-contract-backend.log",
+    "docs/reading-semantic-review-type-contract-build.log",
+    "docs/reading-semantic-review-type-contract-compile.log",
+    "docs/reading-semantic-review-type-contract-diff.log",
+    "docs/reading-semantic-review-type-contract-evidence-redirect.cjs",
+    "docs/reading-semantic-review-type-contract-expected-catalog.json",
+    "docs/reading-semantic-review-type-contract-fix.md",
+    "docs/reading-semantic-review-type-contract-frontend.log",
+    "docs/reading-semantic-review-type-contract-sql-check.mjs",
+    "docs/reading-semantic-review-type-contract-sql-evidence.json",
+    "docs/reading-semantic-review-type-contract-sql.log",
+    "docs/reading-semantic-review-type-contract-suite-phase16f2b-audit-evidence.json",
+    "docs/reading-semantic-review-type-contract-typescript.log",
+    "docs/reading-semantic-review-type-contract-preservation.json"
+  ]
+}

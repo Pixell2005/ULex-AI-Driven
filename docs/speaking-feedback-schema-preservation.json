@@ -1,0 +1,6 @@
+{
+  "changed_existing_production": [
+    "backend/app/core/evaluation_diagnostics.py",
+    "backend/app/services/speaking_semantics.py"
+  ]
+}

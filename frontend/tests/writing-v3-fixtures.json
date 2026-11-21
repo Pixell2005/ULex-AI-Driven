@@ -1,0 +1,3542 @@
+[
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "A1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            20,
+            40
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": "I go campus every morning."
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": "I go campus every morning."
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "A1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            20,
+            40
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "PARTIALLY_ON_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "PARTIALLY_FULFILLED",
+            "evidence": "I go campus every morning."
+          },
+          {
+            "id": "R2",
+            "status": "PARTIALLY_FULFILLED",
+            "evidence": "I go campus every morning."
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "DEVELOPMENTAL_FEEDBACK",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": "TASK_COVERAGE",
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "DEVELOPMENTAL_FEEDBACK",
+          "development_kind": "TASK_COVERAGE",
+          "what_was_good": "Your submitted response is available for revision.",
+          "issue": "Review the coverage of the task.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "Read each part of the task. Use short, simple sentences to add your own information for a part you have not answered.",
+          "guidance": "Read each part of the task. Use short, simple sentences to add your own information for a part you have not answered.",
+          "practice_tip": "Make a short checklist from the task before revising.",
+          "improved_example": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: PARTIALLY_ON_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Make a short checklist from the task before revising.",
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "A1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            20,
+            40
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "OFF_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          },
+          {
+            "id": "R2",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "DEVELOPMENTAL_FEEDBACK",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": "TASK_COVERAGE",
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "DEVELOPMENTAL_FEEDBACK",
+          "development_kind": "TASK_COVERAGE",
+          "what_was_good": "Your submitted response is available for revision.",
+          "issue": "Review the coverage of the task.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "Read each part of the task. Use short, simple sentences to add your own information for a part you have not answered.",
+          "guidance": "Read each part of the task. Use short, simple sentences to add your own information for a part you have not answered.",
+          "practice_tip": "Make a short checklist from the task before revising.",
+          "improved_example": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: OFF_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Make a short checklist from the task before revising.",
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "A2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            40,
+            70
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": "I go campus every morning."
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": "I go campus every morning."
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "A2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            40,
+            70
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "PARTIALLY_ON_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "PARTIALLY_FULFILLED",
+            "evidence": "I go campus every morning."
+          },
+          {
+            "id": "R2",
+            "status": "PARTIALLY_FULFILLED",
+            "evidence": "I go campus every morning."
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "DEVELOPMENTAL_FEEDBACK",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": "TASK_COVERAGE",
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "DEVELOPMENTAL_FEEDBACK",
+          "development_kind": "TASK_COVERAGE",
+          "what_was_good": "Your submitted response is available for revision.",
+          "issue": "Review the coverage of the task.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "Check each part of the task and connect simple sentences to answer any missing part with your own relevant information.",
+          "guidance": "Check each part of the task and connect simple sentences to answer any missing part with your own relevant information.",
+          "practice_tip": "Make a short checklist from the task before revising.",
+          "improved_example": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: PARTIALLY_ON_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Make a short checklist from the task before revising.",
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "A2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            40,
+            70
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "OFF_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          },
+          {
+            "id": "R2",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "DEVELOPMENTAL_FEEDBACK",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": "TASK_COVERAGE",
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "DEVELOPMENTAL_FEEDBACK",
+          "development_kind": "TASK_COVERAGE",
+          "what_was_good": "Your submitted response is available for revision.",
+          "issue": "Review the coverage of the task.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "Check each part of the task and connect simple sentences to answer any missing part with your own relevant information.",
+          "guidance": "Check each part of the task and connect simple sentences to answer any missing part with your own relevant information.",
+          "practice_tip": "Make a short checklist from the task before revising.",
+          "improved_example": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: OFF_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Make a short checklist from the task before revising.",
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "B1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            80,
+            120
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": "I go campus every morning."
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": "I go campus every morning."
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "B1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            80,
+            120
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "PARTIALLY_ON_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "PARTIALLY_FULFILLED",
+            "evidence": "I go campus every morning."
+          },
+          {
+            "id": "R2",
+            "status": "PARTIALLY_FULFILLED",
+            "evidence": "I go campus every morning."
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "DEVELOPMENTAL_FEEDBACK",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": "TASK_COVERAGE",
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "DEVELOPMENTAL_FEEDBACK",
+          "development_kind": "TASK_COVERAGE",
+          "what_was_good": "Your submitted response is available for revision.",
+          "issue": "Review the coverage of the task.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "Compare each part of the task with your connected response. Add a relevant explanation for any part not yet addressed.",
+          "guidance": "Compare each part of the task with your connected response. Add a relevant explanation for any part not yet addressed.",
+          "practice_tip": "Make a short checklist from the task before revising.",
+          "improved_example": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: PARTIALLY_ON_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Make a short checklist from the task before revising.",
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "B1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            80,
+            120
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "OFF_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          },
+          {
+            "id": "R2",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "DEVELOPMENTAL_FEEDBACK",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": "TASK_COVERAGE",
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "DEVELOPMENTAL_FEEDBACK",
+          "development_kind": "TASK_COVERAGE",
+          "what_was_good": "Your submitted response is available for revision.",
+          "issue": "Review the coverage of the task.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "Compare each part of the task with your connected response. Add a relevant explanation for any part not yet addressed.",
+          "guidance": "Compare each part of the task with your connected response. Add a relevant explanation for any part not yet addressed.",
+          "practice_tip": "Make a short checklist from the task before revising.",
+          "improved_example": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: OFF_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Make a short checklist from the task before revising.",
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "B2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            140,
+            190
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": "I go campus every morning."
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": "I go campus every morning."
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "B2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            140,
+            190
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "PARTIALLY_ON_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "PARTIALLY_FULFILLED",
+            "evidence": "I go campus every morning."
+          },
+          {
+            "id": "R2",
+            "status": "PARTIALLY_FULFILLED",
+            "evidence": "I go campus every morning."
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "DEVELOPMENTAL_FEEDBACK",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": "TASK_COVERAGE",
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "DEVELOPMENTAL_FEEDBACK",
+          "development_kind": "TASK_COVERAGE",
+          "what_was_good": "Your submitted response is available for revision.",
+          "issue": "Review the coverage of the task.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "Review how the connected parts of your response address the task. Develop any missing part and make its relationship to your main point clear.",
+          "guidance": "Review how the connected parts of your response address the task. Develop any missing part and make its relationship to your main point clear.",
+          "practice_tip": "Make a short checklist from the task before revising.",
+          "improved_example": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: PARTIALLY_ON_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Make a short checklist from the task before revising.",
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "B2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            140,
+            190
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "OFF_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          },
+          {
+            "id": "R2",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "DEVELOPMENTAL_FEEDBACK",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": "TASK_COVERAGE",
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "DEVELOPMENTAL_FEEDBACK",
+          "development_kind": "TASK_COVERAGE",
+          "what_was_good": "Your submitted response is available for revision.",
+          "issue": "Review the coverage of the task.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "Review how the connected parts of your response address the task. Develop any missing part and make its relationship to your main point clear.",
+          "guidance": "Review how the connected parts of your response address the task. Develop any missing part and make its relationship to your main point clear.",
+          "practice_tip": "Make a short checklist from the task before revising.",
+          "improved_example": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: OFF_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Make a short checklist from the task before revising.",
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "C1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            220,
+            260
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": "I go campus every morning."
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": "I go campus every morning."
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "C1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            220,
+            260
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "PARTIALLY_ON_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "PARTIALLY_FULFILLED",
+            "evidence": "I go campus every morning."
+          },
+          {
+            "id": "R2",
+            "status": "PARTIALLY_FULFILLED",
+            "evidence": "I go campus every morning."
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "DEVELOPMENTAL_FEEDBACK",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": "TASK_COVERAGE",
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "DEVELOPMENTAL_FEEDBACK",
+          "development_kind": "TASK_COVERAGE",
+          "what_was_good": "Your submitted response is available for revision.",
+          "issue": "Review the coverage of the task.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "Review the purpose and qualifications requested by the task. Address any missing part while distinguishing your evidence from its implications.",
+          "guidance": "Review the purpose and qualifications requested by the task. Address any missing part while distinguishing your evidence from its implications.",
+          "practice_tip": "Make a short checklist from the task before revising.",
+          "improved_example": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: PARTIALLY_ON_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Make a short checklist from the task before revising.",
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "C1",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            220,
+            260
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "OFF_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          },
+          {
+            "id": "R2",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "DEVELOPMENTAL_FEEDBACK",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": "TASK_COVERAGE",
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "DEVELOPMENTAL_FEEDBACK",
+          "development_kind": "TASK_COVERAGE",
+          "what_was_good": "Your submitted response is available for revision.",
+          "issue": "Review the coverage of the task.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "Review the purpose and qualifications requested by the task. Address any missing part while distinguishing your evidence from its implications.",
+          "guidance": "Review the purpose and qualifications requested by the task. Address any missing part while distinguishing your evidence from its implications.",
+          "practice_tip": "Make a short checklist from the task before revising.",
+          "improved_example": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: OFF_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Make a short checklist from the task before revising.",
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "C2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            260,
+            320
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "ON_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "FULFILLED",
+            "evidence": "I go campus every morning."
+          },
+          {
+            "id": "R2",
+            "status": "FULFILLED",
+            "evidence": "I go campus every morning."
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: ON_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "C2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            260,
+            320
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "PARTIALLY_ON_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "PARTIALLY_FULFILLED",
+            "evidence": "I go campus every morning."
+          },
+          {
+            "id": "R2",
+            "status": "PARTIALLY_FULFILLED",
+            "evidence": "I go campus every morning."
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "DEVELOPMENTAL_FEEDBACK",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": "TASK_COVERAGE",
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "DEVELOPMENTAL_FEEDBACK",
+          "development_kind": "TASK_COVERAGE",
+          "what_was_good": "Your submitted response is available for revision.",
+          "issue": "Review the coverage of the task.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "Check the distinctions and interpretations requested by the task. Address any missing part precisely without claiming more than your information supports.",
+          "guidance": "Check the distinctions and interpretations requested by the task. Address any missing part precisely without claiming more than your information supports.",
+          "practice_tip": "Make a short checklist from the task before revising.",
+          "improved_example": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: PARTIALLY_ON_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Make a short checklist from the task before revising.",
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  },
+  {
+    "success": true,
+    "session_id": "33333333-3333-4333-8333-333333333333",
+    "skill": "writing",
+    "score": 70,
+    "review": {
+      "version": 3,
+      "skill": "writing",
+      "basis": "Submitted writing: textual facts and attributed AI assessments.",
+      "task_reference": "Write about morning routines.\n\nRequirements:\n1. Describe a relevant activity using your own information.\n2. Explain a reason for the activity.",
+      "task": {
+        "version": 1,
+        "action_id": "33333333-3333-4333-8333-333333333333",
+        "material_id": "44444444-4444-4444-8444-444444444444",
+        "level": "C2",
+        "task_type": "OPEN_RESPONSE",
+        "objective": "Write about morning routines.",
+        "requirements": [
+          {
+            "id": "R1",
+            "text": "Describe a relevant activity using your own information.",
+            "kind": "SEMANTIC"
+          },
+          {
+            "id": "R2",
+            "text": "Explain a reason for the activity.",
+            "kind": "SEMANTIC"
+          }
+        ],
+        "word_policy": {
+          "minimum_submit": 20,
+          "recommended": [
+            260,
+            320
+          ]
+        }
+      },
+      "answer_text": "I go campus every morning. I study English and review my notes with my classmates because careful practice helps me understand each lesson.",
+      "answer_word_count": 23,
+      "assessment": {
+        "version": 3,
+        "task_id": "33333333-3333-4333-8333-333333333333",
+        "score": 70,
+        "score_breakdown": {
+          "content": 70,
+          "grammar": 70,
+          "vocabulary": 70,
+          "organization": 70
+        },
+        "relevance": {
+          "status": "OFF_TOPIC",
+          "evidence": "I go campus every morning."
+        },
+        "coverage": [
+          {
+            "id": "R1",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          },
+          {
+            "id": "R2",
+            "status": "NOT_FULFILLED",
+            "evidence": null
+          }
+        ],
+        "criteria": [
+          {
+            "criterion": "content",
+            "score": 70,
+            "mode": "DEVELOPMENTAL_FEEDBACK",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": "TASK_COVERAGE",
+            "example_kind": null
+          },
+          {
+            "criterion": "grammar",
+            "score": 70,
+            "mode": "LOCAL_CORRECTION",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": {
+              "original": "I go campus every morning.",
+              "occurrence": 0,
+              "start": 5,
+              "end": 5,
+              "replacement": "to ",
+              "kind": "DESTINATION_TO"
+            },
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "vocabulary",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          },
+          {
+            "criterion": "organization",
+            "score": 70,
+            "mode": "NO_ISSUE",
+            "confidence": "SUFFICIENT",
+            "observation": "I go campus every morning.",
+            "operation": null,
+            "development_kind": null,
+            "example_kind": null
+          }
+        ]
+      },
+      "criteria_reviews": [
+        {
+          "criterion": "content",
+          "score": 70,
+          "feedback_mode": "DEVELOPMENTAL_FEEDBACK",
+          "development_kind": "TASK_COVERAGE",
+          "what_was_good": "Your submitted response is available for revision.",
+          "issue": "Review the coverage of the task.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "Check the distinctions and interpretations requested by the task. Address any missing part precisely without claiming more than your information supports.",
+          "guidance": "Check the distinctions and interpretations requested by the task. Address any missing part precisely without claiming more than your information supports.",
+          "practice_tip": "Make a short checklist from the task before revising.",
+          "improved_example": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "grammar",
+          "score": 70,
+          "feedback_mode": "LOCAL_CORRECTION",
+          "development_kind": null,
+          "what_was_good": "Your original wording is quoted below.",
+          "issue": "AI-identified local grammar issue; the displayed edit passed the supported operation checks.",
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": "I go to campus every morning.",
+          "explanation": "Use to before this destination. Validated replacement: to.",
+          "improved_example": "I go to campus every morning.",
+          "practice_tip": "Practice this supported grammar pattern without changing your intended facts.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "vocabulary",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        },
+        {
+          "criterion": "organization",
+          "score": 70,
+          "feedback_mode": "NO_ISSUE",
+          "development_kind": null,
+          "what_was_good": "AI assessment: no issue identified for this criterion.",
+          "issue": null,
+          "evidence_from_student_answer": "I go campus every morning.",
+          "correction": null,
+          "explanation": "This is a model judgment about the submitted writing, not an independently verified fact.",
+          "improved_example": null,
+          "practice_tip": "Compare your response with the displayed task before your next practice.",
+          "guidance": null,
+          "hypothetical_example": null
+        }
+      ],
+      "improved_version": null
+    },
+    "feedback": "AI relevance assessment: OFF_TOPIC. Your submitted writing contains 23 words.",
+    "strengths": [
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”.",
+      "Your writing includes: “I go campus every morning.”."
+    ],
+    "improvements": [
+      "Make a short checklist from the task before revising.",
+      "Practice this supported grammar pattern without changing your intended facts."
+    ],
+    "score_breakdown": {
+      "content": 70,
+      "grammar": 70,
+      "vocabulary": 70,
+      "organization": 70
+    }
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "changed_existing": [
+    "backend/app/main.py"
+  ],
+  "added_production": [
+    "backend/app/core/speaking_runtime_identity.py",
+    "backend/app/routes/speaking_runtime_identity.py"
+  ]
+}

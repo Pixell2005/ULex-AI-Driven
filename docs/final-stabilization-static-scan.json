@@ -1,0 +1,367 @@
+{
+  "source_findings": [
+    {
+      "file": "backend/app/core/auth.py",
+      "line": 13,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/core/auth.py",
+      "line": 16,
+      "category": "openai_key_reference"
+    },
+    {
+      "file": "backend/app/core/auth.py",
+      "line": 71,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/core/auth.py",
+      "line": 84,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/core/auth.py",
+      "line": 86,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/core/auth.py",
+      "line": 93,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/core/authorization.py",
+      "line": 18,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/core/config.py",
+      "line": 37,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/core/config.py",
+      "line": 40,
+      "category": "openai_key_reference"
+    },
+    {
+      "file": "backend/app/core/deep_generation_diagnostics.py",
+      "line": 88,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/core/deep_generation_diagnostics.py",
+      "line": 88,
+      "category": "openai_key_reference"
+    },
+    {
+      "file": "backend/app/routes/ai.py",
+      "line": 100,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/routes/ai.py",
+      "line": 143,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/routes/auth.py",
+      "line": 42,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/routes/evaluate.py",
+      "line": 133,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/routes/materials.py",
+      "line": 169,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/routes/materials.py",
+      "line": 205,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/routes/materials.py",
+      "line": 240,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/routes/speaking_pending.py",
+      "line": 28,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/services/generation_persistence.py",
+      "line": 1,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/services/openai_service.py",
+      "line": 35,
+      "category": "openai_key_reference"
+    },
+    {
+      "file": "backend/app/services/openai_service.py",
+      "line": 37,
+      "category": "openai_key_reference"
+    },
+    {
+      "file": "backend/app/services/openai_service.py",
+      "line": 44,
+      "category": "openai_key_reference"
+    },
+    {
+      "file": "backend/app/services/openai_service.py",
+      "line": 86,
+      "category": "openai_key_reference"
+    },
+    {
+      "file": "backend/app/services/openai_service.py",
+      "line": 386,
+      "category": "openai_key_reference"
+    },
+    {
+      "file": "backend/app/services/openai_service.py",
+      "line": 718,
+      "category": "openai_key_reference"
+    },
+    {
+      "file": "backend/app/services/pdf_service.py",
+      "line": 110,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/services/supabase_service.py",
+      "line": 8,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/services/supabase_service.py",
+      "line": 29,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/services/supabase_service.py",
+      "line": 30,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/services/supabase_service.py",
+      "line": 36,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/services/supabase_service.py",
+      "line": 38,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/services/supabase_service.py",
+      "line": 279,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/services/supabase_service.py",
+      "line": 280,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/services/supabase_service.py",
+      "line": 303,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/services/supabase_service.py",
+      "line": 312,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/app/services/supabase_service.py",
+      "line": 313,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "frontend/src/pages/student/Exercise.tsx",
+      "line": 301,
+      "category": "console_log"
+    },
+    {
+      "file": "frontend/src/pages/student/Exercise.tsx",
+      "line": 306,
+      "category": "console_log"
+    },
+    {
+      "file": "frontend/src/pages/student/Exercise.tsx",
+      "line": 332,
+      "category": "console_log"
+    },
+    {
+      "file": "frontend/src/pages/student/Exercise.tsx",
+      "line": 339,
+      "category": "console_log"
+    },
+    {
+      "file": "supabase/migrations/002_rls_security.sql",
+      "line": 8,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/002_rls_security.sql",
+      "line": 21,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/002_rls_security.sql",
+      "line": 371,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/004_phase16e2a_storage_and_rls.sql",
+      "line": 2,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/004_phase16e2a_storage_and_rls.sql",
+      "line": 21,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/005_phase16e2b_consistency.sql",
+      "line": 42,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/005_phase16e2b_consistency.sql",
+      "line": 59,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/005_phase16e2b_consistency.sql",
+      "line": 61,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/005_phase16e2b_consistency.sql",
+      "line": 78,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/005_phase16e2b_consistency.sql",
+      "line": 110,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/005_phase16e2b_consistency.sql",
+      "line": 168,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/006_critical_reliability.sql",
+      "line": 16,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/006_critical_reliability.sql",
+      "line": 115,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/006_critical_reliability.sql",
+      "line": 116,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/006_critical_reliability.sql",
+      "line": 117,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/007_material_delete_reconciliation.sql",
+      "line": 12,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/008_reading_semantic_review.sql",
+      "line": 61,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/008_reading_semantic_review.sql",
+      "line": 118,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/migrations/009_semantic_review_meaning_validation.sql",
+      "line": 49,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/functions/approve-registration/index.ts",
+      "line": 13,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/functions/approve-registration/index.ts",
+      "line": 59,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/functions/approve-registration/index.ts",
+      "line": 74,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/functions/approve-registration/index.ts",
+      "line": 107,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/functions/create-teacher/index.ts",
+      "line": 12,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/functions/create-teacher/index.ts",
+      "line": 69,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/functions/create-teacher/index.ts",
+      "line": 84,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/functions/create-teacher/index.ts",
+      "line": 117,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "supabase/functions/create-teacher/index.ts",
+      "line": 149,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/.env.example",
+      "line": 19,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/.env.example",
+      "line": 21,
+      "category": "service_role_reference"
+    },
+    {
+      "file": "backend/.env.example",
+      "line": 24,
+      "category": "openai_key_reference"
+    }
+  ],
+  "secret_literal_candidates": [],
+  "staged_count": 0,
+  "safe_example_files_scanned": 1
+}

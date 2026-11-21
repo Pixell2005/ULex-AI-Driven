@@ -1,0 +1,16 @@
+{
+  "changed": [
+    "backend/app/routes/ai.py",
+    "backend/app/routes/evaluate.py",
+    "backend/app/routes/speaking_pending.py",
+    "backend/app/routes/transcribe.py",
+    "backend/app/services/speaking_state.py",
+    "frontend/src/lib/speaking-pending.ts",
+    "frontend/src/pages/student/Exercise.tsx",
+    "frontend/src/pages/student/GeneratePractice.tsx"
+  ],
+  "added": [
+    "backend/app/services/speaking_lifecycle.py",
+    "frontend/src/components/SpeakingPracticeChoice.tsx"
+  ]
+}

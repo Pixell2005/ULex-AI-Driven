@@ -1,0 +1,13 @@
+{
+  "productionFilesChecked": 176,
+  "changed": [
+    "backend/app/core/evaluation_diagnostics.py",
+    "backend/app/services/learning_review.py",
+    "backend/app/services/speaking_feedback.py"
+  ],
+  "unexpectedChanges": 0,
+  "quoteConstantsUnchanged": true,
+  "scoreConstantsAndParserUnchanged": true,
+  "semanticVerifierUnchanged": true,
+  "otherProductionFilesUnchanged": true
+}

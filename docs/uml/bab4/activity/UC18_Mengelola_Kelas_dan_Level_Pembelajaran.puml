@@ -1,0 +1,29 @@
+@startuml
+' Status: PARTIAL; sumber dan batas cakupan ada di README.md
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+title Activity Diagram — Mengelola Kelas dan Level Pembelajaran (UC18)
+
+|Admin|
+start
+:Buka menu Classes atau Levels;
+|Sistem|
+:Ambil kelas dan katalog CEFR;
+|Admin|
+:Isi kelas baru atau tinjau level;
+|Sistem|
+if (Menyimpan kelas?) then (Ya)
+  :Validasi nama, Teacher, dan kapasitas;
+  :Simpan kelas;
+else (Tidak)
+  :Tampilkan katalog level dan jumlah Student;
+endif
+note right
+PARTIAL: hanya alur yang tersedia.
+Rincian gap ada pada README.
+end note
+stop
+@enduml

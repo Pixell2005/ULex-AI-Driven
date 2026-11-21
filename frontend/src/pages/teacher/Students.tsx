@@ -76,7 +76,7 @@ export default function TeacherStudents() {
       .order("name");
 
     if (classError) {
-      console.error("TeacherStudents: failed to load classes:", classError);
+      console.error("ULex Students: request event");
       setLoading(false);
       return;
     }
@@ -99,7 +99,7 @@ export default function TeacherStudents() {
       .in("class_id", classIds);
 
     if (csError) {
-      console.error("TeacherStudents: failed to load students:", csError);
+      console.error("ULex Students: request event");
       setLoading(false);
       return;
     }
