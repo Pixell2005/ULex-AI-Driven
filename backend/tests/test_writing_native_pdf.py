@@ -126,11 +126,31 @@ class NativePDFTests(unittest.TestCase):
                 response,_,calls,saved,_=route(level=level,candidate=value)
                 self.assertEqual((response.status_code,len(calls),len(saved)),(200,2,1))
                 self.assertEqual(response.json()['level'],level)
+                expected_effort = 'medium' if level == 'C1' else 'low'
+                self.assertEqual([c['reasoning']['effort'] for c in calls], [expected_effort] * 2)
 
-    def test_invalid_generator_structure_stops_before_verifier(self):
-        response,trace,calls,saved,_=route(invalid=1)
-        self.assertEqual((response.status_code,len(calls),len(saved)),(422,1,0))
-        self.assertEqual(trace['writing_native_pdf']['reason'], 'TASK_INVALID')
+    def test_invalid_generator_json_stops_before_verifier(self):
+        response, trace, calls, saved, _ = route(invalid=1)
+        self.assertEqual((response.status_code, len(calls), len(saved)), (422, 1, 0))
+        self.assertEqual(trace['writing_native_pdf']['reason'], 'JSON_INVALID')
+
+    def test_requirement_at_limit_requires_a_sentence_ending_before_verifier(self):
+        ending = 'customer-s\u034f'
+        unfinished = CANDIDATE['requirements'][0].ljust(native.REQUIREMENT_MAX_CHARS - len(ending)) + ending
+        output = io.StringIO()
+        with redirect_stdout(output):
+            response, _, calls, saved, _ = route(
+                level='C1', candidate={**CANDIDATE, 'requirements': [unfinished]}, production=True)
+        self.assertEqual((response.status_code, len(calls), len(saved)), (422, 1, 0))
+        self.assertIn('aim for at most 150 characters', calls[0]['instructions'])
+        self.assertEqual(json.loads(output.getvalue())['reason_code'], native.REQUIREMENT_END_INCOMPLETE)
+
+        complete = ('Explain, using an example from the passage, how water and light support plant growth and how you would '
+                    'adapt a watering routine for a plant that receives less sunlight during the colder winter months.')
+        self.assertEqual(len(complete), native.REQUIREMENT_MAX_CHARS)
+        response, _, calls, saved, _ = route(level='C1', candidate={**CANDIDATE, 'requirements': [complete]})
+        self.assertEqual((response.status_code, len(calls), len(saved)), (200, 2, 1))
+        self.assertEqual(response.json()['writing_task']['requirements'][0]['text'], complete)
 
     def test_cefr_rejection_stays_fail_closed_for_every_level(self):
         for level in ('A1', 'A2', 'B1', 'B2', 'C1', 'C2'):

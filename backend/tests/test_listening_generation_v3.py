@@ -97,6 +97,8 @@ class V3Harness(Harness):
                 speakers = list(dict.fromkeys(turn.speaker for turn in turns))
                 value['script'] = [{'speaker': speakers.index(turn.speaker) + 1, 'text': turn.text}
                                    for turn in turns]
+            elif self.level == 'C1':
+                value['script'] = {'paragraphs': value['script'].split('\n\n')}
             self.mutate_draft(value)
             fault = self.generation_fault
         else:
@@ -400,8 +402,21 @@ class ListeningGenerationV3Tests(unittest.TestCase):
                     self.assertEqual([q['id'] for q in verifier_input['questions']], [f'Q{i}' for i in range(1, 6)])
                     self.assertIn('Prefer plain narration', author_prompt)
                     self.assertIn('line-opening labels like "Important:"', author_prompt)
-                    self.assertIn('return script as an array of 2 to 24 turns', author_prompt)
+                    narration, dialogue = h.calls[0]['text']['format']['schema']['properties']['script']['anyOf']
+                    if level == 'C1':
+                        paragraphs = narration['properties']['paragraphs']
+                        self.assertEqual(narration['required'], ['paragraphs'])
+                        self.assertIn('return script as an object with a paragraphs array', author_prompt)
+                        longest_narration = paragraphs['maxItems'] * (paragraphs['items']['maxLength'] + 2) - 2
+                        turn_length = dialogue['items']['properties']['text']['maxLength'] + len('Speaker 1: ') + 1
+                        self.assertLess(longest_narration, v3.MAX_SCRIPT_CHARS)
+                        self.assertLess(dialogue['maxItems'] * turn_length - 1, v3.MAX_SCRIPT_CHARS)
+                    else:
+                        self.assertEqual(narration, native.string(v3.MAX_SCRIPT_CHARS))
+                        self.assertIn('return script as an array of 2 to 24 turns', author_prompt)
+                    expected_effort = 'medium' if level == 'C1' else 'low'
                     for call in h.calls:
+                        self.assertEqual(call['reasoning'], {'effort': expected_effort})
                         self.assertIn('ordinary multiple-choice questions', call['instructions'])
                         self.assertIn(v3.AUDIO_EVIDENCE, call['instructions'])
                         self.assertNotIn('______', call['instructions'])
@@ -441,11 +456,16 @@ class ListeningGenerationV3Tests(unittest.TestCase):
                     self.assertEqual((h.writes, h.downloads, len(h.calls)), (2, 1, 2))
 
     def test_dense_dialogue_and_narration_reach_review_without_legacy_heuristic(self):
-        for dialogue in (False, True):
-            with self.subTest(dialogue=dialogue), V3Harness('C2') as h:
+        for level, dialogue in (('C2', False), ('C2', True), ('C1', False)):
+            with self.subTest(level=level, dialogue=dialogue), V3Harness(level) as h:
                 units = DENSE.split('. ')
-                h.data['script'] = ('\n'.join(f'Speaker {i % 2 + 1}: {unit.rstrip(".")}.' for i, unit in enumerate(units))
-                                    if dialogue else DENSE)
+                if dialogue:
+                    h.data['script'] = '\n'.join(f'Speaker {i % 2 + 1}: {unit.rstrip(".")}.' for i, unit in enumerate(units))
+                elif level == 'C1':
+                    first, remaining = DENSE.split('. ', 1)
+                    h.data['script'] = first + '.\n\n' + remaining
+                else:
+                    h.data['script'] = DENSE
                 items = (
                     ('What do fibrous roots do along exposed riverbanks?', 'They bind loose sediments.', 1),
                     ('What is the account mainly about?', 'Riverbank change and stabilization.', 0),
@@ -463,10 +483,17 @@ class ListeningGenerationV3Tests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     native.spoken_segments(h.data['script'], legacy=True)
                 h.pdf = synthetic_pdf(DENSE)
-                result = h.generate_fixture()
+                if level == 'C1':
+                    with patch.object(settings, 'LISTENING_NEW_GENERATION_DISABLED', False):
+                        result = h.generate()
+                else:
+                    result = h.generate_fixture()
                 self.assertEqual(result.status_code, 200, result.text)
                 snapshot = native.decode(h.rows[0]['reading_passage'])
                 self.assertEqual(snapshot['script'], h.data['script'])
+                if level == 'C1':
+                    verifier = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])
+                    self.assertEqual(verifier['audible_segments'], [{'text': snapshot['script']}])
                 for index, (saved, (_, correct, evidence_index)) in enumerate(
                         zip(snapshot['questions'], items, strict=True), start=1):
                     self.assertEqual(saved['id'], f'Q{index}')
@@ -476,8 +503,11 @@ class ListeningGenerationV3Tests(unittest.TestCase):
                 with patch('app.services.listening_audio.SEGMENT_CACHE', new=SegmentCache()):
                     self.assertEqual(h.prepare().status_code, 200)
                 planned = ([turn.text for turn in parse_turns(h.data['script'])] if dialogue else
-                           [chunk.text for chunk in narration_chunks(DENSE, legacy_language=False)])
-                self.assertEqual([call['input'] for call in h.tts_calls], planned)
+                           [chunk.text for chunk in narration_chunks(h.data['script'], legacy_language=False)])
+                spoken = [call['input'] for call in h.tts_calls]
+                self.assertEqual(spoken, planned)
+                if level == 'C1':
+                    self.assertEqual(' '.join(spoken).split(), snapshot['script'].split())
                 self.assertEqual(len(h.calls), 2)
 
     def test_historical_hybrid_flag_cannot_select_a_third_provider_call(self):
@@ -551,6 +581,39 @@ class ListeningGenerationV3Tests(unittest.TestCase):
                 result = h.generate_fixture()
                 self.assertEqual((result.status_code, len(h.calls)), (422, 1))
                 self.assertIsNone(h.row)
+
+    def test_c1_verifier_is_skipped_for_unstructured_or_unfinished_narration(self):
+        tail = 'The first comparison makes a case for further investigation'
+        unstructured = DENSE.ljust(v3.MAX_SCRIPT_CHARS - len(tail)) + tail
+        cases = (
+            (unstructured, 'SCRIPT_TYPE', None),
+            ({'paragraphs': []}, 'SCRIPT_PARAGRAPH_LIMIT', None),
+            ({'paragraphs': ['x' * (v3.C1_MAX_PARAGRAPH_CHARS + 1)]}, None, None),
+            ({'paragraphs': [DENSE, tail]}, 'SCRIPT_INCOMPLETE_SENTENCE', 'TRAILING_UNTERMINATED_TEXT'),
+            ({'paragraphs': [tail, DENSE]}, 'SCRIPT_INCOMPLETE_SENTENCE', 'PENDING_AT_PARAGRAPH'),
+        )
+        for script, reason, parser_reason in cases:
+            with self.subTest(reason=reason, parser_reason=parser_reason), V3Harness('C1') as h:
+                h.mutate_draft = lambda draft: draft.update(script=script)
+                result, record = self.generate_with_trace(h)
+                self.assertEqual((result.status_code, len(h.calls), h.writes), (422, 1, 0))
+                self.assertIsNone(h.row)
+                attempt, = record['attempts']
+                self.assertEqual(attempt['first_failed_stage'], 'SCRIPT_FORMAT')
+                self.assertEqual(attempt['script_validation_reason'], reason)
+                self.assertEqual(attempt['script_parser_reason'], parser_reason)
+
+    def test_script_at_limit_with_unfinished_ending_stops_before_verifier(self):
+        with V3Harness('C2') as h:
+            tail = 'The first comparison makes a case for further investigation'
+            script = DENSE.ljust(v3.MAX_SCRIPT_CHARS - len(tail)) + tail
+            h.mutate_draft = lambda draft: draft.update(script=script)
+            result, record = self.generate_with_trace(h)
+            self.assertEqual((result.status_code, len(h.calls), h.writes), (422, 1, 0))
+            self.assertIn('Aim for at most 2500 characters', h.calls[0]['instructions'])
+            attempt, = record['attempts']
+            self.assertEqual(attempt['first_failed_stage'], 'SCRIPT_FORMAT')
+            self.assertEqual(attempt['script_parser_reason'], 'TRAILING_UNTERMINATED_TEXT')
 
     def test_type_from_another_level_is_rejected_before_verifier(self):
         known_types = sorted({kind for _, kinds in native.LEVELS.values() for kind in kinds})

@@ -33,6 +33,12 @@ def exact_evidence(context, quote):
     return context[spans[start][0]:spans[start + len(needle) - 1][1]]
 
 
+def unfinished_at_limit(text, limit):
+    """Detect an abrupt ending in a new draft that fills its character field."""
+    return (isinstance(text, str) and len(text) == limit
+            and not text.rstrip(" \t\r\n\"'”’)]}").endswith(('.', '!', '?')))
+
+
 def canonical_candidate(candidate, field):
     """Copy new Generator output; Verifier sees precisely the stored spans."""
     if not isinstance(candidate, dict) or not isinstance(candidate.get('questions'), list):
