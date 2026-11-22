@@ -1,13 +1,15 @@
 """Synthetic compact evaluator wire; never a semantic correctness oracle."""
 import copy
-from app.services.speaking_structured_feedback import catalog_for
+from app.services.speaking_structured_feedback import ASSESSMENT_VERSION, catalog_for
 from test_speaking_s3 import feedback
 
 
 def compact(old, contexts):
     """Adapt only the native test provider's reply to the new strict wire."""
     data=copy.deepcopy(old)
-    data['assessment_version']=2
+    data['assessment_version'] = ASSESSMENT_VERSION
+    data.pop('score')
+    data.pop('score_breakdown')
     for row in data['criteria_reviews']:
         for key in ('issue','evidence_from_student_answer','correction','improved_example'):
             row.pop(key)

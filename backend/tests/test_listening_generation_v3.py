@@ -304,8 +304,9 @@ class ListeningGenerationV3Tests(unittest.TestCase):
                     self.assertNotIn(private_content, logged)
 
     def test_verifier_reports_cefr_direction_at_item_or_set_level(self):
-        for code, index in (('CEFR_TOO_EASY', None), ('CEFR_TOO_HARD', 4)):
-            with self.subTest(code=code), V3Harness('B2') as h:
+        for level, code, index in (('B2', 'CEFR_TOO_HARD', 4), ('B2', 'CEFR_TOO_EASY', None),
+                                   ('C1', 'CEFR_TOO_EASY', None)):
+            with self.subTest(level=level, code=code), V3Harness(level) as h:
                 expected = [{'reason_code': code, 'question_index': index}]
                 h.mutate_verdict = lambda value: value.update(
                     verdict='UNSUPPORTED', cefr_suitable=False, failure_reasons=expected,
@@ -407,6 +408,8 @@ class ListeningGenerationV3Tests(unittest.TestCase):
                         paragraphs = narration['properties']['paragraphs']
                         self.assertEqual(narration['required'], ['paragraphs'])
                         self.assertIn('return script as an object with a paragraphs array', author_prompt)
+                        self.assertIn(v3.AUTHOR_C1, author_prompt)
+                        self.assertIn(v3.VERIFY_C1, h.calls[1]['instructions'])
                         longest_narration = paragraphs['maxItems'] * (paragraphs['items']['maxLength'] + 2) - 2
                         turn_length = dialogue['items']['properties']['text']['maxLength'] + len('Speaker 1: ') + 1
                         self.assertLess(longest_narration, v3.MAX_SCRIPT_CHARS)

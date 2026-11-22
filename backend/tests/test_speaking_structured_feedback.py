@@ -67,6 +67,20 @@ class ParserTests(unittest.TestCase):
                     self.assertEqual([c.kwargs['max_completion_tokens'] for c in f.call.await_args_list],[4000,1600])
                     self.assertEqual(json.loads(f.call.await_args_list[0].kwargs['messages'][1]['content'])['level'],level)
 
+    def test_server_builds_the_breakdown_and_total_from_one_score_per_criterion(self):
+        text = 'I described the problem and gave one reason for my recommendation.'
+        data, catalog = candidate(text, scores=(81, 81, 80, 80))
+        schema = structured.response_format(catalog)['json_schema']['schema']
+        self.assertNotIn('score', schema['properties'])
+        self.assertNotIn('score_breakdown', schema['properties'])
+        normalized, _, _ = structured.resolve(data, text, catalog)
+        self.assertEqual(normalized['score_breakdown'], dict(zip(CRITERIA, (81, 81, 80, 80), strict=True)))
+        self.assertEqual(normalized['score'], 81)
+        data['criteria_reviews'][0]['score'] = True
+        from app.services.learning_review import SpeakingScoreInvalid
+        with self.assertRaises(SpeakingScoreInvalid):
+            structured.resolve(data, text, catalog)
+
     def test_repeated_occurrences_same_span_overlap_and_stable_ids(self):
         text='She go to school and saya belajar English. She go home.'
         findings=[{'original':'She go'},{'original':'go','suggestion':'goes','start':4},
@@ -248,7 +262,7 @@ class VerifierTests(unittest.TestCase):
         self.assertEqual(result.speaking_corrections['semantic_status'],structured.STATUS)
         self.assertEqual([c.kwargs['max_completion_tokens'] for c in f.call.await_args_list],[4000,1600,4000,1600])
         repaired=f.call.await_args_list[2].kwargs
-        self.assertEqual(repaired['response_format']['json_schema']['name'],'ulex_speaking_assessment_v2')
+        self.assertEqual(repaired['response_format'], f.call.await_args_list[0].kwargs['response_format'])
         self.assertNotIn('SEMANTIC_RETRY_MUST_PRESERVE_COMPLETE_FEEDBACK_SCHEMA',repaired['messages'][-1]['content'])
 
     def test_schema_failure_does_not_reach_verifier_and_is_bounded(self):
