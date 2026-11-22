@@ -126,8 +126,7 @@ class NativePDFTests(unittest.TestCase):
                 response,_,calls,saved,_=route(level=level,candidate=value)
                 self.assertEqual((response.status_code,len(calls),len(saved)),(200,2,1))
                 self.assertEqual(response.json()['level'],level)
-                expected_effort = 'medium' if level == 'C1' else 'low'
-                self.assertEqual([c['reasoning']['effort'] for c in calls], [expected_effort] * 2)
+                self.assertEqual([c['reasoning']['effort'] for c in calls], ['low', 'low'])
 
     def test_invalid_generator_json_stops_before_verifier(self):
         response, trace, calls, saved, _ = route(invalid=1)

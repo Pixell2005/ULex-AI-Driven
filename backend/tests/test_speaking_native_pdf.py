@@ -28,8 +28,7 @@ class NativeTests(unittest.TestCase):
                 with self.subTest(level=level,count=count),Harness(level) as h:
                     h.candidate['requirements']=[f'Explain plant point {i+1} from the visible context.' for i in range(count)]
                     r=h.generate();self.assertEqual(r.status_code,200,r.text);self.assertEqual(r.json()['level'],level)
-                    expected_effort = 'medium' if level == 'C1' else 'low'
-                    self.assertEqual([p['reasoning']['effort'] for _,p in h.calls], [expected_effort] * 2)
+                    self.assertEqual([p['reasoning']['effort'] for _,p in h.calls], ['low', 'low'])
 
     def test_personal_hypothetical_self_contained_and_roleplay(self):
         for mode in ('PERSONAL_DESCRIPTION','PERSONAL_REFLECTION','OPINION','SCENARIO_ROLEPLAY'):

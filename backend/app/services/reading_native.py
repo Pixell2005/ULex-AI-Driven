@@ -20,8 +20,6 @@ from app.services.generation_format import canonical_candidate, unfinished_at_li
 from app.services.generation_pedagogy import policy, instructions as pedagogical_instructions
 
 PASSAGE_MAX_CHARS = 3000
-C1_MAX_PARAGRAPHS = 5
-C1_MAX_PARAGRAPH_CHARS = 560
 PREFIX='ULEX_READING_NATIVE_V1:'
 BINDING_KEY='_ulex_reading_native_v1'
 MODELS={role:'READING_'+role.upper()+'_MODEL' for role in ('generation','verifier','evaluation')}
@@ -38,44 +36,10 @@ VERDICT=obj({'verdict':{'type':'string','enum':['SUPPORTED','UNSUPPORTED','UNCER
 
 
 def draft_schema(level):
-    question_fields = {**QUESTION['properties'], 'type': {'type': 'string', 'enum': list(LEVELS[level][1])}}
-    fields = dict(SCHEMA['properties'])
-    if level == 'C1':
-        paragraph_number = {'type': 'integer', 'minimum': 1, 'maximum': C1_MAX_PARAGRAPHS}
-        question_fields['evidence'] = obj({'first_paragraph': paragraph_number, 'last_paragraph': paragraph_number})
-        fields['passage'] = {'type': 'array', 'minItems': 1, 'maxItems': C1_MAX_PARAGRAPHS,
-                             'items': string(C1_MAX_PARAGRAPH_CHARS)}
-    fields['questions'] = {**fields['questions'], 'items': obj(question_fields)}
-    return obj(fields)
-
-
-def _resolve_paragraph_evidence(candidate):
-    """Build the displayed passage and exact excerpts from the draft's paragraph ranges."""
-    paragraphs = candidate['passage']
-    if type(paragraphs) is not list or not 1 <= len(paragraphs) <= C1_MAX_PARAGRAPHS:
-        raise ValueError('Invalid Reading passage paragraphs.')
-    for paragraph in paragraphs:
-        text(paragraph, C1_MAX_PARAGRAPH_CHARS)
-        if '\n' in paragraph or '\r' in paragraph:
-            raise ValueError('Invalid Reading passage paragraphs.')
-        if unfinished_at_limit(paragraph, C1_MAX_PARAGRAPH_CHARS):
-            raise ValueError('Reading passage ends abruptly at the character limit.')
-
-    if type(candidate['questions']) is not list or len(candidate['questions']) != 5:
-        raise ValueError('Invalid Reading question count.')
-    rows = []
-    for row in candidate['questions']:
-        if type(row) is not dict or set(row) != set(QUESTION['properties']):
-            raise ValueError('Invalid Reading question identity.')
-        reference = row['evidence']
-        if type(reference) is not dict or set(reference) != {'first_paragraph', 'last_paragraph'}:
-            raise ValueError('Invalid Reading evidence reference.')
-        first, last = reference['first_paragraph'], reference['last_paragraph']
-        if type(first) is not int or type(last) is not int or not 1 <= first <= last <= len(paragraphs):
-            raise ValueError('Invalid Reading evidence reference.')
-        rows.append({**row, 'evidence': '\n\n'.join(paragraphs[first - 1:last])})
-
-    return {**candidate, 'passage': '\n\n'.join(paragraphs), 'questions': rows}
+    question = obj({**QUESTION['properties'],
+                    'type': {'type': 'string', 'enum': list(LEVELS[level][1])}})
+    return obj({**SCHEMA['properties'],
+                'questions': {**SCHEMA['properties']['questions'], 'items': question}})
 
 
 def model(role):
@@ -161,8 +125,7 @@ def public_response(response):
 
 
 async def request(client,content,role,prompt,packet,schema):
-    effort = 'medium' if role in ('generation', 'verifier') and packet.get('level') == 'C1' else 'low'
-    payload={'model':model(role),'store':False,'truncation':'disabled','reasoning':{'effort':effort},
+    payload={'model':model(role),'store':False,'truncation':'disabled','reasoning':{'effort':'low'},
         'max_output_tokens':7500 if role=='generation' else 6000,'instructions':prompt,
         'input':[{'role':'user','content':[{'type':'input_file','filename':'material.pdf',
             'file_data':'data:application/pdf;base64,'+base64.b64encode(content).decode('ascii')},
@@ -264,18 +227,9 @@ async def generate(content,level,identity,recent=None,scores=None):
         'Do not refer to option letters, positions, or all or none of the above. The server will reorder choices. '
         'Every question, key and inference MUST be answerable from the exact displayed passage alone, not private PDF facts. '
         'Vocabulary tests a word actually in the passage in context; inference must be cautious and supported. '
-        'If the material cannot support five clear questions, do not invent missing facts.')
-    if level == 'C1':
-        prompt += (f' Return passage as an array of up to {C1_MAX_PARAGRAPHS} complete paragraphs. '
-                   f'Keep each one within {C1_MAX_PARAGRAPH_CHARS} characters without embedded line breaks. '
-                   'Finish every paragraph in a complete sentence and leave room below the character limit. '
-                   'For each question select the first_paragraph and last_paragraph of the smallest contiguous range '
-                   'that supports the correct answer. Number the returned paragraphs from 1. Use the same number twice '
-                   'for one paragraph. For vocabulary select the paragraph where the expression actually occurs. '
-                   'Use only paragraph numbers that exist in the final array. The server extracts the exact evidence.')
-    else:
-        prompt += (' Evidence must be an exact passage substring: at most 1600 characters for detail/vocabulary/sequence/cause_effect/inference, '
-                   'and up to the whole passage for main idea/purpose/interpretation/implication.')
+        'If the material cannot support five clear questions, do not invent missing facts. '
+        'Evidence must be an exact passage substring: at most 1600 characters for detail/vocabulary/sequence/cause_effect/inference, '
+        'and up to the whole passage for main idea/purpose/interpretation/implication.')
     verifier=('Independently inspect the SAME PDF and the final proposed visible passage/questions as data. '
         'Reject unsupported or uncertain passage facts, altered meaning, invented source-specific names/dates/numbers/events/quotes. '
         'Solve EVERY question using ONLY the visible passage; confirm its key is the sole defensible answer and all distractors are distinct and invalid. '
@@ -298,8 +252,7 @@ async def generate(content,level,identity,recent=None,scores=None):
                 observe('schema',status='FAIL')
                 raise ValueError('Invalid Reading candidate.')
             observe('schema',status='PASS')
-            candidate = (_resolve_paragraph_evidence(candidate) if level == 'C1'
-                         else canonical_candidate(candidate, 'passage'))
+            candidate=canonical_candidate(candidate,'passage')
             value=validate({'version':1,**identity,'level':level,'source':{'kind':'NATIVE_PDF','sha256':digest(content),'byte_count':len(content)},**candidate},approved=False)
             if unfinished_at_limit(value['passage'], PASSAGE_MAX_CHARS):
                 raise ValueError('Reading passage ends abruptly at the character limit.')

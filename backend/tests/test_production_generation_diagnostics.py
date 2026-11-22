@@ -120,13 +120,12 @@ class ProductionGenerationDiagnosticsTests(unittest.TestCase):
         cases = (
             ('C1', 'bad_json', 'JSON_PARSE', 'JSON_INVALID'),
             ('B1', None, 'CANDIDATE_VALIDATION', 'EVIDENCE_NOT_IN_PASSAGE'),
-            ('C1', None, 'CANDIDATE_VALIDATION', 'EVIDENCE_REFERENCE_INVALID'),
+            ('C1', None, 'CANDIDATE_VALIDATION', 'EVIDENCE_NOT_IN_PASSAGE'),
         )
         for level, wire_mode, stage, reason in cases:
             with self.subTest(level=level, reason=reason), ReadingHarness(level) as harness:
                 harness.wire_mode = wire_mode
                 harness.data['questions'][0]['evidence'] = 'PRIVATE_READING_EVIDENCE'
-                harness.paragraph_evidence[0] = {'first_paragraph': 1, 'last_paragraph': 2}
                 entry, line = self.capture_failure(harness.generate)
                 self.assertEqual((entry['stage'], entry['reason_code']), (stage, reason))
                 self.assertEqual((entry['provider_call_count'], len(harness.calls)), (1, 1))
