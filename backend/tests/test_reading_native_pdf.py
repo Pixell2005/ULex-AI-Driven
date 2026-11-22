@@ -59,9 +59,23 @@ class Harness(ListeningHarness):
         else:raw=None
         if raw is not None:return httpx.Response(200,json={'status':'completed','output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':raw}]}]})
         generation=payload['text']['format']['name']=='ulex_reading_pdf_generation_v1'
-        return httpx.Response(200,json={'status':'completed','output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':json.dumps(self.data if generation else self.decision)}]}]})
+        value = self.data if generation else copy.deepcopy(self.decision)
+        if not generation:
+            candidate = json.loads(payload['input'][0]['content'][-1]['text'])['candidate']
+            for original, displayed, review in zip(self.data['questions'], candidate['questions'],
+                                                   value.get('questions', [])):
+                for assessment in review.get('option_assessments', []):
+                    index = assessment['option_index']
+                    if type(index) is int and 0 <= index < 4:
+                        assessment['option_index'] = displayed['options'].index(original['options'][index])
+        return httpx.Response(200,json={'status':'completed','output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':json.dumps(value)}]}]})
     def generate(self,owner=OWNER):
         return self.browser.post('/api/ai/exercise',json={'material_id':MATERIAL,'action_id':ACTION,'skill':'reading','level':'C2'},headers={'x-synthetic-owner':owner})
+
+    def evaluate(self, index=0, owner=OWNER):
+        answers = {str(i): (row['correct_index'] + index) % 4 for i, row in enumerate(self.rows)}
+        return self.browser.post('/api/ai/evaluate', json={'session_id': SESSION, 'answers': answers},
+                                 headers={'x-synthetic-owner': owner})
 
 
 class NativeTests(unittest.TestCase):
@@ -73,6 +87,15 @@ class NativeTests(unittest.TestCase):
                 self.assertEqual(public['reading_task']['kind'],'MODEL_PARAPHRASE')
                 self.assertNotIn(native.PREFIX,response.text);self.assertNotIn('correct_index',response.text);self.assertNotIn('correct_explanation',response.text)
                 self.assertEqual((h.downloads,len(h.calls)),(1,2))
+                draft = h.calls[0]['text']['format']['schema']
+                self.assertEqual(draft['properties']['questions']['items']['properties']['type']['enum'],
+                                 list(native.LEVELS[level][1]))
+                verified = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])['candidate']['questions']
+                self.assertEqual({q['correct_index'] for q in verified}, {0, 1, 2, 3})
+                for original, displayed, saved in zip(h.data['questions'], verified, h.rows, strict=True):
+                    self.assertEqual(displayed['options'][displayed['correct_index']],
+                                     original['options'][original['correct_index']])
+                    self.assertEqual(displayed['options'], saved['options'])
                 for payload in h.calls:
                     self.assertEqual(payload['model'],'gpt-5.5');self.assertFalse(payload['store']);self.assertTrue(payload['text']['format']['strict'])
                     self.assertEqual(base64.b64decode(payload['input'][0]['content'][0]['file_data'].split(',',1)[1]),PDF)
@@ -132,7 +155,7 @@ class NativeTests(unittest.TestCase):
             with self.subTest(mode=mode),Harness() as h:
                 h.generate()
                 if mode=='passage':h.rows[1]['reading_passage']='Changed visible passage.'
-                if mode=='key':h.rows[0]['correct_index']=1
+                if mode=='key':h.rows[0]['correct_index']=(h.rows[0]['correct_index']+1)%4
                 if mode=='metadata':h.rows[0]['review_metadata']['correct_explanation']='Changed explanation.'
                 if mode=='boolean_index':h.rows[0]['question_index']=False
                 if mode=='class':h.material_class=OTHER

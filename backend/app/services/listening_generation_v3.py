@@ -1,5 +1,6 @@
 """Active Listening authoring. One PDF draft and one independent PDF review."""
 import asyncio
+import re
 import uuid
 
 from app.core import generation_diagnostics as diag, listening_metadata as metadata
@@ -8,11 +9,19 @@ from app.services import listening_native as native
 from app.services.generation_format import exact_evidence
 from app.services.generation_pedagogy import instructions, policy
 from app.services.generation_singleflight import unavailable
-from app.services.listening_audio import parse_turns
-from app.services.listening_spoken import script_shape
+from app.services.listening_audio import MAX_TURNS, parse_turns
+from app.services.listening_spoken import ScriptInvalid, script_shape
 
 
 DRAFT_QUESTION = {key: schema for key, schema in native.QUESTION_CORE.items() if key != 'id'}
+DIALOGUE_TURN = native.obj({
+    'speaker': {'type': 'integer', 'enum': [1, 2]},
+    'text': native.string(3000),
+})
+DRAFT_SCRIPT = {'anyOf': [
+    native.string(3000),
+    {'type': 'array', 'minItems': 2, 'maxItems': MAX_TURNS, 'items': DIALOGUE_TURN},
+]}
 EVIDENCE_SEGMENT = {'type': 'integer', 'minimum': 0, 'maximum': 23}
 CHECKS = (*native.CHECKS, 'spoken_english', 'coherent_script')
 REVIEW_ITEM = native.obj({
@@ -45,11 +54,10 @@ AUTHOR = (
     'Adapt supported lesson facts into a complete, coherent spoken script at the requested CEFR. Do not invent facts. '
     'Use at least two complete spoken units. Finish every paragraph or dialogue turn with . ! or ? and optional closing quotes. '
     'Use an ellipsis only inside a complete utterance. Choose one script format throughout. '
-    'Prefer plain narration in at most six paragraphs, with no headings, lists or line-opening labels like "Important:". '
-    'Use dialogue when the exchange helps assess listening. Start on the first line with "Speaker 1: " or "Speaker 2: ". '
-    'Use only those labels, one nonempty turn per line, up to 24 turns. Put any introduction or closing inside a labeled turn. '
-    'Never put another speaker label inside a turn. '
-    'Do not rely on speaker labels being spoken. Prefer a concise script comfortably below 3000 characters. '
+    'Prefer plain narration. Return it as a string in at most six paragraphs, with no headings, lists or line-opening labels like "Important:". '
+    'For useful dialogue, return script as an array of 2 to 24 turns, each with speaker 1 or 2 and the exact words in text. '
+    'Put introductions and closings inside turns. Never put labels, line breaks or stage directions inside a turn. '
+    'The speaker markers will not be spoken. Prefer a concise script comfortably below 3000 characters including server-rendered labels. '
     'Write exactly five distinct ordinary multiple-choice questions using the allowed pedagogical types, '
     'with four distinct plausible options and one intended key each. Use complete questions without gaps. '
     'Keep the spoken script complete with no blanks. '
@@ -99,11 +107,29 @@ VERIFY_DIAGNOSTICS = (
 def _draft_schema(level):
     evidence = {'evidence_segment': EVIDENCE_SEGMENT, 'evidence': native.QUESTION['properties']['evidence']} if level == 'B2' else {}
     return native.obj({
-        'objective': native.string(400), 'script': native.string(3000),
+        'objective': native.string(400), 'script': DRAFT_SCRIPT,
         'questions': {'type': 'array', 'minItems': 5, 'maxItems': 5, 'items': native.obj({
             **evidence, **DRAFT_QUESTION, 'type': {'type': 'string', 'enum': list(native.LEVELS[level][1])},
         })},
     })
+
+
+def _render_draft_script(value):
+    if type(value) is str:
+        return native.text(value, 3000)
+    if type(value) is not list or not 2 <= len(value) <= MAX_TURNS:
+        raise ScriptInvalid('SCRIPT_DIALOGUE_FORMAT')
+
+    lines = []
+    for turn in value:
+        if (type(turn) is not dict or turn.keys() != DIALOGUE_TURN['properties'].keys()
+                or type(turn['speaker']) is not int or turn['speaker'] not in (1, 2)):
+            raise ScriptInvalid('SCRIPT_DIALOGUE_FORMAT')
+        text = native.text(turn['text'], 3000)
+        if '\r' in text or '\n' in text or re.search(r'\bspeaker\s+\d+\s*:', text, re.I):
+            raise ScriptInvalid('SCRIPT_DIALOGUE_FORMAT')
+        lines.append(f"Speaker {turn['speaker']}: {text.strip()}")
+    return native.text('\n'.join(lines), 3000)
 
 
 def _audible_quote(segments, segment, evidence):
@@ -202,13 +228,17 @@ async def generate(content, level, identity, recent=None, scores=None, *, provid
         with metadata.validating():
             metadata.validation_stage('SCRIPT_CONTENT')
             native.text(candidate['objective'], 400)
-            script = native.text(candidate['script'], 3000)
+            metadata.validation_stage('SCRIPT_FORMAT')
+            script = _render_draft_script(candidate['script'])
             if '______' in script:
                 raise ValueError('Listening script must not contain a blank.')
             length, ending = script_shape(script)
             observe('script_length', code=length)
             observe('script_ending', code=ending)
             segments = native.spoken_segments(script, legacy=False)
+            turns = parse_turns(script)
+            if type(candidate['script']) is str and turns:
+                raise ScriptInvalid('SCRIPT_DIALOGUE_FORMAT')
             fields = draft_schema['properties']['questions']['items']['properties'].keys()
             candidate['questions'] = _draft_questions(candidate['questions'], fields, segments)
             native.validate_questions(candidate['questions'], level)
@@ -219,7 +249,6 @@ async def generate(content, level, identity, recent=None, scores=None, *, provid
         candidate = native._vary_option_positions(candidate, include_explanations=False)
         observe('schema', status='PASS')
         metadata.local_passed()
-        turns = parse_turns(script)
         audio = [{'speaker': turn.speaker, 'text': turn.text} for turn in turns] if turns else [{'text': script}]
         blind = [{key: value for key, value in question.items() if key != 'correct_index'}
                  for question in candidate['questions']]

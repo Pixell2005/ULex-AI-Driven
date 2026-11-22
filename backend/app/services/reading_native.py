@@ -14,7 +14,7 @@ from app.core import generation_diagnostics as diag
 from app.core.reading_generation_diagnostics import observe, reason
 from app.services.exercise_design import LEVELS, ExerciseData, ExerciseQuestion, difficulty_band
 from app.services.writing_pdf import validate_pdf, obj, string
-from app.services.listening_native import private_transport, digest, strict
+from app.services.listening_native import _vary_option_positions, private_transport, digest, strict
 from app.services import semantic_review_contract as review_contract
 from app.services.generation_format import canonical_candidate
 from app.services.generation_pedagogy import policy, instructions as pedagogical_instructions
@@ -32,6 +32,13 @@ SCHEMA=obj({'objective':string(400),'passage':string(3000),
 VERDICT=obj({'verdict':{'type':'string','enum':['SUPPORTED','UNSUPPORTED','UNCERTAIN']},
     **{k:{'type':'boolean'} for k in CHECKS},'questions':{'type':'array','minItems':5,'maxItems':5,
         'items':obj({'id':string(2),'supported':{'type':'boolean'},'visible_answerable':{'type':'boolean'},**review_contract.fields()})}})
+
+
+def draft_schema(level):
+    question = obj({**QUESTION['properties'],
+                    'type': {'type': 'string', 'enum': list(LEVELS[level][1])}})
+    return obj({**SCHEMA['properties'],
+                'questions': {**SCHEMA['properties']['questions'], 'items': question}})
 
 
 def model(role):
@@ -214,6 +221,7 @@ async def generate(content,level,identity,recent=None,scores=None):
         'Write one coherent student-visible passage, at most 3000 characters, and an objective. Adapt passage length, vocabulary, syntax and reasoning to CEFR. '
         'Generate exactly five distinct questions Q1-Q5 with four distinct options and exactly one defensible key each. '
         'Choose suitable types from allowed_types based on this material; do NOT force every type or a fixed category distribution. '
+        'Do not refer to option letters, positions, or all or none of the above. The server will reorder choices. '
         'Every question, key and inference MUST be answerable from the exact displayed passage alone, not private PDF facts. '
         'Vocabulary tests a word actually in the passage in context; inference must be cautious and supported. '
         'Evidence must be an exact passage substring: at most 1600 characters for detail/vocabulary/sequence/cause_effect/inference, '
@@ -223,6 +231,7 @@ async def generate(content,level,identity,recent=None,scores=None):
         'Reject unsupported or uncertain passage facts, altered meaning, invented source-specific names/dates/numbers/events/quotes. '
         'Solve EVERY question using ONLY the visible passage; confirm its key is the sole defensible answer and all distractors are distinct and invalid. '
         'Check question type, CEFR, clarity, duplicates, Reading suitability and all source/visible-answerability obligations. '
+        'Reject position-dependent wording and assess the exact displayed order. '
         'Write concise public teaching explanations for the accepted answer and each option, never private reasoning or scratchpads. '
         'Do not repair candidates. Reject UNCERTAIN rather than filling evidence gaps. '+review_contract.WRITE_INSTRUCTIONS)
     prompt+=pedagogical_instructions('reading')
@@ -234,7 +243,7 @@ async def generate(content,level,identity,recent=None,scores=None):
         try:
             candidate=await request(client,content,'generation',prompt,{'level':level,'level_rule':LEVELS[level][0],
                 'allowed_types':LEVELS[level][1],'difficulty_band':difficulty_band(scores or []),'recent_questions':(recent or [])[:20],
-                'pedagogy':pedagogy},SCHEMA)
+                'pedagogy':pedagogy},draft_schema(level))
             diag.stage('CANDIDATE_VALIDATION')
             if type(candidate) is not dict or set(candidate)!=set(SCHEMA['properties']):
                 observe('schema',status='FAIL')
@@ -242,6 +251,8 @@ async def generate(content,level,identity,recent=None,scores=None):
             observe('schema',status='PASS')
             candidate=canonical_candidate(candidate,'passage')
             value=validate({'version':1,**identity,'level':level,'source':{'kind':'NATIVE_PDF','sha256':digest(content),'byte_count':len(content)},**candidate},approved=False)
+            value=_vary_option_positions(value,include_explanations=False)
+            candidate={**candidate,'questions':value['questions']}
             decision=await request(client,content,'verifier',verifier,{'level':level,'level_rule':LEVELS[level][0],
                 'allowed_types':LEVELS[level][1],'pedagogy':pedagogy,'candidate':candidate},VERDICT)
             value=verified(value,decision)
