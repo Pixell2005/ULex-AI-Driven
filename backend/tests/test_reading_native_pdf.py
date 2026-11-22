@@ -96,7 +96,9 @@ class NativeTests(unittest.TestCase):
                     self.assertEqual(displayed['options'][displayed['correct_index']],
                                      original['options'][original['correct_index']])
                     self.assertEqual(displayed['options'], saved['options'])
+                expected_effort = 'medium' if level == 'C1' else 'low'
                 for payload in h.calls:
+                    self.assertEqual(payload['reasoning'], {'effort': expected_effort})
                     self.assertEqual(payload['model'],'gpt-5.5');self.assertFalse(payload['store']);self.assertTrue(payload['text']['format']['strict'])
                     self.assertEqual(base64.b64decode(payload['input'][0]['content'][0]['file_data'].split(',',1)[1]),PDF)
                     self.assertNotIn(OWNER,json.dumps(payload));self.assertNotIn('max_tokens',payload)
@@ -170,6 +172,27 @@ class NativeTests(unittest.TestCase):
                 if mode=='type':q['type']='unsupported'
                 if mode=='id':q['id']='Q5'
                 self.assertEqual(h.generate().status_code,422);self.assertIsNone(h.row);self.assertEqual(len(h.calls),1)
+    def test_passage_at_limit_requires_a_sentence_ending_before_verifier(self):
+        cases = [('The remaining evidence is about access,', 422),
+                 ('Maya asked, “What should we measure?”', 200)]
+        for ending, status in cases:
+            with self.subTest(status=status), Harness('C1') as h:
+                passage = SCRIPT.ljust(native.PASSAGE_MAX_CHARS - len(ending)) + ending
+                h.data['passage'] = passage
+                traces = []
+                with patch('app.core.generation_diagnostics._emit', side_effect=traces.append):
+                    response = h.generate()
+                self.assertEqual(response.status_code, status, response.text)
+                self.assertIn('Aim for at most 2500 characters', h.calls[0]['instructions'])
+                if status == 422:
+                    self.assertEqual(len(h.calls), 1)
+                    self.assertIsNone(h.row)
+                    attempt = traces[-1]['reading_native']['attempts'][0]
+                    self.assertEqual(attempt['local_validation_rejection_code'], 'PASSAGE_END_INCOMPLETE')
+                else:
+                    self.assertEqual(len(h.calls), 2)
+                    self.assertEqual(response.json()['passage'], passage)
+
     def test_invalid_review_or_multiple_supported_options_rejected_before_rpc(self):
         for mode in ('multiple','duplicate_index','missing','wrong_type_status','generic'):
             with self.subTest(mode=mode),Harness() as h:

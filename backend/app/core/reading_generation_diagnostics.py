@@ -9,6 +9,7 @@ REVIEW_CODES = frozenset(('SEMANTIC_REVIEW_' + name) for name in (
     'PROHIBITED_TEXT', 'GENERIC_EXPLANATION', 'PROVENANCE_INVALID'))
 MESSAGES = {
     'Invalid Reading content.': 'CONTENT_INVALID',
+    'Reading passage ends abruptly at the character limit.': 'PASSAGE_END_INCOMPLETE',
     'Invalid Reading question count.': 'QUESTION_COUNT_INVALID',
     'Invalid Reading question identity.': 'QUESTION_SCHEMA_INVALID',
     'Reading evidence must occur in the visible passage.': 'EVIDENCE_NOT_IN_PASSAGE',

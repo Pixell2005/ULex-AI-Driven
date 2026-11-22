@@ -532,7 +532,9 @@ def _production_summary(trace, railway_request_id):
     elif skill in ('writing', 'speaking'):
         facts = data.get(f'{skill}_native_pdf', {})
         if skill == 'writing':
-            from app.services.writing_pdf import REASONS as reasons, VERIFIER_FLAGS as allowed_checks
+            from app.services.writing_pdf import REQUIREMENT_END_INCOMPLETE, REASONS, VERIFIER_FLAGS
+            reasons = (*REASONS, REQUIREMENT_END_INCOMPLETE)
+            allowed_checks = VERIFIER_FLAGS
         else:
             from app.services.speaking_pdf import CHECKS as allowed_checks, REASONS as reasons
         indexes = facts.get('failed_requirement_indexes')

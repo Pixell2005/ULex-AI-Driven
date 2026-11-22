@@ -28,6 +28,8 @@ class NativeTests(unittest.TestCase):
                 with self.subTest(level=level,count=count),Harness(level) as h:
                     h.candidate['requirements']=[f'Explain plant point {i+1} from the visible context.' for i in range(count)]
                     r=h.generate();self.assertEqual(r.status_code,200,r.text);self.assertEqual(r.json()['level'],level)
+                    expected_effort = 'medium' if level == 'C1' else 'low'
+                    self.assertEqual([p['reasoning']['effort'] for _,p in h.calls], [expected_effort] * 2)
 
     def test_personal_hypothetical_self_contained_and_roleplay(self):
         for mode in ('PERSONAL_DESCRIPTION','PERSONAL_REFLECTION','OPINION','SCENARIO_ROLEPLAY'):
@@ -133,6 +135,8 @@ class NativeTests(unittest.TestCase):
                 result=h.evaluate();self.assertEqual(result.status_code,200,result.text)
                 self.assertEqual(result.json()['score'],0)
                 self.assertEqual(set(result.json()['score_breakdown'].values()),{0})
+                evaluation_calls = [p for role, p in h.calls if role in ('evaluation', 'feedback_verifier')]
+                self.assertEqual([p['reasoning_effort'] for p in evaluation_calls], ['low', 'low'])
                 self.assertTrue(all(client.is_closed() for client in h.sdk))
                 self.assertEqual(h.browser.get('/api/ai/review/'+SESSION).json()['score'],0)
 
