@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     GENERATION_DIAGNOSTICS: bool = True  # additionally gated to development/test
     GENERATION_PRODUCTION_DIAGNOSTICS: bool = False  # stdout, generation_invalid only
+    EVALUATION_PRODUCTION_DIAGNOSTICS: bool = False  # stdout, productive evaluation failures only
     GENERATION_DEEP_DIAGNOSTICS: bool = False  # sensitive local excerpts; never production
     # Requires reviewed migration 012 and a coordinated ALL-worker rollout.
     # No fallback to unclaimed work if enabled but its RPCs are unavailable.

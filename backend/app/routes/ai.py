@@ -254,7 +254,7 @@ async def _generate_authorized(body,_user,profile,row,level,context,claim):
             diagnostics.note(durable_action_found=True)
             return ExerciseResponse(**public_response(existing))
         diagnostics.stage('HISTORY_LOAD')
-        recent_questions, recent_scores = load_recent_context(_user.user_id, body.material_id, body.skill)
+        recent_questions, recent_scores = load_recent_context(_user.user_id, body.material_id, body.skill, level=level)
         diagnostics.note(history_questions=len(recent_questions), history_scores=len(recent_scores))
     except (ValueError, RuntimeError):
         raise HTTPException(502, {'code': 'practice_unavailable', 'message': 'Could not prepare your practice. Retry this practice action.'})
