@@ -1,4 +1,4 @@
-"""Exercise the production log boundary with the real Listening V3 route offline."""
+"""Exercise the production log boundary through the real generation route offline."""
 from contextlib import redirect_stdout
 from io import StringIO
 import json
@@ -9,8 +9,11 @@ from uuid import UUID
 from app.core import generation_diagnostics as diagnostics
 from app.core.config import Settings, settings
 from app.services import listening_native
+from speaking_native_test_support import Harness as SpeakingHarness, verdict as speaking_verdict
 from test_listening_generation_v3 import V3Harness
 from test_listening_native_pdf import ACTION, MATERIAL
+from test_reading_native_pdf import Harness as ReadingHarness
+from test_writing_native_pdf import route as writing_route, supported as writing_verdict
 
 
 RAILWAY_REQUEST_ID = 'XB_y-223SqWj2pGXmrpb1w'
@@ -42,13 +45,14 @@ class ProductionGenerationDiagnosticsTests(unittest.TestCase):
             self.assertNotIn(value, text)
         return response, entries
 
-    def assert_failure(self, harness, *, stage, reason, calls, verdict=None, index=None,
+    def assert_failure(self, harness, *, stage, reason, calls, verdict=None, index=None, failed_checks=None,
                        request_id=RAILWAY_REQUEST_ID, logged_railway_id=RAILWAY_REQUEST_ID):
         response, entries = self.generate(harness, request_id=request_id)
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json()['detail']['code'], 'generation_invalid')
         entry, = entries
         self.assertEqual(UUID(entry.pop('request_id')).version, 4)
+        self.assertEqual(entry.pop('failed_checks', None), failed_checks)
         self.assertEqual(entry, {'event': 'ulex_generation_invalid', 'railway_request_id': logged_railway_id,
                                  'action_id': ACTION, 'skill': 'listening', 'cefr': 'B2', 'stage': stage,
                                  'reason_code': reason, 'verifier_verdict': verdict, 'question_index': index,
@@ -75,13 +79,103 @@ class ProductionGenerationDiagnosticsTests(unittest.TestCase):
                 failure_reasons=[{'reason_code': 'CEFR_TOO_EASY', 'question_index': 1},
                                  {'reason_code': 'PRIVATE_INJECTED_REASON', 'question_index': 0}])
             self.assert_failure(harness, stage='VERIFIER_VERDICT', reason='CEFR_TOO_EASY', calls=2,
-                                verdict='UNSUPPORTED', index=1)
+                                verdict='UNSUPPORTED', index=1, failed_checks=['cefr_suitable'])
 
     def test_failure_before_provider_dispatch(self):
         with V3Harness('B2', 'pilot') as harness, \
              patch.object(listening_native, 'validate_pdf', side_effect=ValueError('PRIVATE_PDF')):
             self.assert_failure(harness, stage='PROVIDER_SETUP', reason='PROVIDER_SETUP_INVALID', calls=0,
                                 request_id='PRIVATE_TOKEN student@example.invalid', logged_railway_id=None)
+
+    def capture_failure(self, send):
+        output = StringIO()
+        with patch.multiple(settings, APP_ENV='production', GENERATION_DIAGNOSTICS=False,
+                            GENERATION_PRODUCTION_DIAGNOSTICS=True, PANELIST_SAVED_ONLY_MODE=False), \
+             redirect_stdout(output):
+            response = send()
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.json()['detail']['code'], 'generation_invalid')
+        line, = output.getvalue().splitlines()
+        entry = json.loads(line)
+        self.assertEqual(entry['event'], 'ulex_generation_invalid')
+        return entry, line
+
+    def test_reading_verifier_exposes_failed_checks_and_first_question(self):
+        with ReadingHarness('C1') as harness:
+            harness.decision.update(verdict='UNSUPPORTED', cefr_suitable=False)
+            harness.decision['questions'][1]['visible_answerable'] = False
+            entry, line = self.capture_failure(harness.generate)
+            self.assertEqual((entry['skill'], entry['cefr']), ('reading', 'C1'))
+            self.assertEqual((entry['stage'], entry['reason_code'], entry['verifier_verdict']),
+                             ('VERIFIER_VERDICT', 'VERIFIER_REJECTED', 'UNSUPPORTED'))
+            self.assertEqual(entry['failed_checks'], ['QUESTION_UNANSWERABLE', 'cefr_suitable'])
+            self.assertEqual(entry['question_index'], 1)
+            self.assertEqual((entry['provider_call_count'], len(harness.calls)), (2, 2))
+            self.assertIsNone(harness.row)
+            for private in (harness.data['passage'], harness.data['questions'][1]['question'],
+                            *harness.data['questions'][1]['options']):
+                self.assertNotIn(private, line)
+
+    def test_reading_parse_is_distinct_from_local_evidence(self):
+        for wire_mode, stage, reason in (('bad_json', 'JSON_PARSE', 'JSON_INVALID'),
+                                         (None, 'CANDIDATE_VALIDATION', 'EVIDENCE_NOT_IN_PASSAGE')):
+            with self.subTest(stage=stage), ReadingHarness('C1') as harness:
+                harness.wire_mode = wire_mode
+                harness.data['questions'][0]['evidence'] = 'PRIVATE_READING_EVIDENCE'
+                entry, line = self.capture_failure(harness.generate)
+                self.assertEqual((entry['stage'], entry['reason_code']), (stage, reason))
+                self.assertEqual((entry['provider_call_count'], len(harness.calls)), (1, 1))
+                self.assertIsNone(entry['question_index'])
+                self.assertIsNone(harness.row)
+                self.assertNotIn('PRIVATE_', line)
+
+    def test_writing_parse_is_distinct_from_malformed_verifier_contract(self):
+        malformed = {**writing_verdict(), 'cefr_suitable': 'PRIVATE_INVALID_FLAG'}
+        for options, stage, reason, count in (
+            ({'invalid': 1}, 'JSON_PARSE', 'JSON_INVALID', 1),
+            ({'verdict': malformed}, 'VERIFIER_CONTRACT', 'VERIFIER_SCHEMA_INVALID', 2),
+        ):
+            with self.subTest(stage=stage):
+                def send():
+                    response, _, calls, saved, _ = writing_route(production=True, **options)
+                    self.assertEqual((len(calls), saved), (count, []))
+                    return response
+                entry, line = self.capture_failure(send)
+                self.assertEqual((entry['stage'], entry['reason_code']), (stage, reason))
+                self.assertEqual(entry['provider_call_count'], count)
+                self.assertIsNone(entry['failed_checks'])
+                self.assertIsNone(entry['verifier_verdict'])
+                self.assertNotIn('PRIVATE_', line)
+
+    def test_speaking_verifier_exposes_failed_checks_and_requirements(self):
+        with SpeakingHarness('B2') as harness:
+            decision = speaking_verdict(len(harness.candidate['requirements']))
+            decision.update(verdict='UNSUPPORTED', reason='CONTEXT_INCOMPLETE', context_complete=False)
+            decision['requirements'][0]['student_answerable'] = False
+            harness.verdicts = [decision, decision]
+            entry, line = self.capture_failure(harness.generate)
+            self.assertEqual((entry['stage'], entry['reason_code'], entry['verifier_verdict']),
+                             ('VERIFIER_VERDICT', 'CONTEXT_INCOMPLETE', 'UNSUPPORTED'))
+            self.assertEqual(entry['failed_checks'], ['context_complete'])
+            self.assertEqual(entry['failed_requirement_indexes'], [1])
+            self.assertIsNone(entry['question_index'])
+            self.assertEqual((entry['provider_call_count'], len(harness.calls)), (4, 4))
+            self.assertIsNone(harness.row)
+            self.assertNotIn(harness.candidate['objective'], line)
+
+    def test_speaking_rejected_task_is_distinct_from_malformed_verifier_contract(self):
+        for stage, reason in (('CANDIDATE_VALIDATION', 'TASK_INVALID'),
+                              ('VERIFIER_CONTRACT', 'VERIFIER_SCHEMA_INVALID')):
+            with self.subTest(stage=stage), SpeakingHarness('B2') as harness:
+                if stage == 'CANDIDATE_VALIDATION':
+                    harness.generator_invalid = 2
+                else:
+                    harness.verdicts = [{'verdict': 'PRIVATE_INVALID_VERDICT'}]
+                entry, line = self.capture_failure(harness.generate)
+                self.assertEqual((entry['stage'], entry['reason_code']), (stage, reason))
+                self.assertEqual((entry['provider_call_count'], len(harness.calls)), (2, 2))
+                self.assertIsNone(harness.row)
+                self.assertNotIn('PRIVATE_', line)
 
     def test_opt_in_is_independent_and_production_only(self):
         self.assertIs(Settings.model_fields['GENERATION_PRODUCTION_DIAGNOSTICS'].default, False)
