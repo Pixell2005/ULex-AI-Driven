@@ -101,6 +101,36 @@ class NativeTests(unittest.TestCase):
                     self.assertEqual(base64.b64decode(payload['input'][0]['content'][0]['file_data'].split(',',1)[1]),PDF)
                     self.assertNotIn(OWNER,json.dumps(payload));self.assertNotIn('max_tokens',payload)
                 self.assertEqual(h.generate().json(),public);self.assertEqual((h.downloads,len(h.calls)),(1,2))
+    def test_scaffolding_scores_use_the_verified_cefr_and_keep_question_history(self):
+        from app.services import exercise_design
+
+        records = [
+            {'id': SESSION, 'cefr': 'B1', 'score': 10},
+            {'id': ACTION, 'cefr': None, 'score': 20},
+            {'id': CHAPTER, 'cefr': 'C1', 'score': 90},
+        ]
+
+        def select(table, params):
+            if table == 'exercise_questions':
+                self.assertIn(SESSION, params['session_id'])
+                return [{'question_text': 'An earlier question from another level.'}]
+            self.assertEqual((params['student_id'], params['material_id'], params['skill']),
+                             (f'eq.{OWNER}', f'eq.{MATERIAL}', 'eq.reading'))
+            if params['select'] == 'id':
+                return [{'id': row['id']} for row in records]
+            level = params.get('cefr_level_at_session')
+            self.assertEqual(level, 'eq.C1')
+            return [{'score': row['score']} for row in records if f"eq.{row['cefr']}" == level]
+
+        with Harness('C1') as h, \
+             patch('app.routes.ai.load_recent_context', wraps=exercise_design.load_recent_context), \
+             patch.object(exercise_design, 'supabase_select', side_effect=select):
+            result = h.generate()  # The submitted level is C2, but the profile is C1.
+            self.assertEqual((result.status_code, result.json()['level'], len(h.calls)), (200, 'C1', 2))
+            packet = json.loads(h.calls[0]['input'][0]['content'][-1]['text'])
+            self.assertEqual(packet['difficulty_band'], 'stretch')
+            self.assertEqual(packet['recent_questions'], ['An earlier question from another level.'])
+
     def test_completed_result_history_duplicate_and_lost_ack_are_identical(self):
         with Harness() as h:
             h.generate();h.lost_ack=True

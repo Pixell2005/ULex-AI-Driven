@@ -21,7 +21,7 @@ LEVELS = {
 }
 
 
-def load_recent_context(user_id: str, material_id: str, skill: str) -> tuple[list[str], list[int]]:
+def load_recent_context(user_id: str, material_id: str, skill: str, *, level: str | None = None) -> tuple[list[str], list[int]]:
     filters = {'student_id': f'eq.{user_id}', 'material_id': f'eq.{material_id}', 'skill': f'eq.{skill}'}
     sessions = supabase_select('practice_sessions', {**filters, 'select': 'id', 'order': 'created_at.desc,id.desc', 'limit': '8'})
     diagnostics.note(history_sessions=len(sessions))
@@ -31,7 +31,12 @@ def load_recent_context(user_id: str, material_id: str, skill: str) -> tuple[lis
         ids = ','.join(str(uuid.UUID(row['id'])) for row in sessions)
         rows = supabase_select('exercise_questions', {'session_id': f'in.({ids})', 'select': 'question_text', 'order': 'created_at.desc,question_index.asc', 'limit': '40'})
         questions = [r['question_text'] for r in rows if isinstance(r.get('question_text'), str)]
-    completed = supabase_select('practice_sessions', {**filters, 'score': 'not.is.null', 'select': 'score', 'order': 'created_at.desc,id.desc', 'limit': '8'})
+    # Question history still prevents repeats across levels. Scores only tune
+    # difficulty within the verified CEFR when the active route supplies it.
+    score_filters = {**filters, 'score': 'not.is.null'}
+    if level is not None:
+        score_filters['cefr_level_at_session'] = f'eq.{level}'
+    completed = supabase_select('practice_sessions', {**score_filters, 'select': 'score', 'order': 'created_at.desc,id.desc', 'limit': '8'})
     scores = [r['score'] for r in completed if type(r.get('score')) is int and 0 <= r['score'] <= 100]
     return questions, scores
 

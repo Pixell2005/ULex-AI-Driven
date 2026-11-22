@@ -234,6 +234,9 @@ async def evaluate(client, question, transcript, level, source):
                     +feedback.SCORE_CALIBRATION_REPAIR+' '+VERIFIER_CONTRACT+' '+CONTRACT)
         except InvalidCorrections as error:
             diag.failure(error,stage)
+            category = 'FEEDBACK_CORRECTION_' + error.reason
+            if category in diag.CORRECTION_CATEGORIES:
+                diag.observe(category=category, production_only=True)
             if error.reason=='CATALOG':break
             repair='STRUCTURED_CORRECTIONS_'+error.reason+': Return the complete assessment_version=2 schema; preserve exact original transcript and honest judgments.'
         except ValueError as error:

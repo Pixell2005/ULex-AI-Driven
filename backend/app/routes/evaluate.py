@@ -180,6 +180,7 @@ def _completed_response(row: dict, body: EvaluateRequest, user: AuthenticatedUse
 @diag.traced
 async def evaluate_session(
     body: EvaluateRequest,
+    request: Request,
     _user: AuthenticatedUser = Depends(get_current_user),
     retry_ticket: Annotated[str | None, Header(alias='X-Evaluation-Retry')] = None,
 ) -> EvaluateResponse:
@@ -292,6 +293,7 @@ async def _evaluate_owned_session(body, _user, stack, *, retry_ticket=None, spea
 
     if skill not in ("reading", "listening", "writing", "speaking"):
         raise HTTPException(status_code=400, detail=f"Unsupported skill for evaluation: '{skill}'.")
+    diag.observe(skill=skill, cefr=level)
 
     # Completed Writing uses the same authority/fallback policy as GET, even when
     # a question/action has disappeared. Different submitted text still conflicts.
@@ -325,6 +327,7 @@ async def _evaluate_owned_session(body, _user, stack, *, retry_ticket=None, spea
         diag.observe(stage="STT_AUTHORITY_VALIDATE", transcript_present=bool(session_row.get("writing_text")), receipt_present=bool(body.transcription_receipt))
         transcript = speaking.authoritative(session_row, body.transcription_receipt, body.answer)
         body.answer = transcript
+        diag.input_size(transcript)
         if not question_text:
             diag.observe(category="QUESTION_MISSING")
             raise HTTPException(
@@ -402,14 +405,18 @@ async def _evaluate_owned_session(body, _user, stack, *, retry_ticket=None, spea
 
     else:
         # Writing — OpenAI subjective evaluation
+        diag.observe(stage="EVALUATION_INPUT_VALIDATE", production_only=True)
+        diag.input_size(body.answer)
         if not (body.answer or '').strip():
             raise HTTPException(status_code=400, detail="Writing answer cannot be empty.")
 
         from app.services.writing_policy import POLICY, word_count
         if word_count(body.answer) < POLICY['minimum_submit']:
+            diag.observe(category="WRITING_ANSWER_TOO_SHORT", production_only=True)
             raise HTTPException(422, f'Writing answer must contain at least {POLICY["minimum_submit"]} words.')
 
         try:
+            diag.observe(stage="SOURCE_SNAPSHOT_LOAD", production_only=True)
             from app.services.writing_task import load as load_writing_task
             envelope=load_writing_task(session_row,question_text,level)
             claim = await stack.enter_async_context(singleflight.acquire(
@@ -438,7 +445,8 @@ async def _evaluate_owned_session(body, _user, stack, *, retry_ticket=None, spea
               if skill in ('reading', 'listening') else evaluation.review)
 
     # ── Step 6: UPDATE practice_sessions ─────────────────────────────────────
-    if skill == "speaking":diag.observe(stage="PERSISTENCE", persistence_reached=True)
+    if skill in ("writing", "speaking"):
+        diag.observe(stage="PERSISTENCE", persistence_reached=True, production_only=skill == "writing")
     update_payload: dict = {
         "score":          evaluation.score,
         "feedback":       evaluation.feedback,

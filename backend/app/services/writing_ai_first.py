@@ -648,6 +648,7 @@ async def evaluate(question, answer, level, envelope):
         diag.observe(stage='WRITING_EVALUATION_PROVIDER_RETURNED', provider_returned=True)
         observation = diag.FeedbackObservation()
         observation.returned(response)
+        diag.observe(stage='WRITING_FEEDBACK_PARSE')
         try:
             content = wire.content(response)
             def unique(pairs):
