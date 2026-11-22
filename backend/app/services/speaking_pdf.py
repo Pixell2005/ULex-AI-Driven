@@ -124,8 +124,7 @@ def require_supported(data, count):
 
 
 async def request(client, content, prompt, packet, schema, role):
-    effort = 'medium' if role in ('generation', 'verifier') and packet.get('cefr') == 'C1' else 'low'
-    payload={'model':model(role),'store':False,'truncation':'disabled','reasoning':{'effort':effort},'max_output_tokens':4000 if role=='generation' else 3000,
+    payload={'model':model(role),'store':False,'truncation':'disabled','reasoning':{'effort':'low'},'max_output_tokens':4000 if role=='generation' else 3000,
         'instructions':prompt,'input':[{'role':'user','content':[{'type':'input_file','filename':'material.pdf',
         'file_data':'data:application/pdf;base64,'+base64.b64encode(content).decode('ascii')},{'type':'input_text','text':json.dumps(packet,ensure_ascii=False)}]}],
         'text':{'format':{'type':'json_schema','name':'ulex_speaking_pdf_'+role+'_v1','strict':True,'schema':schema}}}

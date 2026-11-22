@@ -188,9 +188,8 @@ async def request(client, content, prompt, packet, schema, name, output_tokens):
     # the documented Responses request without changing SDK/dependencies globally.
     # SDK error handling and max_retries=0 still apply; no extra Files API calls.
     component = 'verifier' if name == 'ulex_writing_pdf_support_v1' else 'generation'
-    effort = 'medium' if packet.get('cefr') == 'C1' else 'low'
     payload = {'model': writing_model(component), 'store': False, 'truncation': 'disabled',
-        'reasoning': {'effort': effort}, 'max_output_tokens': output_tokens,
+        'reasoning': {'effort': 'low'}, 'max_output_tokens': output_tokens,
         'instructions': prompt, 'input': [{'role': 'user', 'content': [
             {'type': 'input_file', 'filename': 'material.pdf',
              'file_data': 'data:application/pdf;base64,' + base64.b64encode(content).decode('ascii')},

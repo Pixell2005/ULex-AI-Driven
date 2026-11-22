@@ -31,7 +31,6 @@ def verdict(data):
 class Harness(ListeningHarness):
     def __init__(self,level='B1'):
         super().__init__(level);self.data=candidate(level);self.decision=verdict(self.data);self.material_class=ACTION;self.material_chapter=CHAPTER;self.wire_mode=None
-        self.paragraph_evidence = {}
     def read(self,table,filters,columns='*'):
         result=super().read(table,filters,columns)
         if table=='materials':result.update(class_id=self.material_class,chapter_id=self.material_chapter)
@@ -61,10 +60,6 @@ class Harness(ListeningHarness):
         if raw is not None:return httpx.Response(200,json={'status':'completed','output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':raw}]}]})
         generation=payload['text']['format']['name']=='ulex_reading_pdf_generation_v1'
         value = self.data if generation else copy.deepcopy(self.decision)
-        if generation and self.level == 'C1':
-            value = {**value, 'passage': value['passage'].split('\n\n'), 'questions': [
-                {**row, 'evidence': self.paragraph_evidence.get(i, {'first_paragraph': 1, 'last_paragraph': 1})}
-                for i, row in enumerate(value['questions'])]}
         if not generation:
             candidate = json.loads(payload['input'][0]['content'][-1]['text'])['candidate']
             for original, displayed, review in zip(self.data['questions'], candidate['questions'],
@@ -93,17 +88,19 @@ class NativeTests(unittest.TestCase):
                 self.assertNotIn(native.PREFIX,response.text);self.assertNotIn('correct_index',response.text);self.assertNotIn('correct_explanation',response.text)
                 self.assertEqual((h.downloads,len(h.calls)),(1,2))
                 draft = h.calls[0]['text']['format']['schema']
-                self.assertEqual(draft['properties']['questions']['items']['properties']['type']['enum'],
-                                 list(native.LEVELS[level][1]))
+                self.assertEqual(draft['properties']['passage'], native.SCHEMA['properties']['passage'])
+                question_fields = draft['properties']['questions']['items']['properties']
+                self.assertEqual(question_fields['type']['enum'], list(native.LEVELS[level][1]))
+                self.assertEqual(question_fields['evidence'], native.QUESTION['properties']['evidence'])
+                self.assertIn('Evidence must be an exact passage substring', h.calls[0]['instructions'])
                 verified = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])['candidate']['questions']
                 self.assertEqual({q['correct_index'] for q in verified}, {0, 1, 2, 3})
                 for original, displayed, saved in zip(h.data['questions'], verified, h.rows, strict=True):
                     self.assertEqual(displayed['options'][displayed['correct_index']],
                                      original['options'][original['correct_index']])
                     self.assertEqual(displayed['options'], saved['options'])
-                expected_effort = 'medium' if level == 'C1' else 'low'
                 for payload in h.calls:
-                    self.assertEqual(payload['reasoning'], {'effort': expected_effort})
+                    self.assertEqual(payload['reasoning'], {'effort': 'low'})
                     self.assertEqual(payload['model'],'gpt-5.5');self.assertFalse(payload['store']);self.assertTrue(payload['text']['format']['strict'])
                     self.assertEqual(base64.b64decode(payload['input'][0]['content'][0]['file_data'].split(',',1)[1]),PDF)
                     self.assertNotIn(OWNER,json.dumps(payload));self.assertNotIn('max_tokens',payload)
@@ -182,7 +179,7 @@ class NativeTests(unittest.TestCase):
                  ('Maya asked, “What should we measure?”', 200)]
         for ending, status in cases:
             with self.subTest(status=status), Harness('C1') as h:
-                passage = SCRIPT.ljust(native.C1_MAX_PARAGRAPH_CHARS - len(ending)) + ending
+                passage = SCRIPT.ljust(native.PASSAGE_MAX_CHARS - len(ending)) + ending
                 h.data['passage'] = passage
                 traces = []
                 with patch('app.core.generation_diagnostics._emit', side_effect=traces.append):
@@ -198,7 +195,7 @@ class NativeTests(unittest.TestCase):
                     self.assertEqual(len(h.calls), 2)
                     self.assertEqual(response.json()['passage'], passage)
 
-    def test_c1_evidence_is_extracted_from_the_selected_visible_paragraphs(self):
+    def test_c1_visible_evidence_marks_the_exact_excerpt_in_review(self):
         with Harness('C1') as h:
             paragraphs = (
                 SCRIPT,
@@ -206,8 +203,8 @@ class NativeTests(unittest.TestCase):
                 'The final decision depended on support for busy days.',
             )
             h.data['passage'] = '\n\n'.join(paragraphs)
-            h.data['questions'][0]['evidence'] = 'An author paraphrase that does not occur verbatim.'
-            h.paragraph_evidence[0] = {'first_paragraph': 2, 'last_paragraph': 3}
+            expected = '\n\n'.join(paragraphs[1:])
+            h.data['questions'][0]['evidence'] = expected
 
             response = h.generate()
 
@@ -215,20 +212,10 @@ class NativeTests(unittest.TestCase):
             self.assertEqual(response.json()['passage'], h.data['passage'])
             self.assertEqual(len(h.calls), 2)
             verifier_candidate = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])['candidate']
-            expected = '\n\n'.join(paragraphs[1:])
             self.assertEqual(verifier_candidate['questions'][0]['evidence'], expected)
             bounds = h.rows[0]['review_metadata']['evidence']
             self.assertEqual(h.data['passage'][bounds['start']:bounds['end']], expected)
-            self.assertNotIn('first_paragraph', response.text)
             self.assertEqual(h.evaluate().status_code, 200)
-
-    def test_bad_c1_paragraph_reference_keeps_a_draft_out_of_review_and_history(self):
-        for first, last in ((0, 1), (1, 2), (2, 1), (True, 1)):
-            with self.subTest(first=first, last=last), Harness('C1') as h:
-                h.paragraph_evidence[0] = {'first_paragraph': first, 'last_paragraph': last}
-                self.assertEqual(h.generate().status_code, 422)
-                self.assertEqual(len(h.calls), 1)
-                self.assertIsNone(h.row)
 
     def test_invalid_review_or_multiple_supported_options_rejected_before_rpc(self):
         for mode in ('multiple','duplicate_index','missing','wrong_type_status','generic'):

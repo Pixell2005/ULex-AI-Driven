@@ -207,8 +207,7 @@ async def request(client, content, role, prompt, packet, schema, *, phase=None, 
     if phase!='QUESTIONS':
         parts.insert(0,{'type':'input_file','filename':'material.pdf',
             'file_data':'data:application/pdf;base64,'+base64.b64encode(content).decode('ascii')})
-    effort = 'medium' if v3 and role in ('generation', 'verifier') and packet.get('level') == 'C1' else 'low'
-    payload={'model':model(role),'store':False,'truncation':'disabled','reasoning':{'effort':effort},
+    payload={'model':model(role),'store':False,'truncation':'disabled','reasoning':{'effort':'low'},
         'max_output_tokens':cap,'instructions':prompt,
         'input':[{'role':'user','content':parts}],
         'text':{'format':{'type':'json_schema','name':name,'strict':True,'schema':schema}}}
