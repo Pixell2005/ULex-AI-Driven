@@ -13,6 +13,8 @@ MESSAGES = {
     'Invalid Reading question count.': 'QUESTION_COUNT_INVALID',
     'Invalid Reading question identity.': 'QUESTION_SCHEMA_INVALID',
     'Reading evidence must occur in the visible passage.': 'EVIDENCE_NOT_IN_PASSAGE',
+    'Invalid Reading passage paragraphs.': 'PASSAGE_PARAGRAPHS_INVALID',
+    'Invalid Reading evidence reference.': 'EVIDENCE_REFERENCE_INVALID',
     'Invalid Reading key.': 'KEY_OR_OPTIONS_INVALID',
     'Duplicate Reading options.': 'DUPLICATE_OPTIONS',
     'Duplicate Reading questions.': 'DUPLICATE_QUESTIONS',

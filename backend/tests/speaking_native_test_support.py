@@ -161,7 +161,7 @@ class Harness:
         self.calls.append((role,payload))
         if role=='evaluation':
             data=feedback(scores=self.feedback_scores,answer=self.stt_text);data['improved_version']=TRANSCRIPT
-            if payload['response_format']['json_schema']['name']=='ulex_speaking_assessment_v2':
+            if payload['response_format']['json_schema']['name']=='ulex_speaking_assessment_v3':
                 from speaking_structured_test_support import compact
                 contexts=json.loads(payload['messages'][1]['content'])['transcript_evidence']
                 data=compact(data,contexts)

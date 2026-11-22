@@ -31,6 +31,7 @@ def verdict(data):
 class Harness(ListeningHarness):
     def __init__(self,level='B1'):
         super().__init__(level);self.data=candidate(level);self.decision=verdict(self.data);self.material_class=ACTION;self.material_chapter=CHAPTER;self.wire_mode=None
+        self.paragraph_evidence = {}
     def read(self,table,filters,columns='*'):
         result=super().read(table,filters,columns)
         if table=='materials':result.update(class_id=self.material_class,chapter_id=self.material_chapter)
@@ -60,6 +61,10 @@ class Harness(ListeningHarness):
         if raw is not None:return httpx.Response(200,json={'status':'completed','output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':raw}]}]})
         generation=payload['text']['format']['name']=='ulex_reading_pdf_generation_v1'
         value = self.data if generation else copy.deepcopy(self.decision)
+        if generation and self.level == 'C1':
+            value = {**value, 'passage': value['passage'].split('\n\n'), 'questions': [
+                {**row, 'evidence': self.paragraph_evidence.get(i, {'first_paragraph': 1, 'last_paragraph': 1})}
+                for i, row in enumerate(value['questions'])]}
         if not generation:
             candidate = json.loads(payload['input'][0]['content'][-1]['text'])['candidate']
             for original, displayed, review in zip(self.data['questions'], candidate['questions'],
@@ -177,7 +182,7 @@ class NativeTests(unittest.TestCase):
                  ('Maya asked, “What should we measure?”', 200)]
         for ending, status in cases:
             with self.subTest(status=status), Harness('C1') as h:
-                passage = SCRIPT.ljust(native.PASSAGE_MAX_CHARS - len(ending)) + ending
+                passage = SCRIPT.ljust(native.C1_MAX_PARAGRAPH_CHARS - len(ending)) + ending
                 h.data['passage'] = passage
                 traces = []
                 with patch('app.core.generation_diagnostics._emit', side_effect=traces.append):
@@ -192,6 +197,38 @@ class NativeTests(unittest.TestCase):
                 else:
                     self.assertEqual(len(h.calls), 2)
                     self.assertEqual(response.json()['passage'], passage)
+
+    def test_c1_evidence_is_extracted_from_the_selected_visible_paragraphs(self):
+        with Harness('C1') as h:
+            paragraphs = (
+                SCRIPT,
+                'Maya described the shortcut as “promising”, while acknowledging a limit.',
+                'The final decision depended on support for busy days.',
+            )
+            h.data['passage'] = '\n\n'.join(paragraphs)
+            h.data['questions'][0]['evidence'] = 'An author paraphrase that does not occur verbatim.'
+            h.paragraph_evidence[0] = {'first_paragraph': 2, 'last_paragraph': 3}
+
+            response = h.generate()
+
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json()['passage'], h.data['passage'])
+            self.assertEqual(len(h.calls), 2)
+            verifier_candidate = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])['candidate']
+            expected = '\n\n'.join(paragraphs[1:])
+            self.assertEqual(verifier_candidate['questions'][0]['evidence'], expected)
+            bounds = h.rows[0]['review_metadata']['evidence']
+            self.assertEqual(h.data['passage'][bounds['start']:bounds['end']], expected)
+            self.assertNotIn('first_paragraph', response.text)
+            self.assertEqual(h.evaluate().status_code, 200)
+
+    def test_bad_c1_paragraph_reference_keeps_a_draft_out_of_review_and_history(self):
+        for first, last in ((0, 1), (1, 2), (2, 1), (True, 1)):
+            with self.subTest(first=first, last=last), Harness('C1') as h:
+                h.paragraph_evidence[0] = {'first_paragraph': first, 'last_paragraph': last}
+                self.assertEqual(h.generate().status_code, 422)
+                self.assertEqual(len(h.calls), 1)
+                self.assertIsNone(h.row)
 
     def test_invalid_review_or_multiple_supported_options_rejected_before_rpc(self):
         for mode in ('multiple','duplicate_index','missing','wrong_type_status','generic'):
