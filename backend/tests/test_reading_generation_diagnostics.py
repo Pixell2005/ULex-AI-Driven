@@ -2,6 +2,7 @@
 import copy
 import json
 from pathlib import Path
+import random
 import types
 import re
 import unittest
@@ -82,6 +83,8 @@ class DiagnosticsTests(unittest.TestCase):
                                         PANELIST_SAVED_ONLY_MODE=False, GENERATION_DIAGNOSTICS=True,
                                         GENERATION_DEEP_DIAGNOSTICS=True), Harness('A2') as h, \
                             patch.object(diag, '_emit', side_effect=traces.append), \
+                            patch('app.services.listening_native.random.SystemRandom',
+                                  side_effect=lambda: random.Random(41)), \
                             patch.object(diag.deep, 'start', return_value=None) as deep_start:
                         configure(h)
                         h.browser.headers.update({'Authorization': 'Bearer PRIVATE_JWT', 'Cookie': 'PRIVATE_COOKIE'})

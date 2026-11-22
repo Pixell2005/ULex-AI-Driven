@@ -91,6 +91,12 @@ class V3Harness(Harness):
                     quote = item['evidence']
                     segment = next((i for i, text in enumerate(segments) if quote in text), 0)
                     draft.update(evidence=quote, evidence_segment=segment)
+            # Exercise the private draft contract while fixtures keep canonical audio text.
+            turns = parse_turns(value['script'])
+            if turns:
+                speakers = list(dict.fromkeys(turn.speaker for turn in turns))
+                value['script'] = [{'speaker': speakers.index(turn.speaker) + 1, 'text': turn.text}
+                                   for turn in turns]
             self.mutate_draft(value)
             fault = self.generation_fault
         else:
@@ -394,7 +400,7 @@ class ListeningGenerationV3Tests(unittest.TestCase):
                     self.assertEqual([q['id'] for q in verifier_input['questions']], [f'Q{i}' for i in range(1, 6)])
                     self.assertIn('Prefer plain narration', author_prompt)
                     self.assertIn('line-opening labels like "Important:"', author_prompt)
-                    self.assertIn('Start on the first line with "Speaker 1: " or "Speaker 2: "', author_prompt)
+                    self.assertIn('return script as an array of 2 to 24 turns', author_prompt)
                     for call in h.calls:
                         self.assertIn('ordinary multiple-choice questions', call['instructions'])
                         self.assertIn(v3.AUDIO_EVIDENCE, call['instructions'])
@@ -516,6 +522,35 @@ class ListeningGenerationV3Tests(unittest.TestCase):
                 self.assertEqual(result.json()['score'], 100)
                 self.assertEqual(h.browser.get('/api/ai/review/' + SESSION).json(), result.json())
                 self.assertEqual((h.calls, h.downloads), ([], 0))
+
+    def test_structured_dialogue_uses_the_same_words_in_audio_and_review(self):
+        with V3Harness('C1', 'routine') as h:
+            speech = h.data['script']
+            h.data['script'] = ('Speaker 1: ' + speech
+                                + '\nSpeaker 2: Please consider the same details carefully.')
+            result = h.generate_fixture()
+            self.assertEqual((result.status_code, len(h.calls)), (200, 2), result.text)
+            schema = h.calls[0]['text']['format']['schema']['properties']['script']['anyOf']
+            self.assertEqual(schema[1]['items']['properties']['speaker']['enum'], [1, 2])
+            packet = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])
+            self.assertEqual(packet['audible_segments'][0]['text'], speech)
+            saved = native.decode(h.rows[0]['reading_passage'])
+            self.assertEqual(saved['script'], h.data['script'])
+            self.assertEqual({q['correct_index'] for q in saved['questions']}, {0, 1, 2, 3})
+            self.assertNotIn('Please consider', result.text)
+
+    def test_dialogue_structure_rejects_inline_labels_and_bad_turns_before_verifier(self):
+        for invalid in (
+            [{'speaker': True, 'text': 'A complete spoken sentence.'}] * 2,
+            [{'speaker': 1, 'text': 'A complete line. Speaker 2: Hidden label.'}] * 2,
+            [{'speaker': 1, 'text': 'A complete line.\nSpeaker 3: Another line.'}] * 2,
+            'Let us start.\nSpeaker 1: This is a turn.',
+        ):
+            with self.subTest(invalid=invalid), V3Harness('C1', 'routine') as h:
+                h.mutate_draft = lambda value: value.update(script=invalid)
+                result = h.generate_fixture()
+                self.assertEqual((result.status_code, len(h.calls)), (422, 1))
+                self.assertIsNone(h.row)
 
     def test_type_from_another_level_is_rejected_before_verifier(self):
         known_types = sorted({kind for _, kinds in native.LEVELS.values() for kind in kinds})
