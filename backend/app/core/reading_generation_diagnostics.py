@@ -53,15 +53,15 @@ def reason(exc):
     return 'UNKNOWN_VALIDATION'
 
 
-def observe(event, *, role=None, status=None, code=None, failed_checks=()):
+def observe(event, *, role=None, status=None, code=None, failed_checks=(), question_index=None):
     """Non-interfering observation. No logger/I/O and no arbitrary values retained."""
     try:
-        _observe(event, role, status, code, failed_checks)
+        _observe(event, role, status, code, failed_checks, question_index)
     except Exception:
         pass
 
 
-def _observe(event, role, status, code, failed_checks):
+def _observe(event, role, status, code, failed_checks, question_index):
     trace = diag._current.get()
     if trace is None or trace.data.get('skill') != 'reading': return
     if event not in ('attempt', 'call', 'envelope', 'parse', 'schema', 'verdict', 'rejection', 'accepted', 'persistence'): return
@@ -95,6 +95,8 @@ def _observe(event, role, status, code, failed_checks):
         attempt['verifier_verdict_category'] = status
         if type(failed_checks) in (list, tuple):
             attempt['verifier_failed_check_category'] = [v for v in sorted(CHECKS) if v in failed_checks]
+        if type(question_index) is int and 0 <= question_index < 5:
+            attempt['question_index'] = question_index
     elif event == 'rejection' and type(code) is str and code in CODES:
         if attempt['local_validation_rejection_code'] is None:
             attempt['local_validation_rejection_code'] = code

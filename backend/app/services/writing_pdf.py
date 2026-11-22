@@ -161,6 +161,7 @@ def require_supported(value, count):
             or any(row['verdict'] != 'SUPPORTED' or not row['student_answerable'] for row in value['requirements'])):
         # Report the server's observed rejection rather than an inconsistent
         # model-authored SUPPORTED reason. Fixed names/indexes only, no text.
+        diag.stage('VERIFIER_VERDICT')
         observe('SEMANTIC_VERIFIER', value['reason'] if value['reason'] != 'SUPPORTED' else 'VERIFIER_CHECKS_FAILED')
         try:
             trace = diag._current.get()
@@ -190,6 +191,7 @@ async def request(client, content, prompt, packet, schema, name, output_tokens):
         diag.provider(started=True)
         response = await client.post('/responses', cast_to=Dict[str, Any], body=payload)
     diag.provider(returned=True, status='success')
+    diag.stage('RESPONSE_ENVELOPE')
     if type(response) is not dict or response.get('status') != 'completed' or response.get('error') is not None or response.get('incomplete_details') is not None:
         observe('RESPONSE_PARSE', 'INCOMPLETE_RESPONSE')
         raise NativeUnavailable('PDF model response was incomplete.')
@@ -212,6 +214,7 @@ async def request(client, content, prompt, packet, schema, name, output_tokens):
             texts.append(part['text'])
     if len(texts) != 1:
         raise NativeInvalid('Expected one structured PDF result.')
+    diag.stage('JSON_PARSE')
     return decode(texts[0])
 
 
@@ -266,9 +269,11 @@ async def generate(content, level, identity, recent=None, scores=None):
             value = await request(client, content, primary,
                 {**cefr_packet, 'skill': 'writing', 'difficulty': difficulty_band(scores or []),
                  'recent_questions': [q[:1000] for q in (recent or [])[:5]]}, TASK_SCHEMA, 'ulex_writing_pdf_task_v1', 4000)
+            diag.stage('CANDIDATE_VALIDATION')
             envelope = candidate(value, content, level, identity)
         except (ValueError, TypeError, KeyError, IndexError):
-            observe('GENERATOR_VALIDATE', 'TASK_INVALID')
+            if diag.at_stage('CANDIDATE_VALIDATION'):
+                observe('GENERATOR_VALIDATE', 'TASK_INVALID')
             raise NativeInvalid('Writing PDF task could not be validated.') from None
 
         diag.begin_attempt(2)
@@ -277,6 +282,7 @@ async def generate(content, level, identity, recent=None, scores=None):
         verdict = await request(client, content, verifier,
             {**cefr_packet, 'student_visible_task': task.public(envelope), 'source_summary': envelope['source']['summary']},
             verdict_schema(len(envelope['requirements'])), 'ulex_writing_pdf_support_v1', 3000)
+        diag.stage('VERIFIER_CONTRACT')
         require_supported(verdict, len(envelope['requirements']))
         observe('ACCEPTED', 'SUPPORTED')
         result = ExerciseData(envelope['question'], envelope['instruction'], None, None, None, None)

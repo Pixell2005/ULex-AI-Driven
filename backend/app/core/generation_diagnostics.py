@@ -476,18 +476,24 @@ def renewal(started_at, started, *, status, exception_category=None, http_status
     })
 
 
+def _safe_failed_checks(checks, allowed):
+    if type(checks) is list:
+        return sorted({key for key in checks[:len(allowed)] if type(key) is str and key in allowed})
+    return None
+
+
 def _production_summary(trace, railway_request_id):
     data = trace.data
     skill = data.get('skill')
     stage_name = data.get('final_stage')
     call_count = data['provider_call_count']
     reason = verdict = question_index = None
-    writing_checks = {}
+    verifier_details = {}
     if skill in ('reading', 'listening'):
         if skill == 'reading':
-            from app.core.reading_generation_diagnostics import CODES as reasons
+            from app.core.reading_generation_diagnostics import CHECKS as allowed_checks, CODES as reasons
         else:
-            from app.core.listening_generation_diagnostics import CODES as reasons, SCRIPT_REASONS, PARSER_REASONS
+            from app.core.listening_generation_diagnostics import CHECKS as allowed_checks, CODES as reasons, SCRIPT_REASONS, PARSER_REASONS
             from app.core.listening_metadata import _safe_verifier_reasons
 
         attempts = data.get(f'{skill}_native', {}).get('attempts', [])
@@ -498,7 +504,14 @@ def _production_summary(trace, railway_request_id):
             if candidate in reasons:
                 reason = candidate
             verdict = attempt.get('verifier_verdict_category')
-            if skill == 'listening':
+            if stage_name == 'VERIFIER_VERDICT':
+                verifier_details['failed_checks'] = _safe_failed_checks(
+                    attempt.get('verifier_failed_check_category'), allowed_checks)
+            if skill == 'reading':
+                index = attempt.get('question_index')
+                if stage_name == 'VERIFIER_VERDICT' and type(index) is int and 0 <= index < 5:
+                    question_index = index
+            else:
                 ordinal = attempt.get('current_question')
                 if ordinal in ('Q1', 'Q2', 'Q3', 'Q4', 'Q5'):
                     question_index = int(ordinal[1]) - 1
@@ -508,7 +521,7 @@ def _production_summary(trace, railway_request_id):
                         break
                 if stage_name == 'VERIFIER_VERDICT':
                     details = _safe_verifier_reasons(attempt.get('verifier_failure_reasons'),
-                                                     attempt.get('verifier_failed_check_category', []))
+                                                     verifier_details['failed_checks'] or [])
                     if details:
                         reason = details[0]['reason_code']
                         question_index = details[0]['question_index']
@@ -519,30 +532,28 @@ def _production_summary(trace, railway_request_id):
     elif skill in ('writing', 'speaking'):
         facts = data.get(f'{skill}_native_pdf', {})
         if skill == 'writing':
-            from app.services.writing_pdf import REASONS as reasons, VERIFIER_FLAGS
-
-            checks = facts.get('failed_checks')
-            indexes = facts.get('failed_requirement_indexes')
-            writing_checks = {
-                'failed_checks': sorted({key for key in checks[:len(VERIFIER_FLAGS)]
-                                         if type(key) is str and key in VERIFIER_FLAGS})
-                if type(checks) is list else None,
-                'failed_requirement_indexes': sorted({index for index in indexes[:4]
-                                                      if type(index) is int and 1 <= index <= 4})
-                if type(indexes) is list else None,
-            }
+            from app.services.writing_pdf import REASONS as reasons, VERIFIER_FLAGS as allowed_checks
         else:
-            from app.services.speaking_pdf import REASONS as reasons
+            from app.services.speaking_pdf import CHECKS as allowed_checks, REASONS as reasons
+        indexes = facts.get('failed_requirement_indexes')
+        verifier_details = {
+            'failed_checks': _safe_failed_checks(facts.get('failed_checks'), allowed_checks),
+            'failed_requirement_indexes': sorted({index for index in indexes[:4]
+                                                  if type(index) is int and 1 <= index <= 4})
+            if type(indexes) is list else None,
+        }
         candidate = facts.get('reason')
         if candidate in reasons or candidate in ('TASK_INVALID', 'VERIFIER_CHECKS_FAILED'):
             reason = candidate
         verdict = facts.get('reported_verdict')
-        if facts.get('checkpoint') == 'GENERATOR_VALIDATE':
-            stage_name = 'CANDIDATE_VALIDATION'
-        elif facts.get('checkpoint') == 'VERIFIER_REJECTED':
-            stage_name = 'VERIFIER_VERDICT'
     if reason is None:
-        reason = 'PROVIDER_SETUP_INVALID' if call_count == 0 and stage_name == 'PROVIDER_SETUP' else 'UNKNOWN_VALIDATION'
+        reason = {
+            'PROVIDER_SETUP': 'PROVIDER_SETUP_INVALID',
+            'RESPONSE_ENVELOPE': 'PROVIDER_ENVELOPE_INVALID',
+            'JSON_PARSE': 'JSON_INVALID',
+            'CANDIDATE_VALIDATION': 'TASK_INVALID',
+            'VERIFIER_CONTRACT': 'VERIFIER_SCHEMA_INVALID',
+        }.get(stage_name, 'UNKNOWN_VALIDATION')
     return {
         'event': 'ulex_generation_invalid',
         'request_id': data['request_id'],
@@ -555,7 +566,7 @@ def _production_summary(trace, railway_request_id):
         'verifier_verdict': verdict if verdict in ('SUPPORTED', 'UNSUPPORTED', 'UNCERTAIN') else None,
         'question_index': question_index,
         'provider_call_count': call_count,
-        **writing_checks,
+        **verifier_details,
     }
 
 

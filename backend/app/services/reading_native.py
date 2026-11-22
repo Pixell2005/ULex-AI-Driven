@@ -134,6 +134,7 @@ async def request(client,content,role,prompt,packet,schema):
         observe('rejection',code='PROVIDER_API_OR_TRANSPORT_ERROR')
         raise RuntimeError('Reading PDF service is unavailable.') from None
     diag.provider(returned=True,status='success')
+    diag.stage('RESPONSE_ENVELOPE')
     if type(response) is not dict or response.get('status')!='completed' or response.get('error') is not None or response.get('incomplete_details') is not None:
         observe('envelope',role=role,status='INCOMPLETE' if type(response) is dict and response.get('status')=='incomplete' else 'ERROR')
         observe('rejection',code='INCOMPLETE_OR_ERROR_ENVELOPE')
@@ -161,6 +162,7 @@ async def request(client,content,role,prompt,packet,schema):
         observe('envelope',role=role,status='INVALID')
         observe('rejection',code='PROVIDER_ENVELOPE_INVALID')
         raise ValueError('Invalid Reading result.')
+    diag.stage('JSON_PARSE')
     try:parsed=strict(parts[0])
     except (ValueError,TypeError,KeyError):
         observe('parse',role=role,status='FAIL')
@@ -171,6 +173,7 @@ async def request(client,content,role,prompt,packet,schema):
 
 
 def verified(value,data):
+    diag.stage('VERIFIER_CONTRACT')
     if type(data) is not dict or set(data)!=set(VERDICT['properties']) or data['verdict'] not in ('SUPPORTED','UNSUPPORTED','UNCERTAIN') or any(type(data[k]) is not bool for k in CHECKS): raise ValueError('Invalid Reading verdict.')
     rows=data['questions']
     if type(rows) is not list or len(rows)!=5:raise ValueError('Invalid Reading verdict count.')
@@ -179,10 +182,14 @@ def verified(value,data):
     failed=[k for k in CHECKS if not data[k]]
     if not all(r['supported'] for r in rows):failed.append('QUESTION_UNSUPPORTED')
     if not all(r['visible_answerable'] for r in rows):failed.append('QUESTION_UNANSWERABLE')
-    observe('verdict',status=data['verdict'],failed_checks=failed)
+    question_index = next((i for i, row in enumerate(rows)
+                           if not row['supported'] or not row['visible_answerable']), None)
+    diag.stage('VERIFIER_VERDICT')
+    observe('verdict',status=data['verdict'],failed_checks=failed,question_index=question_index)
     if data['verdict']!='SUPPORTED' or not all(data[k] for k in CHECKS) or not all(r['supported'] and r['visible_answerable'] for r in rows):
         observe('rejection',code='VERIFIER_REJECTED')
         return None
+    diag.stage('FINAL_SET_VALIDATION')
     reviews=[]
     for q,r in zip(value['questions'],rows):
         question=ExerciseQuestion(q['question'],q['options'],q['correct_index'],q['type'],'standard',{'quote':q['evidence']})
@@ -228,6 +235,7 @@ async def generate(content,level,identity,recent=None,scores=None):
             candidate=await request(client,content,'generation',prompt,{'level':level,'level_rule':LEVELS[level][0],
                 'allowed_types':LEVELS[level][1],'difficulty_band':difficulty_band(scores or []),'recent_questions':(recent or [])[:20],
                 'pedagogy':pedagogy},SCHEMA)
+            diag.stage('CANDIDATE_VALIDATION')
             if type(candidate) is not dict or set(candidate)!=set(SCHEMA['properties']):
                 observe('schema',status='FAIL')
                 raise ValueError('Invalid Reading candidate.')

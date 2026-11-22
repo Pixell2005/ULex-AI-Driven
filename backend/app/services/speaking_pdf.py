@@ -116,7 +116,10 @@ def require_supported(data, count):
             or type(r['supported']) is not bool or type(r['student_answerable']) is not bool):raise ValueError('Invalid Speaking requirement verdict.')
     failed=[k for k in CHECKS if not data[k]];indexes=[i+1 for i,r in enumerate(data['requirements']) if not r['supported'] or not r['student_answerable']]
     accepted=data['verdict']=='SUPPORTED' and data['reason']=='SUPPORTED' and not failed and not indexes
-    if not accepted:note('VERIFIER_REJECTED',data['reason'] if data['reason']!='SUPPORTED' else 'VERIFIER_CHECKS_FAILED',failed_checks=failed,failed_requirement_indexes=indexes,reported_verdict=data['verdict'])
+    if not accepted:
+        diag.stage('VERIFIER_VERDICT')
+        note('VERIFIER_REJECTED', data['reason'] if data['reason'] != 'SUPPORTED' else 'VERIFIER_CHECKS_FAILED',
+            failed_checks=failed, failed_requirement_indexes=indexes, reported_verdict=data['verdict'])
     return accepted
 
 
@@ -131,6 +134,7 @@ async def request(client, content, prompt, packet, schema, role):
             response=await client.post('/responses',cast_to=Dict[str,Any],body=payload)
     except Exception:raise RuntimeError('Speaking PDF provider is unavailable.') from None
     diag.provider(returned=True,status='success')
+    diag.stage('RESPONSE_ENVELOPE')
     if type(response) is not dict or response.get('status')!='completed' or response.get('error') is not None or response.get('incomplete_details') is not None:
         raise RuntimeError('Speaking PDF response was incomplete.')
     parts=[]
@@ -143,6 +147,7 @@ async def request(client, content, prompt, packet, schema, role):
             if type(p) is not dict or p.get('type')!='output_text' or type(p.get('text')) is not str:raise ValueError('Invalid Speaking PDF output.')
             parts.append(p['text'])
     if len(parts)!=1:raise ValueError('Invalid Speaking PDF result.')
+    diag.stage('JSON_PARSE')
     return decode(parts[0])
 
 
@@ -181,6 +186,7 @@ async def generate(content, level, identity, recent=None, scores=None):
             try:
                 data=await request(client,content,generator,{'cefr':level,'difficulty_band':difficulty_band(scores or []),
                     'recent_questions':[(q[:1000]) for q in (recent or [])[:5]],'pedagogy':pedagogy},TASK_SCHEMA,'generation')
+                diag.stage('CANDIDATE_VALIDATION')
                 snapshot=candidate(data,content,level,identity)
             except (ValueError,TypeError,KeyError,IndexError):
                 if attempt==2:raise ValueError('Speaking task could not be validated.') from None
@@ -189,6 +195,7 @@ async def generate(content, level, identity, recent=None, scores=None):
             if calls>=MAX_CALLS:break
             calls+=1;diag.begin_attempt(calls);diag.stage('SEMANTIC_VERIFIER');note('SEMANTIC_VERIFIER')
             data=await request(client,content,verifier,{'cefr':level,'level_rule':CEFR[level],'pedagogy':pedagogy,'student_view':public(snapshot)},verdict_schema(len(snapshot['requirements'])),'verifier')
+            diag.stage('VERIFIER_CONTRACT')
             if require_supported(data,len(snapshot['requirements'])):
                 note('ACCEPTED','SUPPORTED');result=ExerciseData(snapshot['task'],snapshot['instruction'],None,None,None,None);result.speaking_provenance=snapshot;return result
             if attempt==1:generator+=' Previous candidate failed semantic review. Propose a narrower grounded and answerable task; do not invent missing facts.'
