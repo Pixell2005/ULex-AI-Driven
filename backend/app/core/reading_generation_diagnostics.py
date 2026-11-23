@@ -1,5 +1,6 @@
 """Reading-only bounded metadata in the existing request trace; never private text."""
 from app.core import generation_diagnostics as diag
+from app.core.generation_failures import GENERATION_FAILURE_MESSAGES, GenerationRejected
 
 CHECKS = frozenset('pdf_support passage_accurate visible_answerability unique_keys distractors_valid cefr_suitable reading_suitable clear_distinct_questions explanations_supported QUESTION_UNSUPPORTED QUESTION_UNANSWERABLE'.split())
 REVIEW_CODES = frozenset(('SEMANTIC_REVIEW_' + name) for name in (
@@ -29,15 +30,18 @@ MESSAGES = {
     'Invalid Reading candidate.': 'GENERATOR_SCHEMA_INVALID',
     'Invalid Reading verdict.': 'VERIFIER_SCHEMA_INVALID',
     'Invalid Reading verdict count.': 'VERIFIER_SCHEMA_INVALID',
+    'Invalid reserve question selection.': 'VERIFIER_SCHEMA_INVALID',
     'Invalid Reading verdict identity.': 'VERIFIER_SCHEMA_INVALID',
 }
-CODES = frozenset(MESSAGES.values()) | REVIEW_CODES | frozenset('VOCABULARY_STYLE_GATE PROVIDER_API_OR_TRANSPORT_ERROR INCOMPLETE_OR_ERROR_ENVELOPE PROVIDER_ENVELOPE_INVALID REFUSED_OUTPUT JSON_INVALID VERIFIER_REJECTED UNKNOWN_VALIDATION TYPE_ERROR MISSING_FIELD'.split())
+CODES = frozenset(MESSAGES.values()) | frozenset(GENERATION_FAILURE_MESSAGES) | REVIEW_CODES | frozenset('VOCABULARY_STYLE_GATE PROVIDER_API_OR_TRANSPORT_ERROR INCOMPLETE_OR_ERROR_ENVELOPE PROVIDER_ENVELOPE_INVALID REFUSED_OUTPUT JSON_INVALID VERIFIER_REJECTED UNKNOWN_VALIDATION TYPE_ERROR MISSING_FIELD'.split())
 SCHEMA_CODES = frozenset('GENERATOR_SCHEMA_INVALID CONTENT_INVALID QUESTION_COUNT_INVALID QUESTION_SCHEMA_INVALID KEY_OR_OPTIONS_INVALID DUPLICATE_OPTIONS DUPLICATE_QUESTIONS SNAPSHOT_SCHEMA_INVALID TYPE_ERROR MISSING_FIELD'.split())
 STATUSES = frozenset('NOT_REACHED PASS FAIL COMPLETE INCOMPLETE ERROR INVALID REFUSED SUPPORTED UNSUPPORTED UNCERTAIN'.split())
 
 
 def reason(exc):
     """Only exact allowlisted constants survive; never stringify an exception."""
+    if isinstance(exc, GenerationRejected) and exc.reason_code in GENERATION_FAILURE_MESSAGES:
+        return exc.reason_code
     try:
         code = getattr(exc, 'verifier_reason', None)
         if type(code) is str and code in REVIEW_CODES:

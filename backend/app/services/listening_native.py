@@ -145,28 +145,42 @@ def spoken_segments(script, *, legacy, generation=False):
     return tuple(turn.text for turn in turns) if turns and not legacy else (script,)
 
 
-def validate_questions(rows, level, *, require_all_types=False, audible_segments=None):
+def validate_question(question, level, index, *, audible_segments=None):
     fields = QUESTION_CORE if audible_segments is None else QUESTION['properties']
+    metadata.validation_stage('QUESTIONS', index)
+    if (type(question) is not dict or question.keys() != fields.keys() or
+            question['id'] != f'Q{index}' or question['type'] not in LEVELS[level][1]):
+        raise ValueError('Invalid Listening question identity.')
+    text(question['question'], 500)
+    if audible_segments is not None:
+        metadata.validation_stage('EVIDENCE', index)
+        text(question['evidence'], 600)
+        metadata.validation_stage('QUESTIONS', index)
+        text(question['explanation'], 800)
+        explanations = question['option_explanations']
+        if type(explanations) is not list or len(explanations) != 4:
+            raise ValueError('Invalid Listening option explanations.')
+        for explanation in explanations:
+            text(explanation, 400)
+        metadata.validation_stage('EVIDENCE', index)
+        if not any(question['evidence'] in segment for segment in audible_segments):
+            raise ValueError('Listening evidence must be audible.')
+    metadata.validation_stage('KEY', index)
+    key, options = question['correct_index'], question['options']
+    if type(key) is not int or not 0 <= key < 4 or type(options) is not list or len(options) != 4:
+        raise ValueError('Invalid Listening answer key.')
+    for option in options:
+        text(option, 250)
+    if len({option.strip().casefold() for option in options}) != 4:
+        raise ValueError('Duplicate Listening options.')
+
+
+def validate_questions(rows, level, *, require_all_types=False, audible_segments=None):
     metadata.validation_stage('QUESTIONS')
-    if type(rows) is not list or len(rows)!=5: raise ValueError('Invalid Listening questions.')
-    for i,q in enumerate(rows):
-        metadata.validation_stage('QUESTIONS',i+1)
-        if type(q) is not dict or set(q)!=set(fields) or q['id']!=f'Q{i+1}' or q['type'] not in LEVELS[level][1]: raise ValueError('Invalid Listening question identity.')
-        text(q['question'],500)
-        if audible_segments is not None:
-            metadata.validation_stage('EVIDENCE',i+1)
-            text(q['evidence'],600)
-            metadata.validation_stage('QUESTIONS',i+1)
-            text(q['explanation'],800)
-            if type(q['option_explanations']) is not list or len(q['option_explanations'])!=4: raise ValueError('Invalid Listening option explanations.')
-            for explanation in q['option_explanations']: text(explanation,400)
-            metadata.validation_stage('EVIDENCE',i+1)
-            if not any(q['evidence'] in segment for segment in audible_segments):
-                raise ValueError('Listening evidence must be audible.')
-        metadata.validation_stage('KEY',i+1)
-        if type(q['correct_index']) is not int or not 0<=q['correct_index']<4 or type(q['options']) is not list or len(q['options'])!=4: raise ValueError('Invalid Listening answer key.')
-        for option in q['options']: text(option,250)
-        if len({o.strip().casefold() for o in q['options']})!=4: raise ValueError('Duplicate Listening options.')
+    if type(rows) is not list or len(rows) != 5:
+        raise ValueError('Invalid Listening questions.')
+    for index, question in enumerate(rows, start=1):
+        validate_question(question, level, index, audible_segments=audible_segments)
     metadata.validation_stage('BLUEPRINT')
     if len({q['question'].strip().casefold() for q in rows})!=5 or (require_all_types and {q['type'] for q in rows}!=set(LEVELS[level][1])): raise ValueError('Invalid Listening blueprint.')
 
@@ -191,20 +205,20 @@ def decode(raw):
     return value
 
 
-async def request(client, content, role, prompt, packet, schema, *, phase=None, v3=False):
+async def request(client, content, role, prompt, packet, schema, *, phase=None, v3=False, repair=False):
     from app.core import generation_diagnostics as diag
     if phase is not None and (phase,role) not in (('SCRIPT','generation'),('QUESTIONS','generation'),('FINAL_VERIFIER','verifier')):
         raise ValueError('Invalid Listening pilot phase.')
     # The pilot splits the existing 7000-token Generator ceiling, rather than
     # assigning 7000 to each new stage. Normal summed output caps stay 10000.
     if v3:
-        cap = 4500 if role == 'generation' else 5500
-        name = 'ulex_listening_pdf_' + role + '_v3'
+        cap = 3000 if repair else (4500 if role == 'generation' else 5500)
+        name = 'ulex_listening_pdf_' + ('repair' if repair else role) + '_v3'
     else:
         cap = {'SCRIPT':2000,'QUESTIONS':5000}.get(phase,7000 if role=='generation' else 3000)
         name = ('ulex_listening_hybrid_'+phase.lower()+'_v1') if phase in ('SCRIPT','QUESTIONS') else 'ulex_listening_pdf_'+role+'_v1'
     parts=[{'type':'input_text','text':json.dumps(packet,ensure_ascii=False)}]
-    if phase!='QUESTIONS':
+    if phase != 'QUESTIONS' and not repair:
         parts.insert(0,{'type':'input_file','filename':'material.pdf',
             'file_data':'data:application/pdf;base64,'+base64.b64encode(content).decode('ascii')})
     payload={'model':model(role),'store':False,'truncation':'disabled','reasoning':{'effort':'low'},

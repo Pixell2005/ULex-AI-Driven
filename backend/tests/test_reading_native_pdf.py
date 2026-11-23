@@ -31,6 +31,8 @@ def verdict(data):
 class Harness(ListeningHarness):
     def __init__(self,level='B1'):
         super().__init__(level);self.data=candidate(level);self.decision=verdict(self.data);self.material_class=ACTION;self.material_chapter=CHAPTER;self.wire_mode=None
+        self.repair_response = None
+        self.final_review = lambda value: None
     def read(self,table,filters,columns='*'):
         result=super().read(table,filters,columns)
         if table=='materials':result.update(class_id=self.material_class,chapter_id=self.material_chapter)
@@ -58,17 +60,34 @@ class Harness(ListeningHarness):
         elif self.wire_mode=='bad_json':raw='PRIVATE_SYNTHETIC_PROVIDER_ERROR'
         else:raw=None
         if raw is not None:return httpx.Response(200,json={'status':'completed','output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':raw}]}]})
-        generation=payload['text']['format']['name']=='ulex_reading_pdf_generation_v1'
+        name = payload['text']['format']['name']
+        if name == 'ulex_reading_pdf_repair_v1':
+            return self.provider_result(self.repair_response)
+        generation = name == 'ulex_reading_pdf_generation_v1'
         value = self.data if generation else copy.deepcopy(self.decision)
         if not generation:
             candidate = json.loads(payload['input'][0]['content'][-1]['text'])['candidate']
-            for original, displayed, review in zip(self.data['questions'], candidate['questions'],
-                                                   value.get('questions', [])):
+            if sum(call['text']['format']['name'] == name for call in self.calls) > 1:
+                value = verdict(candidate)
+                self.final_review(value)
+                return self.provider_result(value)
+            original_by_id = {question['id']: question for question in self.data['questions']}
+            displayed_by_id = {question['id']: question for question in candidate['questions']}
+            for review in value.get('questions', []):
+                original = original_by_id.get(review['id'])
+                displayed = displayed_by_id.get(review['id'])
+                if original is None or displayed is None:
+                    continue
                 for assessment in review.get('option_assessments', []):
                     index = assessment['option_index']
                     if type(index) is int and 0 <= index < 4:
                         assessment['option_index'] = displayed['options'].index(original['options'][index])
-        return httpx.Response(200,json={'status':'completed','output':[{'type':'message','role':'assistant','content':[{'type':'output_text','text':json.dumps(value)}]}]})
+        return self.provider_result(value)
+
+    def provider_result(self, value):
+        return httpx.Response(200, json={'status': 'completed', 'output': [{'type': 'message', 'role': 'assistant',
+            'content': [{'type': 'output_text', 'text': json.dumps(value)}]}]})
+
     def generate(self,owner=OWNER):
         return self.browser.post('/api/ai/exercise',json={'material_id':MATERIAL,'action_id':ACTION,'skill':'reading','level':'C2'},headers={'x-synthetic-owner':owner})
 
@@ -105,6 +124,186 @@ class NativeTests(unittest.TestCase):
                     self.assertEqual(base64.b64decode(payload['input'][0]['content'][0]['file_data'].split(',',1)[1]),PDF)
                     self.assertNotIn(OWNER,json.dumps(payload));self.assertNotIn('max_tokens',payload)
                 self.assertEqual(h.generate().json(),public);self.assertEqual((h.downloads,len(h.calls)),(1,2))
+    def test_one_reading_reserve_replaces_only_the_rejected_slot_in_two_calls(self):
+        with Harness('A1') as h:
+            primary = h.data['questions'][:]
+            reserve = {**primary[3], 'id': 'Q6', 'question': 'What do leaves use to make food?'}
+            h.data['questions'].append(reserve)
+            final = [*primary[:3], reserve, primary[4]]
+            h.decision = {**verdict({**h.data, 'questions': final}), 'replaced_question_id': 'Q4'}
+
+            response = h.generate()
+
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(len(h.calls), 2)
+            self.assertEqual(h.calls[0]['text']['format']['schema']['properties']['questions']['maxItems'], 6)
+            sent = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])['candidate']['questions']
+            self.assertEqual([q['id'] for q in sent], [f'Q{i}' for i in range(1, 7)])
+            public = response.json()
+            self.assertEqual(public['passage'], SCRIPT)
+            self.assertEqual([q['question'] for q in public['questions']], [q['question'] for q in final])
+            self.assertEqual([q['options'] for q in public['questions']],
+                             [sent[i]['options'] for i in (0, 1, 2, 5, 4)])
+            self.assertNotIn('replaced_question_id', response.text)
+            self.assertNotIn('correct_index', response.text)
+            result = h.evaluate()
+            self.assertEqual(result.status_code, 200, result.text)
+            self.assertEqual(result.json()['score'], 100)
+            self.assertEqual(h.generate().json(), public)
+
+    def test_reading_reserve_requires_matching_review_and_all_final_checks(self):
+        for failure in ('cefr', 'wrong row', 'not a primary ID'):
+            with self.subTest(failure=failure), Harness('A1') as h:
+                primary = h.data['questions'][:]
+                reserve = {**primary[3], 'id': 'Q6', 'question': 'What do leaves use to make food?'}
+                h.data['questions'].append(reserve)
+                h.decision = {**verdict({**h.data, 'questions': [*primary[:3], reserve, primary[4]]}),
+                              'replaced_question_id': 'Q4'}
+                if failure == 'cefr':
+                    h.decision['cefr_suitable'] = False
+                elif failure == 'wrong row':
+                    h.decision['questions'][3]['id'] = 'Q4'
+                else:
+                    h.decision['replaced_question_id'] = 'Q6'
+
+                response = h.generate()
+
+                self.assertEqual(response.status_code, 422, response.text)
+                self.assertEqual(len(h.calls), 2)
+                self.assertIsNone(h.row)
+
+    def test_reading_keeps_a_passing_primary_set_with_a_valid_reserve(self):
+        with Harness('A1') as h:
+            primary = h.data['questions'][:]
+            h.data['questions'].append({**primary[0], 'id': 'Q6', 'question': 'What do leaves use to make food?'})
+            h.decision['replaced_question_id'] = None
+
+            response = h.generate()
+
+            self.assertEqual(response.status_code, 200, response.text)
+            sent = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])['candidate']['questions']
+            self.assertEqual(len(sent), 6)
+            self.assertEqual([q['question'] for q in response.json()['questions']], [q['question'] for q in primary])
+            self.assertEqual(h.evaluate().json()['score'], 100)
+
+    def test_reading_drops_reserve_with_evidence_outside_the_passage(self):
+        with Harness('A1') as h:
+            h.data['questions'].append({**h.data['questions'][0], 'id': 'Q6',
+                                       'question': 'What is an unrelated fact?', 'evidence': 'Outside the passage.'})
+            response = h.generate()
+            self.assertEqual(response.status_code, 200, response.text)
+            sent = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])['candidate']['questions']
+            self.assertEqual(len(sent), 5)
+            self.assertNotIn('unrelated fact', response.text)
+
+    def test_reading_repairs_only_missing_questions_using_the_same_passage(self):
+        with Harness('A1') as h:
+            primary = copy.deepcopy(h.data['questions'])
+            reserve = {**primary[0], 'id': 'Q6', 'question': 'What helps the leaves make food?'}
+            h.data['questions'].append(reserve)
+            h.decision.update(verdict='UNSUPPORTED', replaced_question_id=None, visible_answerability=False,
+                failure_report={'scope': 'QUESTIONS', 'level_reason': None, 'reserve_usable': True,
+                                'items': [{'id': qid, 'reason': 'UNANSWERABLE'} for qid in ('Q1', 'Q2', 'Q4')]})
+            for i in (0, 1, 3):
+                h.decision['questions'][i]['visible_answerable'] = False
+            new_question = {**primary[1], 'question': 'Which part uses sunlight?'}
+            second_question = {**primary[3], 'question': 'What do the leaves make?'}
+            h.repair_response = {'questions': [new_question, second_question]}
+
+            response = h.generate()
+
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(len(h.calls), 4)
+            original = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])['candidate']
+            repair = json.loads(h.calls[2]['input'][0]['content'][-1]['text'])
+            self.assertEqual([part['type'] for part in h.calls[2]['input'][0]['content']], ['input_text'])
+            self.assertEqual([item['id'] for item in repair['replace']], ['Q2', 'Q4'])
+            self.assertEqual(repair['passage'], SCRIPT)
+            checked = json.loads(h.calls[3]['input'][0]['content'][-1]['text'])['candidate']
+            self.assertEqual(checked['passage'], SCRIPT)
+            self.assertEqual([row['correct_index'] for row in checked['questions']],
+                             [row['correct_index'] for row in original['questions'][:5]])
+            self.assertEqual([row['question'] for row in response.json()['questions']],
+                             [reserve['question'], new_question['question'], primary[2]['question'],
+                              second_question['question'], primary[4]['question']])
+            self.assertEqual(h.evaluate().json()['score'], 100)
+            self.assertEqual(h.generate().json(), response.json())
+            self.assertEqual(len(h.calls), 4)
+
+    def test_reading_replaces_one_when_the_primary_and_reserve_both_fail(self):
+        with Harness('A1') as h:
+            original = h.data['questions'][0]
+            h.data['questions'].append({**original, 'id': 'Q6', 'question': 'What can you infer about plants here?'})
+            h.decision.update(verdict='UNSUPPORTED', replaced_question_id=None, visible_answerability=False,
+                failure_report={'scope': 'QUESTIONS', 'level_reason': None, 'reserve_usable': False,
+                                'items': [{'id': 'Q1', 'reason': 'EVIDENCE'}]})
+            h.decision['questions'][0]['visible_answerable'] = False
+            replacement = {**original, 'question': 'What helps the leaves make food?'}
+            h.repair_response = {'questions': [replacement]}
+
+            response = h.generate()
+
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(len(h.calls), 4)
+            sent = json.loads(h.calls[2]['input'][0]['content'][-1]['text'])
+            self.assertEqual([item['id'] for item in sent['replace']], ['Q1'])
+            self.assertEqual(response.json()['questions'][0]['question'], replacement['question'])
+
+    def test_reading_rechecks_the_usable_reserve_without_requesting_a_replacement(self):
+        with Harness('A1') as h:
+            reserve = {**h.data['questions'][0], 'id': 'Q6', 'question': 'What helps the leaves make food?'}
+            h.data['questions'].append(reserve)
+            h.decision.update(verdict='UNSUPPORTED', replaced_question_id=None, visible_answerability=False,
+                failure_report={'scope': 'QUESTIONS', 'level_reason': None, 'reserve_usable': True,
+                                'items': [{'id': 'Q1', 'reason': 'UNANSWERABLE'}]})
+            h.decision['questions'][0]['visible_answerable'] = False
+
+            response = h.generate()
+
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual([call['text']['format']['name'] for call in h.calls],
+                             ['ulex_reading_pdf_generation_v1', 'ulex_reading_pdf_verifier_v1',
+                              'ulex_reading_pdf_verifier_v1'])
+            self.assertEqual(response.json()['questions'][0]['question'], reserve['question'])
+            self.assertEqual(h.evaluate().json()['score'], 100)
+
+    def test_reading_bad_initial_quote_can_use_reserve_without_an_extra_call(self):
+        with Harness('A1') as h:
+            h.data['questions'][0]['evidence'] = 'Unrelated quote.'
+            h.data['questions'].append({**h.data['questions'][0], 'id': 'Q6',
+                                        'question': 'What helps the leaves make food?', 'evidence': SCRIPT})
+
+            response = h.generate()
+
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(len(h.calls), 2)
+            sent = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])['candidate']
+            self.assertEqual(sent['questions'][0]['evidence'], SCRIPT)
+            self.assertEqual(response.json()['questions'][0]['question'], 'What helps the leaves make food?')
+
+    def test_reading_respects_the_browser_deadline_before_requesting_a_repair(self):
+        with Harness('A1') as h, patch('app.services.generation_repair.monotonic', side_effect=[0.0, 190.0]):
+            h.decision.update(verdict='UNSUPPORTED', visible_answerability=False,
+                failure_report={'scope': 'QUESTIONS', 'level_reason': None, 'reserve_usable': False,
+                                'items': [{'id': 'Q1', 'reason': 'UNANSWERABLE'}]})
+            h.decision['questions'][0]['visible_answerable'] = False
+            response = h.generate()
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(len(h.calls), 2)
+        self.assertIsNone(h.row)
+
+    def test_reading_level_rejection_makes_no_item_retry(self):
+        with Harness('C1') as h:
+            h.decision.update(verdict='UNSUPPORTED', cefr_suitable=False,
+                failure_report={'scope': 'SET', 'level_reason': 'CEFR_TOO_EASY', 'items': [], 'reserve_usable': False})
+
+            response = h.generate()
+
+            self.assertEqual(response.status_code, 422, response.text)
+            self.assertEqual(response.json()['detail']['reason_code'], 'CEFR_TOO_EASY')
+            self.assertEqual(len(h.calls), 2)
+            self.assertIsNone(h.row)
+
     def test_scaffolding_scores_use_the_verified_cefr_and_keep_question_history(self):
         from app.services import exercise_design
 

@@ -160,7 +160,7 @@ def _production_summary(trace, railway_id):
         finish_reason = (feedback[-1].get('finish_reason')
                          if feedback and feedback[-1].get('attempt') == latest.get('number') else None)
 
-    if error_code in EVALUATION_COORDINATION_MESSAGES:
+    if error_code in EVALUATION_COORDINATION_MESSAGES and error_code != 'speaking_feedback_retryable':
         reason_code = error_code
     elif stage == 'PERSISTENCE':
         reason_code = 'PERSISTENCE_FAILED'

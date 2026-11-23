@@ -1,10 +1,11 @@
 export type ErrorCode = "ACTION_REQUIRED" | "ACCESS_DENIED" | "NOT_FOUND" | "VALIDATION" | "TEMPORARY_SERVICE" | "NETWORK" | "TIMEOUT"
-  | "EVALUATION_BUSY" | "EVALUATION_UNCERTAIN" | "EVALUATION_RETRY_REQUIRED" | "EVALUATION_UNAVAILABLE" | "EVALUATION_CONFLICT";
+  | "GENERATION_REJECTED" | "EVALUATION_BUSY" | "EVALUATION_UNCERTAIN" | "EVALUATION_RETRY_REQUIRED" | "EVALUATION_UNAVAILABLE" | "EVALUATION_CONFLICT";
 const messages: Record<ErrorCode, string> = {
   ACTION_REQUIRED: "Your English level has not been assigned yet. Please contact your administrator before starting practice.",
   ACCESS_DENIED: "You do not have permission to access this resource.",
   NOT_FOUND: "This item is no longer available.",
   VALIDATION: "Please check the information and try again.",
+  GENERATION_REJECTED: "Could not prepare a valid exercise from this material. Start a new practice or ask your teacher to check the material.",
   TEMPORARY_SERVICE: "We couldn't complete this right now. Please try again.",
   NETWORK: "Unable to connect. Check your connection and try again.",
   TIMEOUT: "This is taking longer than expected. Please try again.",
@@ -37,6 +38,20 @@ export function safeError(error: unknown, status?: number, retryAfter?: string |
   if (status === 409 && backendCode === "evaluation_in_progress") return new UserSafeError("EVALUATION_BUSY", status, undefined, retryDelay(retryAfter));
   if (status === 409 && backendCode === "evaluation_recovery_required") return new UserSafeError("EVALUATION_UNCERTAIN", status);
   if (status === 409 && backendCode === "evaluation_retry_required") return new UserSafeError("EVALUATION_RETRY_REQUIRED", status);
+  if (status === 422 && backendCode === "speaking_feedback_retryable") return new UserSafeError("EVALUATION_RETRY_REQUIRED", status, "Speaking feedback could not be verified. Your transcript is saved. Check evaluation status to retry.");
+  if (status === 422 && backendCode === "generation_invalid") {
+    const reason = (detail as { reason_code?: unknown })?.reason_code;
+    switch (reason) {
+      case "CEFR_TOO_EASY": return new UserSafeError("GENERATION_REJECTED", status, "The draft was too easy for your current level. Start a new practice or ask your teacher for suitable material.");
+      case "CEFR_TOO_HARD": return new UserSafeError("GENERATION_REJECTED", status, "The draft was too difficult for your current level. Start a new practice or ask your teacher for suitable material.");
+      case "CEFR_MISMATCH": return new UserSafeError("GENERATION_REJECTED", status, "The draft did not match your current level. Start a new practice or ask your teacher to check the material.");
+      case "EVIDENCE_NOT_IN_PASSAGE": return new UserSafeError("GENERATION_REJECTED", status, "A Reading answer could not be supported by the displayed passage. Please start a new practice.");
+      case "SCRIPT_INCOMPLETE_SENTENCE": return new UserSafeError("GENERATION_REJECTED", status, "The Listening script ended before it was complete. Please start a new practice.");
+      case "SCRIPT_DIALOGUE_FORMAT": return new UserSafeError("GENERATION_REJECTED", status, "The Listening dialogue could not be prepared for audio. Please start a new practice.");
+      case "QUESTION_REPAIR_FAILED": return new UserSafeError("GENERATION_REJECTED", status, "The replacement questions could not be verified. Please start a new practice.");
+      default: return new UserSafeError("GENERATION_REJECTED", status);
+    }
+  }
   if (status === 409 && backendCode === "evaluation_context_changed") return new UserSafeError("EVALUATION_CONFLICT", status);
   if (status === 503 && backendCode === "evaluation_coordination_unavailable") return new UserSafeError("EVALUATION_UNAVAILABLE", status);
   if (status === 503 && backendCode === "panelist_saved_only") return new UserSafeError("TEMPORARY_SERVICE", status, "This demo only supports saved results. Open History to view completed practice.");
@@ -45,7 +60,7 @@ export function safeError(error: unknown, status?: number, retryAfter?: string |
   if (status === 409 && backendCode === "generation_in_progress") return new UserSafeError("VALIDATION", status, "This exercise is already being prepared. Wait, then retry this same practice.");
   if (status === 409 && backendCode === "speaking_generation_recovery_required") return new UserSafeError("VALIDATION", status, "Speaking generation needs recovery. Check History for a saved result or contact support before starting another attempt.");
   if (status === 409 && backendCode === "speaking_generation_pending") return new UserSafeError("VALIDATION", status, "An unfinished Speaking practice exists. Choose Resume or Start New.");
-  if (status === 409 && backendCode === "generation_recovery_required") return new UserSafeError("VALIDATION", status, "This attempt cannot safely generate again. Check History, or return to Practice and explicitly start a new exercise.");
+  if (status === 409 && backendCode === "generation_recovery_required") return new UserSafeError("GENERATION_REJECTED", status, "This attempt cannot safely generate again. Check History, or return to Practice and explicitly start a new exercise.");
   if ((status === 503 || status === 504) && ["generation_coordination_unavailable", "generation_claim_lost", "generation_deadline"].includes(backendCode as string)) return new UserSafeError("TEMPORARY_SERVICE", status, "This attempt stopped safely. Check History, then retry the same practice to check its status. A new exercise must be started explicitly.");
   const message = typeof detail === "string" ? detail : typeof (detail as any)?.message === "string" ? (detail as any).message : typeof value?.message === "string" ? value.message : "";
   if (/writing assessment could not be completed reliably/i.test(message)) return new UserSafeError("TEMPORARY_SERVICE", status, "Your Writing evaluation could not be completed reliably. Your text is still here; please retry when you are ready.");

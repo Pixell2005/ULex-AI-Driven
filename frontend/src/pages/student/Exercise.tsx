@@ -1,7 +1,7 @@
 import ReadingWorkspace from "../../components/ReadingWorkspace";
 import ExerciseGenerating from "../../components/ExerciseGenerating";
 import ExerciseText from "../../components/ExerciseText";
-import { evaluationWaitMs, safeError, userError } from "../../lib/errors";
+import { evaluationWaitMs, safeError, userError, UserSafeError } from "../../lib/errors";
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, type ReactNode } from "react";
 import { useNavigate, useLocation, useParams } from "react-router";
 import { ArrowLeft, ArrowRight, Play, Pause, Mic, Square, RotateCcw, Clock, Volume2, Loader2, AlertCircle } from "lucide-react";
@@ -43,11 +43,10 @@ function ExerciseSession() {
   // ── AI exercise state ──────────────────────────────────────────────────────
   const [aiExercise, setAiExercise] = useState<ExerciseResponse | null>(null);
   const [aiLoading, setAiLoading] = useState(true);
-  const [aiError, setAiError] = useState("");
+  const [aiError, setAiError] = useState<UserSafeError | null>(null);
   const [generationAttempt, setGenerationAttempt] = useState(0);
   const level = user?.level ?? "";
   const productive = skill === "writing" || skill === "speaking";
-  const missingLevelMessage = "Your English level has not been assigned yet. Please contact your administrator before starting practice.";
   const [fallbackActionId] = useState(() => crypto.randomUUID());
   const routeActionId = location.state?.practiceActionId;
   const practiceActionId = routeActionId ?? fallbackActionId;
@@ -318,19 +317,26 @@ function ExerciseSession() {
       return;
     }
     if (!materialId) {
-      setAiError("Material ID is missing. Please navigate back and select a material.");
+      setAiError(new UserSafeError("NOT_FOUND", undefined, "Material ID is missing. Please navigate back and select a material."));
       setAiLoading(false);
       return;
     }
 
-    if (!level && skill !== "speaking") { setAiError(missingLevelMessage); setAiLoading(false); return; }
+    if (!level && skill !== "speaking") {
+      setAiError(new UserSafeError("ACTION_REQUIRED"));
+      setAiLoading(false);
+      return;
+    }
     let active = true;
     setAiLoading(true);
-    setAiError("");
+    setAiError(null);
 
     setSpeakingPhase("NEW");
     async function openExercise() {
-      if (!level) { setAiError(missingLevelMessage); return null; }
+      if (!level) {
+        setAiError(new UserSafeError("ACTION_REQUIRED"));
+        return null;
+      }
       if (skill === "speaking") {
         const action = await freshStart!(materialId!);
         if (!active) return null;
@@ -375,7 +381,7 @@ function ExerciseSession() {
         }
       })
       .catch((err: Error) => {
-        if (active) setAiError(userError(err));
+        if (active) setAiError(safeError(err));
       })
       .finally(() => {
         if (active) setAiLoading(false);
@@ -526,6 +532,7 @@ function ExerciseSession() {
   }
 
   if (aiError || !aiExercise) {
+    const backToPractice = aiError?.code === "ACTION_REQUIRED" || aiError?.code === "GENERATION_REJECTED";
     return renderExercise((
       <div className="max-w-2xl mx-auto pb-16">
         <Header />
@@ -534,14 +541,14 @@ function ExerciseSession() {
             <AlertCircle size={20} className="text-red-500 flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-700 text-red-700 mb-1">Could not generate exercise</p>
-              <p className="text-sm text-red-600 leading-relaxed">{aiError || "Unknown error."}</p>
-              {aiError !== missingLevelMessage && <button onClick={() => setGenerationAttempt(value => value + 1)}
+              <p className="text-sm text-red-600 leading-relaxed">{aiError?.message || "Unknown error."}</p>
+              {!backToPractice && <button onClick={() => setGenerationAttempt(value => value + 1)}
                 className="mt-4 mr-4 text-sm font-700 text-red-600 underline">Retry</button>}
               <button
-                onClick={() => aiError === missingLevelMessage ? navigate("/student/practice") : navigate(-1)}
+                onClick={() => backToPractice ? navigate("/student/practice") : navigate(-1)}
                 className="mt-4 text-sm font-700 text-red-600 underline"
               >
-                {aiError === missingLevelMessage ? "Back to Practice" : "Go back"}
+                {backToPractice ? "Back to Practice" : "Go back"}
               </button>
             </div>
           </div>

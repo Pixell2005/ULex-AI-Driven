@@ -1,8 +1,8 @@
 """Whole spoken-script format, distinct from selecting an excerpt out of a PDF.
 
-Never skip pieces or rewrite text. Semantic coherence, source facts and answer
-support still require the native PDF Verifier. This is not an English grammar
-certificate. Legacy source-selection heuristics remain in listening_source.
+Validation visits every supplied piece. Generation can recover an exact complete
+prefix before checking it again. Semantic coherence, source facts and answer
+support still require the native PDF Verifier.
 """
 import re
 import unicodedata
@@ -25,7 +25,8 @@ _MARKUP = re.compile(r'^\s*(?:#{1,6}\s|```|[-*\u2022]\s|\d+[.)]\s|[A-Da-d][.)]\s
 
 
 class ScriptInvalid(ValueError):
-    def __init__(self, reason, *, parser_reason=None):
+    def __init__(self, reason, *, parser_reason=None, tail_start=None):
+        self.tail_start = tail_start
         self.script_reason = reason if reason in REASONS else 'SCRIPT_INCOMPLETE_SENTENCE'
         self.script_parser_reason = parser_reason if parser_reason in PARSER_REASONS else None
         # Preserve the existing parent diagnostic classification.
@@ -109,8 +110,21 @@ def _units(text, *, legacy_language=True):
             while cursor < right and text[cursor].isspace(): cursor += 1
         if cursor < right:
             detail = 'PENDING_AT_PARAGRAPH' if boundary.start() < len(text) else 'TRAILING_UNTERMINATED_TEXT'
-            raise ScriptInvalid('SCRIPT_INCOMPLETE_SENTENCE', parser_reason=detail)
+            raise ScriptInvalid('SCRIPT_INCOMPLETE_SENTENCE', parser_reason=detail,
+                                tail_start=cursor if detail == 'TRAILING_UNTERMINATED_TEXT' else None)
     return units
+
+
+def without_incomplete_tail(script, turns):
+    """Keep the exact prefix ending at a complete sentence in the last spoken piece."""
+    last_piece = turns[-1].text if turns else script
+    try:
+        _units(last_piece, legacy_language=False)
+    except ScriptInvalid as error:
+        if error.tail_start:
+            start = len(script.rstrip()) - len(last_piece) if turns else 0
+            return script[:start + error.tail_start].rstrip()
+    return None
 
 
 def inspect_script(script, *, legacy_language=True):

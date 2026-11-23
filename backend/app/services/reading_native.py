@@ -3,6 +3,7 @@
 Private instruction envelope is persisted in the existing generation action.
 Visible passage and semantic review metadata retain migration 008 contracts.
 """
+import asyncio
 import base64
 import hashlib
 import json
@@ -11,13 +12,23 @@ from typing import Any, Dict
 
 from app.core.config import settings
 from app.core import generation_diagnostics as diag
+from app.core.generation_failures import GenerationRejected
 from app.core.reading_generation_diagnostics import observe, reason
 from app.services.exercise_design import LEVELS, ExerciseData, ExerciseQuestion, difficulty_band
 from app.services.writing_pdf import validate_pdf, obj, string
 from app.services.listening_native import _vary_option_positions, private_transport, digest, strict
 from app.services import semantic_review_contract as review_contract
-from app.services.generation_format import canonical_candidate, unfinished_at_limit
+from app.services.generation_format import (
+    AUTHOR_RESERVE, REVIEW_RESERVE, canonical_candidate, exact_evidence, selected_question_rows,
+    split_draft_questions, unfinished_at_limit,
+)
 from app.services.generation_pedagogy import policy, instructions as pedagogical_instructions
+from app.services.generation_repair import (
+    AUTHOR_REPAIR, REVIEW_FAILURE, can_repair_before_deadline, deadline_for_recovery, level_failure,
+    observe_failure_scope, plan_repair,
+    remaining_recovery_time,
+    replacement_schema, review_properties,
+)
 
 PASSAGE_MAX_CHARS = 3000
 PREFIX='ULEX_READING_NATIVE_V1:'
@@ -39,7 +50,7 @@ def draft_schema(level):
     question = obj({**QUESTION['properties'],
                     'type': {'type': 'string', 'enum': list(LEVELS[level][1])}})
     return obj({**SCHEMA['properties'],
-                'questions': {**SCHEMA['properties']['questions'], 'items': question}})
+                'questions': {**SCHEMA['properties']['questions'], 'maxItems': 6, 'items': question}})
 
 
 def model(role):
@@ -61,17 +72,43 @@ def fetch(path):
     with private_transport(): return private_pdf_fetch(path)
 
 
+def _validate_question(question, level, passage, identifier):
+    if (type(question) is not dict or question.keys() != QUESTION['properties'].keys() or
+            question['id'] != identifier or question['type'] not in LEVELS[level][1]):
+        raise ValueError('Invalid Reading question identity.')
+    text(question['question'], 500)
+    text(question['evidence'], 3000)
+    if question['evidence'] not in passage:
+        raise ValueError('Reading evidence must occur in the visible passage.')
+    key, options = question['correct_index'], question['options']
+    if type(key) is not int or not 0 <= key < 4 or type(options) is not list or len(options) != 4:
+        raise ValueError('Invalid Reading key.')
+    for option in options:
+        text(option, 250)
+    if len({option.strip().casefold() for option in options}) != 4:
+        raise ValueError('Duplicate Reading options.')
+
+
 def questions(value):
-    rows=value['questions'];level=value['level'];passage=value['passage']
-    if type(rows) is not list or len(rows)!=5: raise ValueError('Invalid Reading question count.')
-    for i,q in enumerate(rows):
-        if type(q) is not dict or set(q)!=set(QUESTION['properties']) or q['id']!=f'Q{i+1}' or q['type'] not in LEVELS[level][1]: raise ValueError('Invalid Reading question identity.')
-        text(q['question'],500);text(q['evidence'],3000)
-        if q['evidence'] not in passage: raise ValueError('Reading evidence must occur in the visible passage.')
-        if type(q['correct_index']) is not int or not 0<=q['correct_index']<4 or type(q['options']) is not list or len(q['options'])!=4: raise ValueError('Invalid Reading key.')
-        for option in q['options']: text(option,250)
-        if len({o.strip().casefold() for o in q['options']})!=4: raise ValueError('Duplicate Reading options.')
-    if len({q['question'].strip().casefold() for q in rows})!=5: raise ValueError('Duplicate Reading questions.')
+    rows = value['questions']
+    if type(rows) is not list or len(rows) != 5:
+        raise ValueError('Invalid Reading question count.')
+    for index, question in enumerate(rows, start=1):
+        _validate_question(question, value['level'], value['passage'], f'Q{index}')
+    if len({row['question'].strip().casefold() for row in rows}) != 5:
+        raise ValueError('Duplicate Reading questions.')
+
+
+def _usable_reserve(reserve, value):
+    if reserve is None:
+        return None
+    try:
+        _validate_question(reserve, value['level'], value['passage'], 'Q6')
+    except ValueError:
+        return None
+    if any(row['question'].strip().casefold() == reserve['question'].strip().casefold() for row in value['questions']):
+        return None
+    return reserve
 
 
 def validate(value,*,approved=True,saved=False):
@@ -124,13 +161,17 @@ def public_response(response):
         'reading_task':{'version':1,'kind':'MODEL_PARAPHRASE','objective':value['objective']}}
 
 
-async def request(client,content,role,prompt,packet,schema):
+async def request(client,content,role,prompt,packet,schema, *, repair=False):
+    name = 'repair' if repair else role
+    limit = 3000 if repair else (7500 if role == 'generation' else 6000)
+    parts = [{'type': 'input_text', 'text': json.dumps(packet, ensure_ascii=False)}]
+    if not repair:
+        parts.insert(0, {'type': 'input_file', 'filename': 'material.pdf',
+                         'file_data': 'data:application/pdf;base64,' + base64.b64encode(content).decode('ascii')})
     payload={'model':model(role),'store':False,'truncation':'disabled','reasoning':{'effort':'low'},
-        'max_output_tokens':7500 if role=='generation' else 6000,'instructions':prompt,
-        'input':[{'role':'user','content':[{'type':'input_file','filename':'material.pdf',
-            'file_data':'data:application/pdf;base64,'+base64.b64encode(content).decode('ascii')},
-            {'type':'input_text','text':json.dumps(packet,ensure_ascii=False)}]}],
-        'text':{'format':{'type':'json_schema','name':'ulex_reading_pdf_'+role+'_v1','strict':True,'schema':schema}}}
+        'max_output_tokens':limit,'instructions':prompt,
+        'input':[{'role':'user','content':parts}],
+        'text':{'format':{'type':'json_schema','name':'ulex_reading_pdf_'+name+'_v1','strict':True,'schema':schema}}}
     try:
         diag.stage('PROVIDER_CALL')
         observe('call',role=role)
@@ -180,13 +221,21 @@ async def request(client,content,role,prompt,packet,schema):
     return parsed
 
 
-def verified(value,data):
+def verified(value, data, reserve=None):
     diag.stage('VERIFIER_CONTRACT')
-    if type(data) is not dict or set(data)!=set(VERDICT['properties']) or data['verdict'] not in ('SUPPORTED','UNSUPPORTED','UNCERTAIN') or any(type(data[k]) is not bool for k in CHECKS): raise ValueError('Invalid Reading verdict.')
-    rows=data['questions']
-    if type(rows) is not list or len(rows)!=5:raise ValueError('Invalid Reading verdict count.')
-    for i,r in enumerate(rows):
-        if type(r) is not dict or set(r)!=set(VERDICT['properties']['questions']['items']['properties']) or r['id']!=f'Q{i+1}' or any(type(r[k]) is not bool for k in ('supported','visible_answerable')):raise ValueError('Invalid Reading verdict identity.')
+    fields = review_properties(VERDICT['properties'], reserve)
+    if (type(data) is not dict or data.keys() - {'failure_report'} != fields.keys() - {'failure_report'} or
+            data['verdict'] not in ('SUPPORTED', 'UNSUPPORTED', 'UNCERTAIN') or
+            any(type(data[key]) is not bool for key in CHECKS)):
+        raise ValueError('Invalid Reading verdict.')
+    rows = data['questions']
+    if type(rows) is not list or len(rows) != 5:
+        raise ValueError('Invalid Reading verdict count.')
+    selected = selected_question_rows(value['questions'], reserve, data.get('replaced_question_id'))
+    for question, row in zip(selected, rows):
+        if (type(row) is not dict or row.keys() != fields['questions']['items']['properties'].keys() or
+                row['id'] != question['id'] or any(type(row[key]) is not bool for key in ('supported', 'visible_answerable'))):
+            raise ValueError('Invalid Reading verdict identity.')
     failed=[k for k in CHECKS if not data[k]]
     if not all(r['supported'] for r in rows):failed.append('QUESTION_UNSUPPORTED')
     if not all(r['visible_answerable'] for r in rows):failed.append('QUESTION_UNANSWERABLE')
@@ -195,18 +244,87 @@ def verified(value,data):
     diag.stage('VERIFIER_VERDICT')
     observe('verdict',status=data['verdict'],failed_checks=failed,question_index=question_index)
     if data['verdict']!='SUPPORTED' or not all(data[k] for k in CHECKS) or not all(r['supported'] and r['visible_answerable'] for r in rows):
+        observe_failure_scope(data)
         observe('rejection',code='VERIFIER_REJECTED')
         return None
     diag.stage('FINAL_SET_VALIDATION')
     reviews=[]
-    for q,r in zip(value['questions'],rows):
+    for q,r in zip(selected,rows):
         question=ExerciseQuestion(q['question'],q['options'],q['correct_index'],q['type'],'standard',{'quote':q['evidence']})
         reviews.append(review_contract.metadata(question,r['correct_answer_explanation'],r['option_assessments'],
             review_contract.provenance(value['passage'],q['evidence'],q['type']),version=review_contract.WRITE_VERSION))
-    return validate({**value,'reviews':reviews})
+    final_questions = [{**question, 'id': f'Q{index}'} for index, question in enumerate(selected, start=1)]
+    return validate({**value,'questions':final_questions,'reviews':reviews})
 
 
-async def generate(content,level,identity,recent=None,scores=None):
+def _validate_initial(value, reserve):
+    try:
+        value = validate(value, approved=False)
+    except ValueError as exc:
+        if reason(exc) != 'EVIDENCE_NOT_IN_PASSAGE':
+            raise
+        rows, passage = value['questions'], value['passage']
+        if not all(type(row) is dict and type(row.get('question')) is str and
+                   type(row.get('evidence')) is str for row in rows):
+            raise
+        reserve = _usable_reserve(reserve, value)
+        missing = [i for i, row in enumerate(rows) if row['evidence'] not in passage]
+        if reserve is None or len(missing) != 1:
+            raise GenerationRejected('EVIDENCE_NOT_IN_PASSAGE') from None
+        index = missing[0]
+        rows = rows.copy()
+        rows[index] = {**reserve, 'id': f'Q{index + 1}'}
+        return validate({**value, 'questions': rows}, approved=False), None
+    return value, _usable_reserve(reserve, value)
+
+
+async def _review_draft(client, content, prompt, packet, value, reserve=None):
+    questions = value['questions']
+    if reserve is not None:
+        questions = [*questions, reserve]
+        prompt += REVIEW_RESERVE
+    schema = obj(review_properties(VERDICT['properties'], reserve))
+    candidate = {'objective': value['objective'], 'passage': value['passage'], 'questions': questions}
+    decision = await request(client, content, 'verifier', prompt + REVIEW_FAILURE,
+                             {**packet, 'candidate': candidate}, schema)
+    return verified(value, decision, reserve), decision
+
+
+async def _repair_questions(client, content, verifier, packet, value, plan, deadline):
+    diag.begin_attempt(2)
+    observe('attempt')
+    try:
+        async with asyncio.timeout(remaining_recovery_time(deadline)):
+            rows = {}
+            if plan.items:
+                question_fields = draft_schema(value['level'])['properties']['questions']['items']['properties']
+                schema = replacement_schema(question_fields, plan.items, obj)
+                replacement = await request(
+                    client, content, 'generation', AUTHOR_REPAIR + pedagogical_instructions('reading'),
+                    {**packet, 'passage': value['passage'], 'replace': list(plan.items),
+                     'kept_questions': list(plan.keep.values())}, schema, repair=True,
+                )
+                diag.stage('CANDIDATE_VALIDATION')
+                for qid, question in plan.batch(replacement).items():
+                    quote = exact_evidence(value['passage'], question.get('evidence'))
+                    question = {**question, 'evidence': quote}
+                    _validate_question(question, value['level'], value['passage'], qid)
+                    rows[qid] = question
+            candidate = validate({**value, 'questions': plan.assemble(rows)}, approved=False)
+            observe('schema', status='PASS')
+            approved, decision = await _review_draft(client, content, verifier, packet, candidate)
+            if approved is None:
+                raise GenerationRejected(level_failure(decision) or 'QUESTION_REPAIR_FAILED')
+            return approved
+    except (ValueError, TypeError, KeyError, TimeoutError) as exc:
+        observe('rejection', code=reason(exc))
+        if isinstance(exc, GenerationRejected):
+            raise
+        raise GenerationRejected('QUESTION_REPAIR_FAILED') from None
+
+
+async def generate(content,level,identity,recent=None,scores=None, *, repair_deadline=None):
+    repair_deadline = repair_deadline if repair_deadline is not None else deadline_for_recovery()
     validate_pdf(content)
     if level not in LEVELS:raise ValueError('Invalid Reading CEFR.')
     if type(identity) is not dict or set(identity)!={'owner','classroom','chapter','material','action'}:raise ValueError('Invalid Reading identity fields.')
@@ -222,7 +340,7 @@ async def generate(content,level,identity,recent=None,scores=None):
         'Write one coherent student-visible passage and an objective. Aim for at most 2500 characters for the passage. '
         'Finish the passage with a complete sentence before writing questions. If it grows too long, rewrite it more concisely '
         'while preserving the source relationships, qualifications and details needed to answer. Adapt vocabulary, syntax and reasoning to CEFR. '
-        'Generate exactly five distinct questions Q1-Q5 with four distinct options and exactly one defensible key each. '
+        'Generate five distinct primary questions Q1-Q5 with four distinct options and exactly one defensible key each. '
         'Choose suitable types from allowed_types based on this material; do NOT force every type or a fixed category distribution. '
         'Do not refer to option letters, positions, or all or none of the above. The server will reorder choices. '
         'Every question, key and inference MUST be answerable from the exact displayed passage alone, not private PDF facts. '
@@ -236,31 +354,43 @@ async def generate(content,level,identity,recent=None,scores=None):
         'Check question type, CEFR, clarity, duplicates, Reading suitability and all source/visible-answerability obligations. '
         'Reject position-dependent wording and assess the exact displayed order. '
         'Write concise public teaching explanations for the accepted answer and each option, never private reasoning or scratchpads. '
-        'Do not repair candidates. Reject UNCERTAIN rather than filling evidence gaps. '+review_contract.WRITE_INSTRUCTIONS)
+        'Keep the passage and every proposed question unchanged. Reject UNCERTAIN rather than filling evidence gaps. '
+        + review_contract.WRITE_INSTRUCTIONS)
+    prompt += AUTHOR_RESERVE + ' Use ID Q6 for the reserve if you include it.'
     prompt+=pedagogical_instructions('reading')
     verifier+=pedagogical_instructions('reading',verifier=True)
-    pedagogy=policy('reading',level)
+    packet = {'level': level, 'level_rule': LEVELS[level][0], 'allowed_types': LEVELS[level][1],
+              'pedagogy': policy('reading', level)}
     try:
         diag.begin_attempt(1)
         observe('attempt')
         try:
-            candidate=await request(client,content,'generation',prompt,{'level':level,'level_rule':LEVELS[level][0],
-                'allowed_types':LEVELS[level][1],'difficulty_band':difficulty_band(scores or []),'recent_questions':(recent or [])[:20],
-                'pedagogy':pedagogy},draft_schema(level))
+            candidate=await request(client,content,'generation',prompt,{**packet,
+                'difficulty_band':difficulty_band(scores or []),'recent_questions':(recent or [])[:20]},draft_schema(level))
             diag.stage('CANDIDATE_VALIDATION')
             if type(candidate) is not dict or set(candidate)!=set(SCHEMA['properties']):
                 observe('schema',status='FAIL')
                 raise ValueError('Invalid Reading candidate.')
             observe('schema',status='PASS')
             candidate=canonical_candidate(candidate,'passage')
-            value=validate({'version':1,**identity,'level':level,'source':{'kind':'NATIVE_PDF','sha256':digest(content),'byte_count':len(content)},**candidate},approved=False)
+            candidate['questions'], reserve = split_draft_questions(candidate['questions'])
+            value, reserve = _validate_initial({
+                'version':1, **identity, 'level':level,
+                'source':{'kind':'NATIVE_PDF','sha256':digest(content),'byte_count':len(content)}, **candidate,
+            }, reserve)
             if unfinished_at_limit(value['passage'], PASSAGE_MAX_CHARS):
                 raise ValueError('Reading passage ends abruptly at the character limit.')
             value=_vary_option_positions(value,include_explanations=False)
-            candidate={**candidate,'questions':value['questions']}
-            decision=await request(client,content,'verifier',verifier,{'level':level,'level_rule':LEVELS[level][0],
-                'allowed_types':LEVELS[level][1],'pedagogy':pedagogy,'candidate':candidate},VERDICT)
-            value=verified(value,decision)
+            approved, decision = await _review_draft(client, content, verifier, packet, value, reserve)
+            if approved is None and can_repair_before_deadline(repair_deadline):
+                plan = plan_repair(decision, value['questions'], reserve, source_ok=all(
+                    decision[key] for key in ('pdf_support', 'passage_accurate', 'reading_suitable')),
+                    answerable_flag='visible_answerable')
+                if plan is not None:
+                    approved = await _repair_questions(client, content, verifier, packet, value, plan, repair_deadline)
+            if approved is None and (level_reason := level_failure(decision)):
+                raise GenerationRejected(level_reason)
+            value = approved
             if value is not None:
                 result=ExerciseData('',encode(value),None,None,value['passage'],None)
                 result.questions=[ExerciseQuestion(q['question'],q['options'],q['correct_index'],q['type'],'standard',{'quote':q['evidence']},m) for q,m in zip(value['questions'],value['reviews'])]
@@ -268,6 +398,8 @@ async def generate(content,level,identity,recent=None,scores=None):
                 return result
         except (ValueError,TypeError,KeyError) as exc:
             observe('rejection',code=reason(exc))
+            if isinstance(exc, GenerationRejected):
+                raise
         raise ValueError('No grounded, student-answerable Reading task could be prepared.') from None
     finally:await close_client(client)
 

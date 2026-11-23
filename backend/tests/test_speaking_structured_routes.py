@@ -114,6 +114,8 @@ class RouteTests(unittest.TestCase):
                 else:h.write_mode='fail'
                 result=h.evaluate();self.assertEqual(result.status_code,503 if mode=='write' else 422,result.text)
                 self.assertEqual(h.row,original);self.assertEqual(h.completed,0)
+                if mode in ('parse', 'verifier'):
+                    self.assertEqual(result.json()['detail']['code'], 'speaking_feedback_retryable')
                 expected=2 if mode=='parse' else 4 if mode=='verifier' else 2
                 actual=h.snapshot()['calls'];self.assertEqual(actual['evaluation']+actual['feedback_verifier'],expected)
 

@@ -49,6 +49,45 @@ def canonical_candidate(candidate, field):
         for q in candidate['questions']]}
 
 
+AUTHOR_RESERVE = (
+    ' After the five primary questions, append one distinct sixth question as a reserve if the same material supports '
+    'another answerable question at the requested CEFR. Select the exact supporting excerpt before drafting the reserve. '
+    'Apply the same requirements to the reserve. Otherwise return five.'
+)
+
+REVIEW_RESERVE = (
+    ' The first five questions are primary; Q6 is the reserve. Check the five primary questions first. '
+    'Keep them if all pass. Substitute Q6 only if exactly one primary item fails and the resulting set of five '
+    'passes every check, including CEFR. Set replaced_question_id to the ID of that primary item, or null if keeping '
+    'the primary set. Return five question reviews in final slot order, using the assigned IDs, including Q6 in a '
+    'replaced slot. Base all flags, answers, and explanations on this final set. If there is no passing set, '
+    'return UNSUPPORTED or UNCERTAIN, with replaced_question_id null and the original five IDs.'
+)
+
+
+def split_draft_questions(rows):
+    if type(rows) is list and len(rows) == 6:
+        return rows[:5], rows[5]
+    return rows, None
+
+
+def reserve_review_fields(fields, reserve):
+    if reserve is None:
+        return fields
+    return {**fields, 'replaced_question_id': {
+        'type': ['string', 'null'],
+        'enum': [None, 'Q1', 'Q2', 'Q3', 'Q4', 'Q5'],
+    }}
+
+
+def selected_question_rows(primary, reserve, replaced_id):
+    if replaced_id is None:
+        return primary
+    if reserve is None or not any(row['id'] == replaced_id for row in primary):
+        raise ValueError('Invalid reserve question selection.')
+    return [reserve if row['id'] == replaced_id else row for row in primary]
+
+
 def unnumbered_requirements(rows):
     """Strip only a complete sequential 1..N list with explicit whitespace.
 

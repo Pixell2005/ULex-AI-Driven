@@ -10,6 +10,7 @@ import re
 import threading
 import uuid
 from app.core import deep_generation_diagnostics as deep
+from app.core.generation_failures import GENERATION_FAILURE_MESSAGES
 
 STAGES = frozenset('REQUEST_RECEIVED REQUEST_VALIDATION MATERIAL_VALIDATION MATERIAL_LOAD AUTHORIZATION PROFILE_VALIDATION ACTION_RECOVERY HISTORY_LOAD MATERIAL_LOCATOR PDF_EXTRACTION EMPTY_SOURCE SOURCE_WINDOW PROVIDER_SETUP PROVIDER_CALL PROVIDER_ENVELOPE CANDIDATE_PARSE CANDIDATE_VALIDATION FINAL_SET_VALIDATION SEMANTIC_VERIFIER HISTORY_PREFERENCE PERSISTENCE SUCCESS'.split())
 CATEGORIES = frozenset('READING_PASSAGE_NOT_SUITABLE READING_TASK_INSTRUCTION_QUESTION INVALID_STRUCTURE INVALID_REFERENCE PROVIDER_CONTRACT_FAILURE INVALID_QUESTION_COUNT INVALID_OPTIONS INVALID_CORRECT_INDEX EVIDENCE_NOT_IN_SOURCE EVIDENCE_NOT_IN_PASSAGE ANSWER_NOT_SUPPORTED NEGATION_MISMATCH QUESTION_NOT_RELEVANT BLUEPRINT_MISMATCH DIFFICULTY_MISMATCH DUPLICATE_WITHIN_SET MALFORMED_PROVIDER_ENVELOPE OTHER_VALIDATION_FAILURE'.split())
@@ -244,6 +245,13 @@ class Trace:
             elif key == 'skill' and value in ('reading','listening','writing','speaking'):
                 self.data[key] = value
             elif key == 'cefr' and value in ('A1','A2','B1','B2','C1','C2'):
+                self.data[key] = value
+            elif key == 'verifier_failure_scope':
+                if type(value) is str and value in ('QUESTIONS', 'TEXT', 'SET', 'SOURCE', 'UNKNOWN'):
+                    self.data[key] = value
+                else:
+                    self.data.pop(key, None)
+            elif key == 'generation_failure_reason' and type(value) is str and value in GENERATION_FAILURE_MESSAGES:
                 self.data[key] = value
             elif key in ('extracted_characters','window_start','window_end','window_length','history_sessions','history_questions','history_scores') and type(value) is int:
                 self.data[key] = max(0, min(value, 1000000))
@@ -507,6 +515,8 @@ def _production_summary(trace, railway_request_id):
             if stage_name == 'VERIFIER_VERDICT':
                 verifier_details['failed_checks'] = _safe_failed_checks(
                     attempt.get('verifier_failed_check_category'), allowed_checks)
+                if 'verifier_failure_scope' in data:
+                    verifier_details['failure_scope'] = data['verifier_failure_scope']
             if skill == 'reading':
                 index = attempt.get('question_index')
                 if stage_name == 'VERIFIER_VERDICT' and type(index) is int and 0 <= index < 5:
@@ -548,6 +558,7 @@ def _production_summary(trace, railway_request_id):
         if candidate in reasons or candidate in ('TASK_INVALID', 'VERIFIER_CHECKS_FAILED'):
             reason = candidate
         verdict = facts.get('reported_verdict')
+    reason = data.get('generation_failure_reason', reason)
     if reason is None:
         reason = {
             'PROVIDER_SETUP': 'PROVIDER_SETUP_INVALID',

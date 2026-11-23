@@ -19,6 +19,20 @@ describe("Generation singleflight errors",()=>{
     expect(error.message).toContain("check its status");
     expect(error.message).not.toContain("PRIVATE");
   });
+  it("shows the allowlisted difficulty reason without using provider text", () => {
+    const error = safeError({ detail: { code: "generation_invalid", reason_code: "CEFR_TOO_EASY", message: "PRIVATE_UPSTREAM" } }, 422);
+    expect(error.code).toBe("GENERATION_REJECTED");
+    expect(error.message).toContain("too easy");
+    expect(error.message).not.toContain("PRIVATE");
+  });
+
+  it("uses the saved evaluation status path when Speaking feedback was rejected", () => {
+    const error = safeError({ detail: { code: "speaking_feedback_retryable", message: "PRIVATE_UPSTREAM" } }, 422);
+    expect(error.code).toBe("EVALUATION_RETRY_REQUIRED");
+    expect(error.message).toContain("transcript is saved");
+    expect(error.message).not.toContain("PRIVATE");
+  });
+
   it("does not let a claimed busy code hide authorization failure",()=>{
     expect(safeError({detail:{code:"generation_in_progress"}},403).code).toBe("ACCESS_DENIED");
   });
