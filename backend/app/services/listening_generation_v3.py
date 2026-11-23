@@ -4,14 +4,23 @@ import re
 import uuid
 
 from app.core import generation_diagnostics as diag, listening_metadata as metadata
+from app.core.generation_failures import GenerationRejected
 from app.core.listening_generation_diagnostics import observe, reason
 from app.services import listening_native as native
-from app.services.generation_format import exact_evidence
+from app.services.generation_format import (
+    AUTHOR_RESERVE, REVIEW_RESERVE, exact_evidence, selected_question_rows, split_draft_questions,
+)
 from app.services.generation_pedagogy import instructions, policy
+from app.services.generation_repair import (
+    AUTHOR_REPAIR, REVIEW_FAILURE, can_repair_before_deadline, deadline_for_recovery, level_failure,
+    observe_failure_scope, plan_repair,
+    remaining_recovery_time,
+    replacement_schema, review_properties,
+)
 from app.services.generation_singleflight import unavailable
 from app.services.listening_audio import MAX_TURNS, parse_turns
 from app.services.listening_source import MAX_SCRIPT_CHARS
-from app.services.listening_spoken import ScriptInvalid, script_shape
+from app.services.listening_spoken import ScriptInvalid, script_shape, without_incomplete_tail
 
 
 DRAFT_QUESTION = {key: schema for key, schema in native.QUESTION_CORE.items() if key != 'id'}
@@ -54,7 +63,7 @@ AUTHOR = (
     'The speaker markers will not be spoken. Aim for at most 2500 characters for the entire script, including server-rendered labels. '
     'Finish the script before drafting questions. If it grows too long, rewrite it more concisely while preserving the relationships '
     'and evidence needed for the requested CEFR. End the final paragraph or turn with a complete thought. '
-    'Write exactly five distinct ordinary multiple-choice questions using the allowed pedagogical types, '
+    'Write five distinct primary ordinary multiple-choice questions using the allowed pedagogical types, '
     'with four distinct plausible options and one intended key each. Use complete questions without gaps. '
     'Keep the spoken script complete with no blanks. '
     'Types may repeat only for different supported comprehension demands. All answers must follow from the actual speech alone. '
@@ -76,7 +85,7 @@ VERIFY = (
     'Reject nonsense, unjustified language switches, fragments, worksheet material and unsupported claims. '
     'Technical vocabulary, short contextual dialogue replies and legitimate names do not make an English script invalid. '
     'Judge all source claims against the PDF, but solve each question using only the audible segments, excluding speaker labels. '
-    'Require five ordinary multiple-choice questions without gaps. '
+    'Require five ordinary multiple-choice questions without gaps in the final set. '
     'The author key is withheld. Choose one independently defensible index and reject ambiguity or position-dependent wording. '
     f'{AUDIO_EVIDENCE}'
     'For each accepted question, return the zero-based evidence_segment and copy its supporting quote exactly. '
@@ -111,7 +120,7 @@ def _draft_schema(level):
     }
     return native.obj({
         'objective': native.string(400), 'script': {'anyOf': [native.string(MAX_SCRIPT_CHARS), dialogue]},
-        'questions': {'type': 'array', 'minItems': 5, 'maxItems': 5, 'items': native.obj({
+        'questions': {'type': 'array', 'minItems': 5, 'maxItems': 6, 'items': native.obj({
             **evidence, **DRAFT_QUESTION, 'type': {'type': 'string', 'enum': list(native.LEVELS[level][1])},
         })},
     })
@@ -137,6 +146,35 @@ def _render_draft_script(value):
     return native.text('\n'.join(lines), MAX_SCRIPT_CHARS)
 
 
+def _prepare_script(value):
+    script = _render_draft_script(value)
+    if '______' in script:
+        raise ValueError('Listening script must not contain a blank.')
+    length, ending = script_shape(script)
+    observe('script_length', code=length)
+    observe('script_ending', code=ending)
+    try:
+        turns = parse_turns(script)
+    except ValueError:
+        raise ScriptInvalid('SCRIPT_DIALOGUE_FORMAT') from None
+    if type(value) is str and turns:
+        speakers = {'Speaker 1', 'Speaker 2'}
+        if {turn.speaker for turn in turns} != speakers:
+            raise ScriptInvalid('SCRIPT_DIALOGUE_FORMAT')
+        script = _render_draft_script([{'speaker': int(turn.speaker[-1]), 'text': turn.text} for turn in turns])
+    try:
+        segments = native.spoken_segments(script, legacy=False)
+    except ScriptInvalid as exc:
+        if exc.script_parser_reason != 'TRAILING_UNTERMINATED_TEXT':
+            raise
+        trimmed = without_incomplete_tail(script, turns)
+        if trimmed is None:
+            raise
+        segments = native.spoken_segments(trimmed, legacy=False)
+        script = trimmed
+    return script, segments, parse_turns(script)
+
+
 def _audible_quote(segments, segment, evidence):
     if type(segment) is not int or not 0 <= segment < len(segments):
         raise ValueError('Invalid Listening evidence reference.')
@@ -146,34 +184,46 @@ def _audible_quote(segments, segment, evidence):
     return native.text(quote, 600)
 
 
-def _draft_questions(rows, fields, segments):
-    metadata.validation_stage('QUESTIONS')
-    if type(rows) is not list or len(rows) != 5:
-        raise ValueError('Invalid Listening questions.')
-    numbered = []
-    for index, row in enumerate(rows, start=1):
-        if type(row) is not dict or row.keys() != fields:
-            metadata.validation_stage('QUESTIONS', index)
-            raise ValueError('Invalid Listening question identity.')
-        if 'evidence_segment' in row:
-            metadata.validation_stage('EVIDENCE', index)
-            _audible_quote(segments, row['evidence_segment'], row['evidence'])
-        # The Verifier must select its own key and evidence independently.
-        numbered.append({**{key: row[key] for key in DRAFT_QUESTION}, 'id': f'Q{index}'})
-    return numbered
+def _draft_question(row, fields, segments, index):
+    if type(row) is not dict or row.keys() != fields:
+        metadata.validation_stage('QUESTIONS', index)
+        raise ValueError('Invalid Listening question identity.')
+    if 'evidence_segment' in row:
+        metadata.validation_stage('EVIDENCE', index)
+        _audible_quote(segments, row['evidence_segment'], row['evidence'])
+    # The Verifier must select its own key and evidence independently.
+    return {**{key: row[key] for key in DRAFT_QUESTION}, 'id': f'Q{index}'}
 
 
-def _reviewed_questions(draft, result, segments):
+def _usable_reserve(reserve, level, fields, segments, primary):
+    if reserve is None:
+        return None
+    try:
+        reserve = _draft_question(reserve, fields, segments, 6)
+        native.validate_question(reserve, level, 6)
+    except ValueError:
+        return None
+    if '__' in reserve['question']:
+        return None
+    if any(row['question'].strip().casefold() == reserve['question'].strip().casefold() for row in primary):
+        return None
+    return reserve
+
+
+def _reviewed_questions(draft, result, segments, reserve=None):
     metadata.stage('VERIFIER_CONTRACT')
+    fields = review_properties(REVIEW_FIELDS, reserve)
     # Diagnostic annotations do not participate in the existing acceptance checks.
-    if (type(result) is not dict or result.keys() - {'failure_reasons'} != REVIEW_FIELDS.keys() or
+    if (type(result) is not dict or result.keys() - {'failure_reasons', 'failure_report'} !=
+            fields.keys() - {'failure_report'} or
             result['verdict'] not in ('SUPPORTED', 'UNSUPPORTED', 'UNCERTAIN') or
             any(type(result[key]) is not bool for key in CHECKS)):
         raise ValueError('Invalid Listening verdict.')
     rows = result['questions']
     if type(rows) is not list or len(rows) != 5:
         raise ValueError('Invalid Listening verdict count.')
-    for question, row in zip(draft, rows):
+    selected = selected_question_rows(draft, reserve, result.get('replaced_question_id'))
+    for question, row in zip(selected, rows):
         if (type(row) is not dict or set(row) != set(REVIEW_ITEM['properties']) or row['id'] != question['id'] or
                 any(type(row[key]) is not bool for key in ('supported', 'audible_answer'))):
             raise ValueError('Invalid Listening verdict question.')
@@ -187,21 +237,105 @@ def _reviewed_questions(draft, result, segments):
     observe('verdict', status=result['verdict'], failed_checks=failed)
     if failed or result['verdict'] != 'SUPPORTED':
         metadata.verifier_rejection_reasons(result.get('failure_reasons'), failed)
+        observe_failure_scope(result)
         observe('rejection', code='VERIFIER_REJECTED')
-        raise ValueError('No grounded, audio-answerable Listening task could be prepared.')
+        return None
     reviewed = []
-    for i, (question, row) in enumerate(zip(draft, rows), start=1):
+    for i, (question, row) in enumerate(zip(selected, rows), start=1):
         if type(row['correct_index']) is not int or row['correct_index'] != question['correct_index']:
             metadata.stage('KEY', i)
             raise ValueError('Listening author and verifier keys disagree.')
         metadata.stage('EVIDENCE', i)
         quote = _audible_quote(segments, row['evidence_segment'], row['evidence'])
-        reviewed.append({**question, 'evidence': quote, 'explanation': row['explanation'],
+        reviewed.append({**question, 'id': f'Q{i}', 'evidence': quote, 'explanation': row['explanation'],
                          'option_explanations': row['option_explanations']})
     return reviewed
 
 
-async def generate(content, level, identity, recent=None, scores=None, *, provider_reserved):
+def _prepare_questions(primary, reserve, level, fields, segments):
+    metadata.validation_stage('QUESTIONS')
+    if type(primary) is not list or len(primary) != 5:
+        raise ValueError('Invalid Listening questions.')
+    numbered = []
+    unsupported = []
+    for index, row in enumerate(primary, start=1):
+        try:
+            numbered.append(_draft_question(row, fields, segments, index))
+        except ValueError as exc:
+            if reason(exc) not in ('EVIDENCE_NOT_IN_SCRIPT', 'EVIDENCE_REFERENCE_INVALID'):
+                raise
+            unsupported.append((index, exc))
+    if unsupported:
+        index, failure = unsupported[0]
+        spare = _usable_reserve(reserve, level, fields, segments, numbered)
+        if len(unsupported) != 1 or spare is None:
+            metadata.validation_stage('EVIDENCE', index)
+            raise failure
+        numbered.insert(index - 1, {**spare, 'id': f'Q{index}'})
+        reserve = None
+    native.validate_questions(numbered, level)
+    for index, question in enumerate(numbered, start=1):
+        if '__' in question['question']:
+            metadata.validation_stage('QUESTIONS', index)
+            raise ValueError('Listening question must not contain a blank.')
+    return numbered, _usable_reserve(reserve, level, fields, segments, numbered)
+
+
+async def _verify_questions(client, content, prompt, packet, primary, segments, reserve=None):
+    candidates = primary
+    if reserve is not None:
+        candidates = [*primary, reserve]
+        prompt += REVIEW_RESERVE
+    blind = [{key: value for key, value in question.items() if key != 'correct_index'} for question in candidates]
+    schema = native.obj(review_properties(REVIEW['properties'], reserve))
+    verdict = await native.request(client, content, 'verifier', prompt + VERIFY_DIAGNOSTICS + REVIEW_FAILURE,
+                                   {**packet, 'questions': blind}, schema, v3=True)
+    return _reviewed_questions(primary, verdict, segments, reserve), verdict
+
+
+async def _repair_questions(client, content, verifier, packet, segments, plan, deadline):
+    diag.begin_attempt(2)
+    observe('attempt')
+    try:
+        async with asyncio.timeout(remaining_recovery_time(deadline)):
+            fields = {**DRAFT_QUESTION, 'type': {'type': 'string', 'enum': list(packet['question_types'])},
+                      'evidence_segment': EVIDENCE_SEGMENT, 'evidence': native.QUESTION['properties']['evidence']}
+            rows = {}
+            if plan.items:
+                schema = replacement_schema(fields, plan.items, native.obj)
+                result = await native.request(
+                    client, content, 'generation',
+                    AUTHOR_REPAIR + AUDIO_EVIDENCE +
+                    ' Use the zero-based audible_segments index in evidence_segment.' + instructions('listening'),
+                    {**packet, 'replace': list(plan.items), 'kept_questions': list(plan.keep.values())},
+                    schema, v3=True, repair=True,
+                )
+                rows = plan.batch(result)
+            questions = {}
+            with metadata.validating():
+                for qid, row in rows.items():
+                    question = _draft_question({k: v for k, v in row.items() if k != 'id'}, fields.keys(), segments, int(qid[1]))
+                    native.validate_question(question, packet['level'], int(qid[1]))
+                    if '__' in question['question']:
+                        raise ValueError('Listening question must not contain a blank.')
+                    questions[qid] = question
+                selected = plan.assemble(questions)
+                native.validate_questions(selected, packet['level'])
+            observe('schema', status='PASS')
+            metadata.local_passed()
+            approved, verdict = await _verify_questions(client, content, verifier, packet, selected, segments)
+            if approved is None:
+                raise GenerationRejected(level_failure(verdict) or 'QUESTION_REPAIR_FAILED')
+            return approved
+    except (ValueError, TypeError, KeyError, TimeoutError) as exc:
+        observe('rejection', code=reason(exc))
+        if isinstance(exc, GenerationRejected):
+            raise
+        raise GenerationRejected('QUESTION_REPAIR_FAILED') from None
+
+
+async def generate(content, level, identity, recent=None, scores=None, *, provider_reserved, repair_deadline=None):
+    repair_deadline = repair_deadline if repair_deadline is not None else deadline_for_recovery()
     if not provider_reserved:
         raise unavailable()
     native.validate_pdf(content)
@@ -223,7 +357,8 @@ async def generate(content, level, identity, recent=None, scores=None, *, provid
         draft_schema = _draft_schema(level)
         author_evidence = (AUTHOR_B2 if level == 'B2' else
                            'Plan that evidence when writing the script, but do not return evidence or explanations. ')
-        author_prompt = AUTHOR + author_evidence + 'If the PDF cannot support the requested exercise, do not fabricate a task.'
+        author_prompt = (AUTHOR + author_evidence +
+                         'If the PDF cannot support the requested exercise, do not fabricate a task.' + AUTHOR_RESERVE)
         candidate = await native.request(client, content, 'generation', author_prompt + instructions('listening'),
                                         {**common, 'recent_questions': (recent or [])[:20]}, draft_schema, v3=True)
         metadata.stage('TOP_LEVEL_FIELDS')
@@ -234,36 +369,29 @@ async def generate(content, level, identity, recent=None, scores=None, *, provid
             metadata.validation_stage('SCRIPT_CONTENT')
             native.text(candidate['objective'], 400)
             metadata.validation_stage('SCRIPT_FORMAT')
-            script = _render_draft_script(candidate['script'])
-            if '______' in script:
-                raise ValueError('Listening script must not contain a blank.')
-            length, ending = script_shape(script)
-            observe('script_length', code=length)
-            observe('script_ending', code=ending)
-            segments = native.spoken_segments(script, legacy=False)
-            turns = parse_turns(script)
-            if turns and type(candidate['script']) is not list:
-                raise ScriptInvalid('SCRIPT_DIALOGUE_FORMAT')
+            script, segments, turns = _prepare_script(candidate['script'])
             fields = draft_schema['properties']['questions']['items']['properties'].keys()
-            candidate['questions'] = _draft_questions(candidate['questions'], fields, segments)
-            native.validate_questions(candidate['questions'], level)
-            for i, question in enumerate(candidate['questions'], start=1):
-                if '__' in question['question']:
-                    metadata.validation_stage('QUESTIONS', i)
-                    raise ValueError('Listening question must not contain a blank.')
+            primary, reserve = split_draft_questions(candidate['questions'])
+            candidate['questions'], reserve = _prepare_questions(primary, reserve, level, fields, segments)
         candidate = native._vary_option_positions(candidate, include_explanations=False)
         observe('schema', status='PASS')
         metadata.local_passed()
         audio = [{'speaker': turn.speaker, 'text': turn.text} for turn in turns] if turns else [{'text': script}]
-        blind = [{key: value for key, value in question.items() if key != 'correct_index'}
-                 for question in candidate['questions']]
         verify_prompt = VERIFY + instructions('listening', verifier=True)
         if level == 'B2':
             verify_prompt += VERIFY_B2
-        verdict = await native.request(client, content, 'verifier', verify_prompt + VERIFY_DIAGNOSTICS,
-                                      {**common, 'objective': candidate['objective'], 'audible_segments': audio,
-                                       'questions': blind}, REVIEW, v3=True)
-        questions = _reviewed_questions(candidate['questions'], verdict, segments)
+        packet = {**common, 'objective': candidate['objective'], 'audible_segments': audio}
+        questions, verdict = await _verify_questions(client, content, verify_prompt, packet, candidate['questions'], segments, reserve)
+        if questions is None and can_repair_before_deadline(repair_deadline):
+            plan = plan_repair(verdict, candidate['questions'], reserve, source_ok=all(
+                verdict[key] for key in ('pdf_support', 'script_factual', 'spoken_english', 'coherent_script')),
+                answerable_flag='audible_answer')
+            if plan is not None:
+                questions = await _repair_questions(client, content, verify_prompt, packet, segments, plan, repair_deadline)
+        if questions is None:
+            if level_reason := level_failure(verdict):
+                raise GenerationRejected(level_reason)
+            raise ValueError('No grounded, audio-answerable Listening task could be prepared.')
         metadata.stage('SNAPSHOT_ENCODE')
         with metadata.validating():
             snapshot = native.encode({'version': 2, **identity, 'level': level, 'objective': candidate['objective'],
@@ -278,6 +406,8 @@ async def generate(content, level, identity, recent=None, scores=None, *, provid
         observe('script_rejection', code=getattr(exc, 'script_reason', None))
         observe('script_parser_rejection', code=getattr(exc, 'script_parser_reason', None))
         observe('rejection', code=reason(exc))
+        if isinstance(exc, ScriptInvalid) and exc.script_reason in ('SCRIPT_INCOMPLETE_SENTENCE', 'SCRIPT_DIALOGUE_FORMAT'):
+            raise GenerationRejected(exc.script_reason) from None
         raise
     except asyncio.CancelledError:
         metadata.cancelled()

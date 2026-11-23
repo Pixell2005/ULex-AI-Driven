@@ -392,7 +392,7 @@ def project(record):
             p['hybrid_contract']={k:v for k in CONTRACT_HASHES
                 if type(v:=c['hybrid_contract'].get(k)) is str and re.fullmatch('[0-9a-f]{64}',v)}
         if 'repair_metadata' in c:p['repair_metadata']=_repair(c['repair_metadata'])
-        limit=c.get('configured_max_output_tokens');p['configured_max_output_tokens']=limit if type(limit) is int and limit in (7000,3000,2000,5000) else None
+        limit=c.get('configured_max_output_tokens');p['configured_max_output_tokens']=limit if type(limit) is int and limit in (7000,3000,2000,5000,4500,5500) else None
         for key,allowed in (('completion_status',COMPLETIONS),('completion_status_state',CONTAINER_STATES),('usage_state',CONTAINER_STATES),('output_text_state',FIELD_STATES),
                             ('envelope_status',STATUSES|{'CANCELLED'}),('parse_status',STATUSES),('output_text_length_bucket',TEXT_BUCKETS)):
             value=c.get(key);p[key]=value if type(value) is str and value in allowed else None

@@ -4,6 +4,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
+from app.core.generation_failures import GENERATION_FAILURE_MESSAGES
 
 GENERATION_COORDINATION_MESSAGES = {
     'generation_coordination_unavailable': 'Practice coordination could not be confirmed. Check History, then retry this same practice.',
@@ -21,9 +22,10 @@ EVALUATION_COORDINATION_MESSAGES = {
     'evaluation_retry_required': 'Check evaluation status to retry this practice explicitly.',
     'evaluation_coordination_unavailable': 'Evaluation coordination is unavailable. Check the saved result before retrying.',
     'evaluation_context_changed': 'This practice changed. Reload before evaluating it.',
+    'speaking_feedback_retryable': 'Speaking feedback could not be verified. Your transcript is saved. Check evaluation status to retry.',
 }
 
-ALLOWED = frozenset(GENERATION_COORDINATION_MESSAGES.values()) | frozenset(EVALUATION_COORDINATION_MESSAGES.values()) | frozenset({
+ALLOWED = frozenset(GENERATION_COORDINATION_MESSAGES.values()) | frozenset(EVALUATION_COORDINATION_MESSAGES.values()) | frozenset(GENERATION_FAILURE_MESSAGES.values()) | frozenset({
     'AI provider actions are disabled in Full Staging.',
     'Writing assessment could not be completed reliably. Please retry.',
     'Recording is empty. Please record again.',
@@ -75,7 +77,7 @@ ALLOWED = frozenset(GENERATION_COORDINATION_MESSAGES.values()) | frozenset(EVALU
     'Could not load completed review.',
     'Could not load personalized practice context.',
     'Could not load this material. Please retry.',
-    'Could not prepare a valid exercise from this material. Retry or ask your teacher to check the material.',
+    'Could not prepare a valid exercise from this material. Start a new practice or ask your teacher to check the material.',
     'Could not prepare your practice. Retry this practice action.',
     'Could not request a password reset. Please try again later.',
     'Could not retrieve stored exercise questions.',
@@ -161,9 +163,13 @@ async def http_error(request: Request, exc: HTTPException):
         detail = message_for(exc.status_code)
     elif isinstance(detail, dict):
         code = detail.get('code')
+        reason = detail.get('reason_code')
         detail = {'message': message}
         if isinstance(code, str) and code in ALLOWED_CODES:
             detail['code'] = code
+        if code == 'generation_invalid' and type(reason) is str and GENERATION_FAILURE_MESSAGES.get(reason) == message:
+            detail['reason_code'] = reason
+            diagnostics.note(generation_failure_reason=reason)
     return JSONResponse(status_code=exc.status_code, content={'detail': detail}, headers=exc.headers)
 
 async def validation_error(request: Request, exc: RequestValidationError):

@@ -13,6 +13,8 @@ from pydantic import BaseModel, Field, model_serializer, model_validator
 
 from app.core.config import settings
 from app.core import generation_diagnostics as diagnostics
+from app.core.generation_failures import GenerationRejected
+from app.services.generation_repair import deadline_for_recovery
 from app.services.source_windows import select_source
 from app.services.openai_service import generate_test_question, generate_exercise
 from app.services.supabase_service import supabase_get_one, extract_storage_path
@@ -163,6 +165,7 @@ async def generate_exercise_endpoint(
 
     The OpenAI API key and Supabase service-role key are never returned.
     """
+    repair_deadline = deadline_for_recovery()
     if body.skill == 'speaking':
         from app.services import speaking_state
         body = body.model_copy(update={'material_id': speaking_state.uuid_text(body.material_id)})
@@ -219,10 +222,10 @@ async def generate_exercise_endpoint(
         raise HTTPException(503, {'code': 'generation_unavailable',
                                   'message': 'Exercise generation is temporarily unavailable. Please retry.'})
 
-    return await _generate_with_coordination(body, _user, profile, row, level)
+    return await _generate_with_coordination(body, _user, profile, row, level, repair_deadline=repair_deadline)
 
 
-async def _generate_with_coordination(body, _user, profile, row, level):
+async def _generate_with_coordination(body, _user, profile, row, level, *, repair_deadline=None):
     from app.services.generation_singleflight import guard, unavailable
 
     if not settings.GENERATION_SINGLE_FLIGHT_ENABLED:
@@ -240,10 +243,10 @@ async def _generate_with_coordination(body, _user, profile, row, level):
                 return ExerciseResponse(**public_response(claim.response))
             except (ValueError,RuntimeError):
                 raise HTTPException(502, {'code':'practice_unavailable','message':'Could not prepare your practice. Retry this practice action.'}) from None
-        return await _generate_authorized(body,_user,profile,row,level,context,claim)
+        return await _generate_authorized(body,_user,profile,row,level,context,claim,repair_deadline=repair_deadline)
 
 
-async def _generate_authorized(body,_user,profile,row,level,context,claim):
+async def _generate_authorized(body,_user,profile,row,level,context,claim, *, repair_deadline=None):
     try:
         diagnostics.note(cefr=level, recovery_checked=True)
         diagnostics.stage('ACTION_RECOVERY')
@@ -296,14 +299,16 @@ async def _generate_authorized(body,_user,profile,row,level,context,claim):
             from app.services.listening_generation_v3 import generate as generate_listening_pdf
             exercise = await generate_listening_pdf(pdf_bytes, level,
                 {'owner':_user.user_id,'material':str(body.material_id),'action':str(body.action_id)},
-                recent_questions, recent_scores, provider_reserved=True)
+                recent_questions, recent_scores, provider_reserved=True, repair_deadline=repair_deadline)
         else:
             from app.services.reading_native import generate as generate_reading_pdf
             exercise = await generate_reading_pdf(pdf_bytes, level,
                 {'owner':_user.user_id,'classroom':str(row['class_id']),'chapter':str(row['chapter_id']),
-                 'material':str(body.material_id),'action':str(body.action_id)}, recent_questions, recent_scores)
+                 'material':str(body.material_id),'action':str(body.action_id)}, recent_questions, recent_scores, repair_deadline=repair_deadline)
+    except GenerationRejected as exc:
+        raise HTTPException(422, {'code': 'generation_invalid', 'message': str(exc), 'reason_code': exc.reason_code}) from None
     except (ValueError, TypeError, KeyError, IndexError, AttributeError):
-        raise HTTPException(422, {'code': 'generation_invalid', 'message': 'Could not prepare a valid exercise from this material. Retry or ask your teacher to check the material.'})
+        raise HTTPException(422, {'code': 'generation_invalid', 'message': 'Could not prepare a valid exercise from this material. Start a new practice or ask your teacher to check the material.'})
     except RuntimeError:
         raise HTTPException(502, {'code': 'generation_unavailable', 'message': 'Exercise generation is temporarily unavailable. Please retry.'})
 

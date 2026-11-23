@@ -49,6 +49,9 @@ class V3Harness(Harness):
         self.verifier_fault = None
         self.mutate_draft = lambda value: None
         self.mutate_verdict = lambda value: None
+        self.replaced_question_id = None
+        self.replacements = []
+        self.mutate_final_review = lambda value: None
         self.rpc_names = []
 
     def __enter__(self):
@@ -80,6 +83,9 @@ class V3Harness(Harness):
         packet = json.loads(request.content)
         self.calls.append(packet)
         role = packet['text']['format']['name']
+        if role == 'ulex_listening_pdf_repair_v3':
+            fields = packet['text']['format']['schema']['properties']['questions']['items']['properties']
+            return completed({'questions': [{key: row[key] for key in fields} for row in self.replacements]})
         if role == 'ulex_listening_pdf_generation_v3':
             value = {**deepcopy(self.data), 'questions': [
                 {key: q[key] for key in native.QUESTION_CORE if key != 'id'}
@@ -103,7 +109,14 @@ class V3Harness(Harness):
             assert role == 'ulex_listening_pdf_verifier_v3'
             sent = json.loads(packet['input'][0]['content'][-1]['text'])
             value = {'verdict': 'SUPPORTED', **{key: True for key in v3.CHECKS}, 'questions': [], 'failure_reasons': []}
-            for expected, question in zip(self.data['questions'], sent['questions']):
+            by_question = {row['question']: row for row in [*self.data['questions'], *self.replacements]}
+            primary = sent['questions'][:5]
+            if len(sent['questions']) == 6:
+                value['replaced_question_id'] = self.replaced_question_id
+                primary = [sent['questions'][5] if question['id'] == self.replaced_question_id else question
+                           for question in primary]
+            for question in primary:
+                expected = by_question[question['question']]
                 assert not question.keys() & {'correct_index', 'explanation', 'evidence', 'evidence_segment'}
                 key = question['options'].index(expected['options'][expected['correct_index']])
                 quote = expected['evidence']
@@ -112,7 +125,10 @@ class V3Harness(Harness):
                     'correct_index': key, 'evidence_segment': segment, 'evidence': quote,
                     'explanation': expected['explanation'], 'option_explanations': [
                         expected['option_explanations'][expected['options'].index(option)] for option in question['options']]})
-            self.mutate_verdict(value)
+            if sum(call['text']['format']['name'] == role for call in self.calls) > 1:
+                self.mutate_final_review(value)
+            else:
+                self.mutate_verdict(value)
             fault = self.verifier_fault
         if fault == 'timeout':
             raise httpx.ReadTimeout('Synthetic provider timeout', request=request)
@@ -446,6 +462,131 @@ class ListeningGenerationV3Tests(unittest.TestCase):
                                                        headers={'x-synthetic-owner': OTHER}).status_code, 403)
                     self.assertEqual((h.writes, h.downloads, len(h.calls)), (2, 1, 2))
 
+    def test_one_listening_reserve_replaces_only_the_rejected_slot_in_two_calls(self):
+        with V3Harness('A1', 'routine') as h:
+            primary = h.data['questions'][:]
+            reserve = {**primary[2], 'id': 'Q6', 'question': 'Which statement does the speaker make about the routine?'}
+            h.data['questions'].append(reserve)
+            h.replaced_question_id = 'Q3'
+            with patch.object(settings, 'LISTENING_NEW_GENERATION_DISABLED', False):
+                response = h.generate()
+
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(len(h.calls), 2)
+            self.assertEqual(h.calls[0]['text']['format']['schema']['properties']['questions']['maxItems'], 6)
+            sent = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])
+            self.assertEqual([q['id'] for q in sent['questions']], [f'Q{i}' for i in range(1, 7)])
+            stored = native.decode(h.rows[0]['reading_passage'])
+            final = [*primary[:2], reserve, *primary[3:]]
+            self.assertEqual(stored['script'], h.data['script'])
+            self.assertEqual([q['id'] for q in stored['questions']], [f'Q{i}' for i in range(1, 6)])
+            self.assertEqual([q['question'] for q in stored['questions']], [q['question'] for q in final])
+            self.assertEqual([q['options'] for q in stored['questions']],
+                             [sent['questions'][i]['options'] for i in (0, 1, 5, 3, 4)])
+            self.assertNotIn('replaced_question_id', response.text)
+            self.assertNotIn('correct_index', response.text)
+            self.assertEqual(h.prepare().status_code, 200)
+            answers = {str(i): q['correct_index'] for i, q in enumerate(stored['questions'])}
+            grade = h.browser.post('/api/ai/evaluate', json={'session_id': SESSION, 'answers': answers})
+            self.assertEqual(grade.status_code, 200, grade.text)
+            self.assertEqual(grade.json()['score'], 100)
+
+    def test_listening_rechecks_the_usable_reserve_without_requesting_a_replacement(self):
+        with V3Harness('A1', 'routine') as h:
+            reserve = {**h.data['questions'][2], 'id': 'Q6', 'question': 'Which routine does the speaker mention?'}
+            h.data['questions'].append(reserve)
+
+            def reject_primary(value):
+                value.update(verdict='UNSUPPORTED', audio_answerable=False, failure_report={
+                    'scope': 'QUESTIONS', 'level_reason': None, 'reserve_usable': True,
+                    'items': [{'id': 'Q3', 'reason': 'UNANSWERABLE'}],
+                })
+                value['questions'][2].update(audible_answer=False, supported=False)
+
+            h.mutate_verdict = reject_primary
+            response = h.generate_fixture()
+
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual([call['text']['format']['name'] for call in h.calls],
+                             ['ulex_listening_pdf_generation_v3', 'ulex_listening_pdf_verifier_v3',
+                              'ulex_listening_pdf_verifier_v3'])
+            self.assertEqual(response.json()['questions'][2]['question'], reserve['question'])
+            self.assertEqual(native.decode(h.rows[0]['reading_passage'])['script'], h.data['script'])
+
+    def test_listening_reserve_requires_matching_key_and_final_level(self):
+        for failure in ('key', 'cefr', 'missing reserve'):
+            with self.subTest(failure=failure), V3Harness('A1', 'routine') as h:
+                primary = h.data['questions'][:]
+                if failure != 'missing reserve':
+                    h.data['questions'].append({**primary[2], 'id': 'Q6', 'question': 'What routine is mentioned?'})
+                h.replaced_question_id = 'Q3'
+                if failure == 'key':
+                    h.mutate_verdict = lambda value: value['questions'][2].update(
+                        correct_index=(value['questions'][2]['correct_index'] + 1) % 4,
+                    )
+                elif failure == 'cefr':
+                    h.mutate_verdict = lambda value: value.update(cefr_suitable=False)
+                else:
+                    h.mutate_verdict = lambda value: value.update(replaced_question_id='Q3')
+
+                response = h.generate_fixture()
+
+                self.assertEqual(response.status_code, 422, response.text)
+                self.assertEqual(len(h.calls), 2)
+                self.assertIsNone(h.row)
+
+    def test_listening_keeps_the_primary_set_when_the_reserve_is_invalid(self):
+        with V3Harness('B2', 'pilot') as h:
+            primary = h.data['questions'][:]
+            h.data['questions'].append({**primary[0], 'id': 'Q6', 'question': 'What is an unrelated fact?',
+                                       'evidence': 'Outside the script.'})
+            response = h.generate_fixture()
+            self.assertEqual(response.status_code, 200, response.text)
+            sent = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])
+            self.assertEqual(len(sent['questions']), 5)
+            self.assertNotIn('unrelated fact', response.text)
+
+    def test_listening_batches_two_replacements_and_verifies_against_the_original_audio(self):
+        for failure in (None, 'bad quote', 'final verdict'):
+            with self.subTest(failure=failure), V3Harness('A1', 'routine') as h:
+                original = h.data['questions'][:]
+                h.replacements = [{**original[index], 'question': prompt, 'evidence_segment': 0}
+                                  for index, prompt in ((1, 'What does the speaker say happens next?'),
+                                                        (2, 'What does the speaker mention doing first?'))]
+                if failure == 'bad quote':
+                    h.replacements[0]['evidence'] = 'Outside the final script.'
+                def reject_primary(value):
+                    value.update(verdict='UNSUPPORTED', audio_answerable=False, failure_report={
+                        'scope': 'QUESTIONS', 'level_reason': None, 'reserve_usable': False,
+                        'items': [{'id': qid, 'reason': 'UNANSWERABLE'} for qid in ('Q2', 'Q3')],
+                    })
+                    for index in (1, 2):
+                        value['questions'][index].update(audible_answer=False, supported=False)
+                h.mutate_verdict = reject_primary
+                if failure == 'final verdict':
+                    h.mutate_final_review = lambda value: value.update(verdict='UNSUPPORTED', cefr_suitable=False)
+
+                response = h.generate_fixture()
+
+                self.assertEqual(len(h.calls), 3 if failure == 'bad quote' else 4)
+                request = json.loads(h.calls[2]['input'][0]['content'][-1]['text'])
+                self.assertEqual([item['id'] for item in request['replace']], ['Q2', 'Q3'])
+                self.assertEqual([part['type'] for part in h.calls[2]['input'][0]['content']], ['input_text'])
+                self.assertEqual(response.status_code, 422 if failure else 200, response.text)
+                if failure:
+                    self.assertIsNone(h.row)
+                    continue
+                stored = native.decode(h.rows[0]['reading_passage'])
+                sent = json.loads(h.calls[3]['input'][0]['content'][-1]['text'])['audible_segments']
+                self.assertEqual(sent, [{'text': h.data['script']}])
+                self.assertEqual(stored['script'], h.data['script'])
+                self.assertEqual([q['question'] for q in stored['questions']],
+                                 [q['question'] for q in (original[0], *h.replacements, *original[3:])])
+                self.assertEqual(h.prepare().status_code, 200)
+                answers = {str(i): q['correct_index'] for i, q in enumerate(stored['questions'])}
+                grade = h.browser.post('/api/ai/evaluate', json={'session_id': SESSION, 'answers': answers})
+                self.assertEqual(grade.json()['score'], 100)
+
     def test_dense_dialogue_and_narration_reach_review_without_legacy_heuristic(self):
         for level, dialogue in (('C2', False), ('C2', True), ('C1', False), ('C1', True)):
             with self.subTest(level=level, dialogue=dialogue), V3Harness(level) as h:
@@ -573,18 +714,54 @@ class ListeningGenerationV3Tests(unittest.TestCase):
                 self.assertEqual((result.status_code, len(h.calls)), (422, 1))
                 self.assertIsNone(h.row)
 
-    def test_script_at_limit_with_unfinished_ending_stops_before_verifier(self):
-        tail = 'The first comparison makes a case for further investigation'
-        script = DENSE.ljust(v3.MAX_SCRIPT_CHARS - len(tail)) + tail
+    def test_trim_only_the_incomplete_tail_and_verify_the_actual_audio(self):
         for level in ('C1', 'C2'):
             with self.subTest(level=level), V3Harness(level) as h:
-                h.mutate_draft = lambda draft: draft.update(script=script)
-                result, record = self.generate_with_trace(h)
-                self.assertEqual((result.status_code, len(h.calls), h.writes), (422, 1, 0))
-                self.assertIn('Aim for at most 2500 characters', h.calls[0]['instructions'])
-                attempt, = record['attempts']
-                self.assertEqual(attempt['first_failed_stage'], 'SCRIPT_FORMAT')
-                self.assertEqual(attempt['script_parser_reason'], 'TRAILING_UNTERMINATED_TEXT')
+                tail = 'The speaker then begins to consider'
+                raw = h.data['script'].ljust(v3.MAX_SCRIPT_CHARS - len(tail)) + tail
+                h.mutate_draft = lambda draft: draft.update(script=raw)
+
+                result = h.generate_fixture()
+
+                self.assertEqual((result.status_code, len(h.calls)), (200, 2), result.text)
+                sent = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])
+                self.assertEqual(sent['audible_segments'], [{'text': h.data['script']}])
+                self.assertEqual(native.decode(h.rows[0]['reading_passage'])['script'], h.data['script'])
+
+    def test_quote_from_the_removed_tail_is_replaced_before_the_verifier(self):
+        with V3Harness('B2', 'pilot') as h:
+            reserve = {**h.data['questions'][0], 'id': 'Q6', 'question': 'Which point does the speaker make about the pilot?'}
+            h.data['questions'].append(reserve)
+            tail = 'The last speaker then begins to consider'
+            def add_incomplete_tail(draft):
+                draft['script'] += ' ' + tail
+                draft['questions'][0]['evidence'] = tail
+            h.mutate_draft = add_incomplete_tail
+
+            response = h.generate_fixture()
+
+            self.assertEqual((response.status_code, len(h.calls)), (200, 2), response.text)
+            packet = json.loads(h.calls[1]['input'][0]['content'][-1]['text'])
+            self.assertEqual(packet['audible_segments'], [{'text': h.data['script']}])
+            self.assertEqual(packet['questions'][0]['question'], reserve['question'])
+            self.assertNotIn(tail, json.dumps(packet))
+
+    def test_incomplete_inner_passage_stays_rejected(self):
+        with V3Harness('C1') as h:
+            h.mutate_draft = lambda draft: draft.update(script='Before the speaker has finished\n\n' + h.data['script'])
+            result, record = self.generate_with_trace(h)
+            self.assertEqual((result.status_code, len(h.calls), h.writes), (422, 1, 0))
+            attempt, = record['attempts']
+            self.assertEqual(attempt['first_failed_stage'], 'SCRIPT_FORMAT')
+            self.assertEqual(attempt['script_parser_reason'], 'PENDING_AT_PARAGRAPH')
+
+    def test_canonical_line_labels_can_be_recovered_without_changing_either_turn(self):
+        with V3Harness('C2') as h:
+            h.data['script'] = 'Speaker 1: ' + h.data['script'] + '\nSpeaker 2: That is a useful distinction.'
+            h.mutate_draft = lambda value: value.update(script=h.data['script'])
+            result = h.generate_fixture()
+            self.assertEqual((result.status_code, len(h.calls)), (200, 2), result.text)
+            self.assertEqual(native.decode(h.rows[0]['reading_passage'])['script'], h.data['script'])
 
     def test_type_from_another_level_is_rejected_before_verifier(self):
         known_types = sorted({kind for _, kinds in native.LEVELS.values() for kind in kinds})
@@ -624,7 +801,8 @@ class ListeningGenerationV3Tests(unittest.TestCase):
             ('draft supplies an ID', 'mutate_draft', lambda x: x['questions'][0].update(id='Q1'), 422, 1),
             ('draft supplies IDs out of order', 'mutate_draft', swapped_ids, 422, 1),
             ('draft supplies duplicate IDs', 'mutate_draft', duplicate_ids, 422, 1),
-            ('draft script fragment', 'mutate_draft', lambda x: x.update(script=x['script'] + ' An incomplete phrase'), 422, 1),
+            ('draft fragment before a paragraph', 'mutate_draft',
+             lambda x: x.update(script='An incomplete phrase\n\n' + x['script']), 422, 1),
             ('unlabeled dialogue intro', 'mutate_draft',
              lambda x: x.update(script='Let us talk about Lina.\nSpeaker 1: ' + x['script']), 422, 1),
             ('narration with label-like prefix', 'mutate_draft',

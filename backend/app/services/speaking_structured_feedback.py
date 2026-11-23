@@ -23,6 +23,10 @@ REASONS = frozenset(('SCHEMA', 'LIMIT', 'SPAN', 'CATALOG', 'BINDING', 'ACOUSTIC'
 STATUS = 'INDEPENDENT_VERIFIER_ACCEPTED'
 
 
+class SpeakingFeedbackRejected(ValueError):
+    """The saved transcript was valid, but feedback failed the available checks."""
+
+
 class InvalidCorrections(ValueError):
     def __init__(self, reason):
         self.reason = reason if reason in REASONS else 'SCHEMA'
@@ -249,9 +253,13 @@ async def evaluate(client, question, transcript, level, source):
             category = 'FEEDBACK_CORRECTION_' + error.reason
             if category in diag.CORRECTION_CATEGORIES:
                 diag.observe(category=category, production_only=True)
-            if error.reason=='CATALOG':break
+            if error.reason == 'CATALOG':
+                raise
             repair=('STRUCTURED_CORRECTIONS_'+error.reason+': Return the complete assessment schema. '
                     'Select only existing context IDs and exact transcript fragments. ')
+            if error.reason == 'SPAN':
+                repair += ('Use the original transcript to replace the unsupported quotation. If an optional correction '
+                           'has no reliable exact evidence, omit that correction and retain the supported rubric feedback. ')
         except ValueError as error:
             diag.failure(error,stage)
             if stage == 'FEEDBACK_PARSE':
@@ -260,7 +268,7 @@ async def evaluate(client, question, transcript, level, source):
         except RuntimeError:
             raise  # Verifier service/envelope failures are terminal, just as in the existing pipeline.
         if attempt==0:messages.append({'role':'user','content':repair+' Reassess the full original transcript and ALL findings. Never invent errors, facts or praise to pass.'})
-    raise ValueError('Could not validate grounded corrective feedback. Please try again.')
+    raise SpeakingFeedbackRejected('Could not validate grounded corrective feedback. Please try again.')
 
 
 def bind(metadata,review,row,source):

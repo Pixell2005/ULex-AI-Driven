@@ -107,7 +107,7 @@ class ProductionGenerationDiagnosticsTests(unittest.TestCase):
             entry, line = self.capture_failure(harness.generate)
             self.assertEqual((entry['skill'], entry['cefr']), ('reading', 'C1'))
             self.assertEqual((entry['stage'], entry['reason_code'], entry['verifier_verdict']),
-                             ('VERIFIER_VERDICT', 'VERIFIER_REJECTED', 'UNSUPPORTED'))
+                             ('VERIFIER_VERDICT', 'CEFR_MISMATCH', 'UNSUPPORTED'))
             self.assertEqual(entry['failed_checks'], ['QUESTION_UNANSWERABLE', 'cefr_suitable'])
             self.assertEqual(entry['question_index'], 1)
             self.assertEqual((entry['provider_call_count'], len(harness.calls)), (2, 2))
@@ -115,6 +115,16 @@ class ProductionGenerationDiagnosticsTests(unittest.TestCase):
             for private in (harness.data['passage'], harness.data['questions'][1]['question'],
                             *harness.data['questions'][1]['options']):
                 self.assertNotIn(private, line)
+
+    def test_level_diagnostics_identify_a_whole_set_without_repair(self):
+        with ReadingHarness('C1') as harness:
+            harness.decision.update(verdict='UNSUPPORTED', cefr_suitable=False, failure_report={
+                'scope': 'SET', 'level_reason': 'CEFR_TOO_EASY', 'items': [], 'reserve_usable': False,
+            })
+            entry, _ = self.capture_failure(harness.generate)
+            self.assertEqual((entry['stage'], entry['failure_scope'], entry['reason_code']),
+                             ('VERIFIER_VERDICT', 'SET', 'CEFR_TOO_EASY'))
+            self.assertEqual(entry['provider_call_count'], 2)
 
     def test_reading_parse_is_distinct_from_local_evidence(self):
         cases = (

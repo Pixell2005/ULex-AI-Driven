@@ -12,6 +12,7 @@ vi.mock("../src/lib/supabase",()=>({supabase:{auth:{getSession:async()=>({data:{
   query.maybeSingle=async()=>({data:table==="materials"?{title:"Synthetic plants"}:{id:fixture.result.session_id,material_id:fixture.exercise.material_id,skill:"reading",score:100,cefr_level_at_session:"B1",created_at:"2026-10-26",feedback:fixture.result.feedback}});
   return query;
 }}}));
+import { safeError } from "../src/lib/errors";
 import Exercise from "../src/pages/student/Exercise";
 import Result from "../src/pages/student/Result";
 import PracticeDetail from "../src/pages/student/PracticeDetail";
@@ -24,7 +25,7 @@ beforeEach(()=>{
 });
 afterEach(async()=>{await act(async()=>root.unmount());router?.dispose();host.remove();vi.restoreAllMocks();vi.unstubAllGlobals();});
 async function mount(mode="exercise"){
-  router=createMemoryRouter([{path:"/student/practice/:chapterId/:materialId/exercise",element:<Exercise/>},{path:"/student/result",element:<Result/>},{path:"/student/history/:id",element:<PracticeDetail/>}],{initialEntries:[mode==="exercise"?{pathname:`/student/practice/chapter/${fixture.exercise.material_id}/exercise`,state:{skill:"reading",practiceActionId:currentAction}}:mode==="result"?`/student/result?session=${fixture.result.session_id}`:`/student/history/${fixture.result.session_id}`]});
+  router=createMemoryRouter([{path:"/student/practice/:chapterId/:materialId/exercise",element:<Exercise/>},{path:"/student/result",element:<Result/>},{path:"/student/history/:id",element:<PracticeDetail/>},{path:"/student/practice",element:<p>Practice list</p>}],{initialEntries:[mode==="exercise"?{pathname:`/student/practice/chapter/${fixture.exercise.material_id}/exercise`,state:{skill:"reading",practiceActionId:currentAction}}:mode==="result"?`/student/result?session=${fixture.result.session_id}`:`/student/history/${fixture.result.session_id}`]});
   await act(async()=>{root.render(<RouterProvider router={router}/>);await new Promise(r=>setTimeout(r,30));});
 }
 function button(text:string){return [...host.querySelectorAll("button")].find(b=>b.textContent?.includes(text))!;}
@@ -71,6 +72,15 @@ it("generation failure gives an explicit retry with the same action",async()=>{
   api.generate.mockRejectedValueOnce(new Error("Synthetic failure"));await mount();expect(host.textContent).toContain("Could not generate exercise");
   await act(async()=>button("Retry").click());expect(api.generate).toHaveBeenCalledTimes(2);
   expect(api.generate.mock.calls[0][0].action_id).toBe(api.generate.mock.calls[1][0].action_id);
+});
+it("returns to Practice after a rejected exercise without repeating generation", async () => {
+  api.generate.mockRejectedValueOnce(safeError({ detail: { code: "generation_invalid", reason_code: "CEFR_TOO_EASY" } }, 422));
+  await mount();
+  expect(host.textContent).toContain("too easy");
+  expect(button("Retry")).toBeUndefined();
+  await act(async () => button("Back to Practice").click());
+  expect(host.textContent).toContain("Practice list");
+  expect(api.generate).toHaveBeenCalledTimes(1);
 });
 it("zero score remains zero on the authenticated saved result",async()=>{
   api.review.mockResolvedValue({...fixture.history,score:0,score_breakdown:{comprehension:0},review:null});await mount("result");expect(host.textContent).toContain("0%");

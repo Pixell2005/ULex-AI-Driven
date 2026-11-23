@@ -1,5 +1,6 @@
 """Listening-only bounded metadata; never text, PDF, identifiers or raw errors."""
 from app.core import generation_diagnostics as diag
+from app.core.generation_failures import GENERATION_FAILURE_MESSAGES, GenerationRejected
 from app.core import listening_metadata as metadata
 from app.services.listening_spoken import REASONS as SCRIPT_REASONS, PARSER_REASONS, LENGTH_BUCKETS, ENDING_CATEGORIES
 CHECKS = frozenset('pdf_support script_factual audio_answerable keys_supported distractors_distinct cefr_suitable no_ambiguity no_hidden_obligations spoken_english coherent_script QUESTION_UNSUPPORTED QUESTION_UNANSWERABLE'.split())
@@ -24,17 +25,20 @@ MESSAGES = {
     'Invalid Listening candidate.': 'GENERATOR_SCHEMA_INVALID',
     'Invalid Listening verdict.': 'VERIFIER_SCHEMA_INVALID',
     'Invalid Listening verdict count.': 'VERIFIER_SCHEMA_INVALID',
+    'Invalid reserve question selection.': 'VERIFIER_SCHEMA_INVALID',
     'Invalid Listening verdict question.': 'VERIFIER_SCHEMA_INVALID',
     'Invalid Listening evidence reference.': 'EVIDENCE_REFERENCE_INVALID',
     'Invalid Listening pilot phase.': 'GENERATOR_SCHEMA_INVALID',
 }
-CODES = frozenset(MESSAGES.values()) | frozenset('PROVIDER_API_OR_TRANSPORT_ERROR INCOMPLETE_OR_ERROR_ENVELOPE PROVIDER_ENVELOPE_INVALID REFUSED_OUTPUT JSON_INVALID VERIFIER_REJECTED UNKNOWN_VALIDATION TYPE_ERROR MISSING_FIELD'.split())
+CODES = frozenset(MESSAGES.values()) | frozenset(GENERATION_FAILURE_MESSAGES) | frozenset('PROVIDER_API_OR_TRANSPORT_ERROR INCOMPLETE_OR_ERROR_ENVELOPE PROVIDER_ENVELOPE_INVALID REFUSED_OUTPUT JSON_INVALID VERIFIER_REJECTED UNKNOWN_VALIDATION TYPE_ERROR MISSING_FIELD'.split())
 SCHEMA_CODES = frozenset('CONTENT_INVALID SNAPSHOT_SCHEMA_INVALID QUESTION_COUNT_INVALID QUESTION_SCHEMA_INVALID CLOZE_FORMAT_INVALID OPTION_EXPLANATIONS_INVALID KEY_OR_OPTIONS_INVALID DUPLICATE_OPTIONS BLUEPRINT_INVALID GENERATOR_SCHEMA_INVALID TYPE_ERROR MISSING_FIELD'.split())
 STATUSES = frozenset('NOT_REACHED PASS FAIL COMPLETE INCOMPLETE ERROR INVALID REFUSED SUPPORTED UNSUPPORTED UNCERTAIN'.split())
 
 
 def reason(exc):
     """Only exact allowlisted constants survive; never stringify an exception."""
+    if isinstance(exc, GenerationRejected) and exc.reason_code in GENERATION_FAILURE_MESSAGES:
+        return exc.reason_code
     try:
         args = exc.args
         if type(args) is tuple and len(args) == 1 and type(args[0]) is str:

@@ -26,6 +26,7 @@ from app.services.learning_review import objective_review, REVIEW_KEY, stored_re
 from app.services import speaking_state as speaking
 from app.services import evaluation_singleflight as singleflight
 from app.services.speaking_source import load as load_speaking_source
+from app.services.speaking_structured_feedback import SpeakingFeedbackRejected
 
 from app.core import evaluation_diagnostics as diag
 
@@ -356,6 +357,10 @@ async def _evaluate_owned_session(body, _user, stack, *, retry_ticket=None, spea
                 level=level,
                 source=source,
             )
+        except SpeakingFeedbackRejected:
+            from app.core.safe_errors import EVALUATION_COORDINATION_MESSAGES
+            code = 'speaking_feedback_retryable'
+            raise HTTPException(422, {'code': code, 'message': EVALUATION_COORDINATION_MESSAGES[code]}) from None
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=f"Evaluation parse error: {exc}")
         except RuntimeError as exc:
