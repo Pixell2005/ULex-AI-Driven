@@ -1,4 +1,4 @@
-import { listChapters, createChapter, deleteChapter } from "../../lib/chapters";
+import { createChapter, deleteChapter, listTeacherChapters, setChapterArchived, type TeacherChapter } from "../../lib/chapters";
 import { userError } from "../../lib/errors";
 import { setMaterialArchived } from "../../lib/learning-lifecycle";
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -18,13 +18,6 @@ interface DbClass {
   name: string;
   description: string | null;
   capacity: number;
-}
-
-interface DbChapter {
-  id: string;
-  number: string;
-  title: string;
-  sort_order: number;
 }
 
 interface DbMaterial {
@@ -47,6 +40,23 @@ const materialActionCopy = {
 
 type MaterialAction = keyof typeof materialActionCopy;
 
+const chapterActionCopy = {
+  archive: {
+    label: "Archive Chapter",
+    description: "Hide this chapter and all its materials from new practice. Students keep their practice history.",
+  },
+  restore: {
+    label: "Restore Chapter",
+    description: "Make the chapter and its materials available again. Materials archived individually stay archived.",
+  },
+  delete: {
+    label: "Delete empty chapter",
+    description: "Only empty chapters can be removed.",
+  },
+};
+
+type ChapterAction = keyof typeof chapterActionCopy;
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function fmt(bytes: number | null) {
@@ -66,7 +76,7 @@ export default function Materials() {
   const location = useLocation();
 
   const [classes, setClasses] = useState<DbClass[]>([]);
-  const [chapters, setChapters] = useState<DbChapter[]>([]);
+  const [chapters, setChapters] = useState<TeacherChapter[]>([]);
   // materials keyed by chapter_id
   const [materialsByChapter, setMaterialsByChapter] = useState<Record<string, DbMaterial[]>>({});
 
@@ -82,9 +92,9 @@ export default function Materials() {
   const [chapterFilter, setChapterFilter] = useState("all");
   const [showArchived, setShowArchived] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
-  const [chapterDeleteConfirm, setChapterDeleteConfirm] = useState<DbChapter | null>(null);
-  const [deletingChapter, setDeletingChapter] = useState(false);
-  const [chapterDeleteError, setChapterDeleteError] = useState("");
+  const [chapterAction, setChapterAction] = useState<{ action: ChapterAction; chapter: TeacherChapter } | null>(null);
+  const [savingChapterAction, setSavingChapterAction] = useState(false);
+  const [chapterActionError, setChapterActionError] = useState("");
   const [materialAction, setMaterialAction] = useState<{ action: MaterialAction; material: DbMaterial } | null>(null);
   const [savingMaterialAction, setSavingMaterialAction] = useState(false);
   const [materialActionError, setMaterialActionError] = useState("");
@@ -92,8 +102,13 @@ export default function Materials() {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const selectedClass = classes.find((c) => c.id === selectedClassId);
-  const filteredChapters =
-    chapterFilter === "all" ? chapters : chapters.filter((c) => c.id === chapterFilter);
+  const visibleChapters = chapters.map((chapter) => {
+    const allMaterials = materialsByChapter[chapter.id] ?? [];
+    const materials = allMaterials.filter((material) => Boolean(chapter.archived_at || material.archived_at) === showArchived);
+    return { chapter, allMaterials, materials };
+  }).filter(({ chapter, materials }) =>
+    showArchived ? Boolean(chapter.archived_at) || materials.length > 0 : !chapter.archived_at);
+  const filteredChapters = visibleChapters.filter(({ chapter }) => chapterFilter === "all" || chapter.id === chapterFilter);
 
   // ── Close dropdown on outside click ─────────────────────────────────────────
   useEffect(() => {
@@ -133,7 +148,7 @@ export default function Materials() {
     setChapters([]); setMaterialsByChapter({});
     try {
       const [chapterRows, response] = await Promise.all([
-        listChapters(classId),
+        listTeacherChapters(classId),
         supabase.from("materials").select("*").eq("class_id", classId).order("created_at"),
       ]);
       if (response.error) throw new Error("materials");
@@ -150,7 +165,7 @@ export default function Materials() {
 
   useEffect(() => {
     setChapterTitle(""); setChapterNotice(""); setOpenMenu(null);
-    setChapterDeleteConfirm(null); setChapterDeleteError("");
+    setChapterAction(null); setChapterActionError("");
     setShowArchived(false); setMaterialAction(null);
     if (selectedClassId) void loadMaterials(selectedClassId);
     else { ++requestVersion.current; setChapters([]); setMaterialsByChapter({}); }
@@ -200,26 +215,36 @@ export default function Materials() {
     } finally { setSavingMaterialAction(false); }
   }
 
-  // ── Material count per class ─────────────────────────────────────────────────
-  async function handleDeleteChapter() {
-    if (!selectedClassId || !chapterDeleteConfirm || deletingChapter) return;
-    const classId = selectedClassId;
-    const chapter = chapterDeleteConfirm;
-    const version = requestVersion.current;
-    setDeletingChapter(true); setChapterDeleteError("");
-    try {
-      await deleteChapter(classId, chapter.id);
-      if (version !== requestVersion.current) return;
-      setChapterDeleteConfirm(null); setChapterFilter("all"); setChapterNotice("Chapter removed from this class.");
-      await loadMaterials(classId);
-    } catch (error) {
-      if (version === requestVersion.current) setChapterDeleteError(
-        error instanceof Error ? error.message : "Could not delete chapter. Refresh before trying again.");
-    } finally { setDeletingChapter(false); }
+  function confirmChapterAction(action: ChapterAction, chapter: TeacherChapter) {
+    setOpenMenu(null);
+    setChapterActionError("");
+    setChapterAction({ action, chapter });
   }
 
-  const totalMats = Object.values(materialsByChapter).flat()
-    .filter((material) => Boolean(material.archived_at) === showArchived).length;
+  async function saveChapterAction() {
+    if (!selectedClassId || !chapterAction || savingChapterAction) return;
+    const classId = selectedClassId;
+    const { action, chapter } = chapterAction;
+    const version = requestVersion.current;
+    setSavingChapterAction(true);
+    setChapterActionError("");
+    try {
+      if (action === "delete") await deleteChapter(classId, chapter.id);
+      else await setChapterArchived(classId, chapter.id, action === "archive");
+      if (version !== requestVersion.current) return;
+      setChapterAction(null);
+      setChapterFilter("all");
+      if (action !== "delete") setShowArchived(action === "archive");
+      setChapterNotice(action === "archive" ? "Chapter and its materials archived." :
+        action === "restore" ? "Chapter restored." : "Chapter removed from this class.");
+      await loadMaterials(classId);
+    } catch (error) {
+      if (version === requestVersion.current) setChapterActionError(
+        error instanceof Error ? error.message : "Could not update chapter. Refresh before trying again.");
+    } finally { setSavingChapterAction(false); }
+  }
+
+  const totalMats = visibleChapters.reduce((count, { materials }) => count + materials.length, 0);
 
   // ── Render ───────────────────────────────────────────────────────────────────
   return (
@@ -230,7 +255,7 @@ export default function Materials() {
           <h1 className="text-2xl font-800 text-gray-900">Learning Materials</h1>
           <p className="text-gray-500 mt-1">Manage and organize materials by class and chapter.</p>
         </div>
-        {selectedClassId && (
+        {selectedClassId && !showArchived && (
           <button
             onClick={() =>
               navigate("/teacher/materials/add", {
@@ -355,25 +380,28 @@ export default function Materials() {
             )}
           </div>
 
-          <form onSubmit={handleAddChapter} className="flex flex-wrap gap-3 mb-4">
+          {!showArchived && <form onSubmit={handleAddChapter} className="flex flex-wrap gap-3 mb-4">
             <input aria-label="Chapter title" value={chapterTitle} maxLength={200}
               disabled={addingChapter} onChange={e => setChapterTitle(e.target.value)}
               placeholder="Chapter title" className="border border-gray-200 rounded-xl px-4 py-2 flex-1" />
             <button disabled={addingChapter || loadingMaterials || !chapterTitle.trim()} className="bg-brand-600 text-white rounded-xl px-4 py-2 disabled:opacity-40">
               {addingChapter ? "Adding…" : "Add Chapter"}
             </button>
-          </form>
+          </form>}
           {chapterNotice && <p role="status" className="mb-4 text-sm">{chapterNotice}</p>}
-          {!loadingMaterials && !loadError && chapters.length === 0 && <p className="mb-6">No chapters yet. Add your first chapter.</p>}
-          <div className="flex gap-2 mb-4" aria-label="Filter materials">
+          <div className="flex gap-2 mb-4" aria-label="Filter chapters and materials">
             {[false, true].map((archived) => (
               <button key={String(archived)} aria-pressed={showArchived === archived}
-                onClick={() => { setShowArchived(archived); setOpenMenu(null); }}
+                onClick={() => { setShowArchived(archived); setChapterFilter("all"); setOpenMenu(null); }}
                 className={`px-3.5 py-1.5 rounded-full text-sm font-500 ${showArchived === archived ? "bg-brand-600 text-white" : "bg-white border border-gray-200"}`}>
                 {archived ? "Archived Materials" : "Active Materials"}
               </button>
             ))}
           </div>
+          {!loadingMaterials && !loadError && visibleChapters.length === 0 && <p className="mb-6">
+            {showArchived ? "No archived chapters or materials." :
+              chapters.length === 0 ? "No chapters yet. Add your first chapter." : "No active chapters."}
+          </p>}
           {/* Chapter filter pills */}
           <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-1">
             <button
@@ -386,7 +414,7 @@ export default function Materials() {
             >
               All Chapters
             </button>
-            {chapters.map((c) => (
+            {visibleChapters.map(({ chapter: c }) => (
               <button
                 key={c.id}
                 onClick={() => setChapterFilter(c.id)}
@@ -413,22 +441,29 @@ export default function Materials() {
             </div>
           ) : (
             <div className="space-y-6">
-              {filteredChapters.map((ch) => {
-                const allMaterials = materialsByChapter[ch.id] ?? [];
-                const mats = allMaterials.filter((material) => Boolean(material.archived_at) === showArchived);
+              {filteredChapters.map(({ chapter: ch, allMaterials, materials: mats }) => {
+                const archiveAction = ch.archived_at ? "restore" : "archive";
                 return (
                   <div key={ch.id} data-chapter-card={ch.id} className="relative bg-white rounded-2xl border border-gray-100 shadow-sm">
                     <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100 bg-gray-50/50 rounded-t-2xl">
                       <div>
                         <p className="text-xs font-600 text-gray-400 uppercase tracking-wide">Chapter {ch.number}</p>
                         <p className="font-700 text-gray-900">{ch.title}</p>
+                        {ch.archived_at && <p className="text-xs text-gray-500">Archived Chapter</p>}
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
                         <span className="text-xs text-gray-400 font-500">{mats.length} materials</span>
+                        <button type="button" disabled={savingChapterAction || addingChapter}
+                          aria-label={chapterActionCopy[archiveAction].label + " " + ch.title}
+                          onClick={() => confirmChapterAction(archiveAction, ch)}
+                          className="text-xs text-brand-700 px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-brand-50 disabled:opacity-40">
+                          {ch.archived_at ? <RotateCcw size={14} className="inline mr-1" /> : <Archive size={14} className="inline mr-1" />}
+                          {chapterActionCopy[archiveAction].label}
+                        </button>
                         <button type="button" aria-label={"Delete chapter " + ch.title}
-                          disabled={allMaterials.length > 0 || deletingChapter || addingChapter}
+                          disabled={allMaterials.length > 0 || savingChapterAction || addingChapter}
                           title={allMaterials.length > 0 ? "Only empty chapters can be deleted." : "Delete this empty chapter"}
-                          onClick={() => { setChapterDeleteError(""); setChapterDeleteConfirm(ch); }}
+                          onClick={() => confirmChapterAction("delete", ch)}
                           className="text-xs text-red-500 px-3 py-1.5 border border-red-100 rounded-lg hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed">
                           <Trash2 size={14} className="inline mr-1" /> Delete Chapter
                         </button>
@@ -485,7 +520,7 @@ export default function Materials() {
                               >
                                 <Eye size={13} /> View
                               </button>
-                              <div className="relative">
+                              {(!ch.archived_at || mat.deletion_state === "pending_delete") && <div className="relative">
                                 <button
                                   aria-label={"Material actions for " + mat.title}
                                   aria-expanded={openMenu === mat.id}
@@ -512,7 +547,7 @@ export default function Materials() {
                                     </button>}
                                   </div>
                                 )}
-                              </div>
+                              </div>}
                             </div>
                           </div>
                         ))}
@@ -526,17 +561,19 @@ export default function Materials() {
         </>
       )}
 
-      {chapterDeleteConfirm && (
+      {chapterAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" onClick={() => !deletingChapter && setChapterDeleteConfirm(null)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="chapter-delete-title" className="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4">
-            <h3 id="chapter-delete-title" className="font-700 text-gray-900 mb-2">Delete empty chapter?</h3>
-            <p className="text-sm text-gray-500 mb-4">Remove “{chapterDeleteConfirm.title}” from this class? Only empty chapters can be removed.</p>
-            {chapterDeleteError && <p role="alert" className="text-sm text-danger mb-4">{chapterDeleteError}</p>}
+          <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" onClick={() => !savingChapterAction && setChapterAction(null)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="chapter-action-title" className="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4">
+            <h3 id="chapter-action-title" className="font-700 text-gray-900 mb-2">{chapterActionCopy[chapterAction.action].label}?</h3>
+            <p className="text-sm font-600 mb-2">{chapterAction.chapter.title}</p>
+            <p className="text-sm text-gray-500 mb-4">{chapterActionCopy[chapterAction.action].description}</p>
+            {chapterActionError && <p role="alert" className="text-sm text-danger mb-4">{chapterActionError}</p>}
             <div className="flex gap-2 justify-end">
-              <button disabled={deletingChapter} onClick={() => setChapterDeleteConfirm(null)} className="px-4 py-2 rounded-xl bg-gray-100 text-sm">Cancel</button>
-              <button disabled={deletingChapter} onClick={handleDeleteChapter} className="px-4 py-2 rounded-xl bg-red-500 text-white text-sm disabled:opacity-50">
-                {deletingChapter ? "Deleting…" : "Delete empty chapter"}
+              <button disabled={savingChapterAction} onClick={() => setChapterAction(null)} className="px-4 py-2 rounded-xl bg-gray-100 text-sm">Cancel</button>
+              <button disabled={savingChapterAction} onClick={saveChapterAction}
+                className={`px-4 py-2 rounded-xl text-white text-sm disabled:opacity-50 ${chapterAction.action === "delete" ? "bg-red-500" : "bg-brand-600"}`}>
+                {savingChapterAction ? "Saving…" : chapterActionCopy[chapterAction.action].label}
               </button>
             </div>
           </div>

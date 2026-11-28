@@ -25,6 +25,8 @@ from fastapi import Depends, HTTPException, status
 from app.services.supabase_service import supabase_get_one
 from app.core.auth import AuthenticatedUser, get_current_user
 
+MATERIAL_ACCESS_COLUMNS = "*,classes(status),class_chapters!materials_class_chapter_fk(archived_at)"
+
 
 # ── Profile helpers ───────────────────────────────────────────────────────────
 
@@ -153,6 +155,8 @@ def require_open_material(material_row: dict) -> None:
         raise HTTPException(409, "This material is archived. Choose another material.")
     if (material_row.get("classes") or {}).get("status") == "Archived":
         raise HTTPException(409, "This class is archived. Choose another material.")
+    if (material_row.get("class_chapters") or {}).get("archived_at") is not None:
+        raise HTTPException(409, "This chapter is archived. Choose another material.")
 
 
 # ── Practice session ownership ────────────────────────────────────────────────

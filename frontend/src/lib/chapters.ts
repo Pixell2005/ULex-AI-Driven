@@ -10,11 +10,28 @@ export interface ClassChapter {
   material_count: number;
 }
 
+export type TeacherChapter = Pick<ClassChapter, "id" | "number" | "title" | "sort_order"> & {
+  archived_at: string | null;
+};
+
 // User JWT + database RLS; no global catalog fallback when migration/RLS fails.
 export async function listChapters(classId?: string): Promise<ClassChapter[]> {
   const { data, error } = await supabase.rpc("list_class_chapters", { p_class_id: classId ?? null });
   if (error || !Array.isArray(data)) throw new Error("Could not load chapters. Please refresh.");
   return data;
+}
+
+export async function listTeacherChapters(classId: string): Promise<TeacherChapter[]> {
+  const { data, error } = await supabase.rpc("list_teacher_class_chapters", { p_class_id: classId });
+  if (error || !Array.isArray(data)) throw new Error("Could not load chapters. Please refresh.");
+  return data;
+}
+
+export async function setChapterArchived(classId: string, chapterId: string, archived: boolean): Promise<void> {
+  const { data, error } = await supabase.rpc("set_class_chapter_archived", {
+    p_class_id: classId, p_chapter_id: chapterId, p_archived: archived,
+  });
+  if (error || data !== chapterId) throw new Error("Could not update chapter. Refresh before trying again.");
 }
 
 // Legacy chapters may be shared by multiple enrolled Classes; preserve their IDs.

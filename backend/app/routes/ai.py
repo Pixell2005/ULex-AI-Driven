@@ -22,7 +22,7 @@ from app.services.pdf_service import extract_from_private_storage
 from app.services.exercise_design import load_recent_context, LEVELS
 from app.routes.admin import require_admin
 from app.core.auth import get_current_user, AuthenticatedUser
-from app.core.authorization import require_material_access, require_open_material
+from app.core.authorization import MATERIAL_ACCESS_COLUMNS, require_material_access, require_open_material
 from app.services.generation_persistence import generation_rpc
 from app.services.speaking_source import encode as encode_speaking_source, public_response
 from app.services.reading_variety import select_for_action, load_recent_passages
@@ -184,7 +184,7 @@ async def generate_exercise_endpoint(
         row = supabase_get_one(
             table="materials",
             filters={"id": body.material_id},
-            columns="*,classes(status)",
+            columns=MATERIAL_ACCESS_COLUMNS,
         )
     except ValueError as exc:
         raise HTTPException(status_code=500, detail=str(exc))
