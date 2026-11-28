@@ -127,6 +127,49 @@ class MaterialReconciliation(unittest.TestCase):
             self.assertEqual(self.client.delete(f'/api/materials/{MATERIAL}').status_code, 409)
         storage.assert_not_called()
 
+    def test_archived_scope_stops_all_skills_before_generation(self):
+        states = (
+            {"archived_at": "2026-11-28", "classes": {"status": "Active"}},
+            {"archived_at": None, "classes": {"status": "Archived"}},
+        )
+        with (
+            patch("app.core.authorization._get_profile", return_value=ACTIVE),
+            patch("app.core.authorization._check_student_material_access"),
+            patch("app.routes.ai.supabase_get_one") as lookup,
+            patch("app.routes.ai._generate_with_coordination", new_callable=AsyncMock) as generate,
+        ):
+            for state in states:
+                lookup.return_value = {**self.row, **state}
+                for skill in ("reading", "listening", "writing", "speaking"):
+                    with self.subTest(state=state, skill=skill):
+                        response = self.client.post("/api/ai/exercise", json={
+                            "action_id": str(uuid.uuid4()),
+                            "material_id": MATERIAL,
+                            "level": "B1",
+                            "skill": skill,
+                        })
+                        self.assertEqual(response.status_code, 409)
+                        self.assertIn("archived", response.json()["detail"])
+            generate.assert_not_awaited()
+
+    def test_archived_material_pdf_access_is_limited_to_authorized_staff(self):
+        row = {**self.row, "archived_at": "2026-11-28", "classes": {"status": "Active"}}
+        with (
+            patch("app.core.authorization._get_profile") as profile,
+            patch("app.core.authorization._check_student_material_access"),
+            patch("app.core.authorization._check_teacher_material_access"),
+            patch("app.routes.materials.supabase_get_one", return_value=row),
+            patch("app.routes.materials.supabase_create_signed_url", return_value="https://storage.example.invalid/pdf") as sign,
+        ):
+            profile.return_value = {**ACTIVE, "role": "student"}
+            response = self.client.get(f"/api/materials/{MATERIAL}/download-url")
+            self.assertEqual(response.status_code, 409)
+            sign.assert_not_called()
+            profile.return_value = {**ACTIVE, "role": "teacher"}
+            response = self.client.get(f"/api/materials/{MATERIAL}/download-url")
+            self.assertEqual(response.status_code, 200)
+            sign.assert_called_once()
+
     def test_pending_material_blocks_all_read_roles(self):
         self.row['deletion_state'] = 'pending_delete'
         for role in ('student', 'teacher', 'admin'):

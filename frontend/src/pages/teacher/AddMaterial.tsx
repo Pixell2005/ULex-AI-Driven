@@ -60,6 +60,7 @@ export default function AddMaterial() {
       .from("classes")
       .select("id, name, description")
       .eq("teacher_id", user.id)
+      .eq("status", "Active")
       .order("name")
       .then(({ data, error }) => {
         if (error) setClassesError("Could not load classes. Please refresh.");

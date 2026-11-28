@@ -62,8 +62,9 @@ export default function ChooseMaterial() {
       // 2. Get the student's enrolled class ids
       const { data: enrollments, error: enrollError } = await supabase
         .from("class_students")
-        .select("class_id")
-        .eq("student_id", user!.id);
+        .select("class_id, classes!inner(status)")
+        .eq("student_id", user!.id)
+        .eq("classes.status", "Active");
 
       if (!active) return;
       if (enrollError) throw new Error("enrollments");
@@ -83,6 +84,7 @@ export default function ChooseMaterial() {
         .from("materials")
         .select("id, title, description, file_name, file_size_bytes, file_url, created_at")
         .eq("chapter_id", chapterId!)
+        .is("archived_at", null)
         .in("class_id", classIds)
         .order("created_at");
 

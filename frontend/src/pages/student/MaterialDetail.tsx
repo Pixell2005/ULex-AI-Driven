@@ -95,8 +95,9 @@ export default function MaterialDetail() {
       // 2. Get student's enrolled class ids for access check
       const { data: enrollments, error: enrollError } = await supabase
         .from("class_students")
-        .select("class_id")
-        .eq("student_id", user!.id);
+        .select("class_id, classes!inner(status)")
+        .eq("student_id", user!.id)
+        .eq("classes.status", "Active");
 
       if (!active) return;
       if (enrollError) throw new Error("enrollments");
@@ -109,7 +110,8 @@ export default function MaterialDetail() {
         .from("materials")
         .select("id, title, description, file_name, file_size_bytes, file_url, created_at")
         .eq("id", materialId!)
-        .eq("chapter_id", chapterId!);
+        .eq("chapter_id", chapterId!)
+        .is("archived_at", null);
 
       if (classIds.length > 0) {
         query = query.in("class_id", classIds);

@@ -116,12 +116,11 @@ def require_material_access(
     user: AuthenticatedUser,
     material_row: dict,
     allow_pending: bool = False,
-) -> None:
+) -> str:
     """
     Top-level material access gate.
 
-    Must be called AFTER the material row is fetched (so 404 fires before 403)
-    but BEFORE any expensive work (PDF download, OpenAI).
+    Returns the authorized caller's role. Call before PDF download or OpenAI.
 
     Args:
         user:         The verified AuthenticatedUser from get_current_user.
@@ -145,6 +144,15 @@ def require_material_access(
     # Authorize first: unauthorized callers must not learn cleanup state.
     if material_row.get("deletion_state", "active") != "active" and not allow_pending:
         raise HTTPException(409, "This material is pending cleanup and is unavailable for practice.")
+    return role
+
+
+def require_open_material(material_row: dict) -> None:
+    """Require availability for new practice after checking caller access."""
+    if material_row.get("archived_at") is not None:
+        raise HTTPException(409, "This material is archived. Choose another material.")
+    if (material_row.get("classes") or {}).get("status") == "Archived":
+        raise HTTPException(409, "This class is archived. Choose another material.")
 
 
 # ── Practice session ownership ────────────────────────────────────────────────
