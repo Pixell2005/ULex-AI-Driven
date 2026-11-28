@@ -82,9 +82,10 @@ export default function ChooseMaterial() {
       //    Every materials row has class_id NOT NULL (enforced by schema).
       const { data: matRows, error: matError } = await supabase
         .from("materials")
-        .select("id, title, description, file_name, file_size_bytes, file_url, created_at")
+        .select("id, title, description, file_name, file_size_bytes, file_url, created_at, class_chapters!materials_class_chapter_fk!inner(archived_at)")
         .eq("chapter_id", chapterId!)
         .is("archived_at", null)
+        .is("class_chapters.archived_at", null)
         .in("class_id", classIds)
         .order("created_at");
 

@@ -105,13 +105,13 @@ export default function MaterialDetail() {
 
       // 3. Fetch the specific material, enforcing class access:
       //    material must belong to a class the student is enrolled in.
-      //    file_url is the Supabase Storage public URL — used directly to open the PDF.
       let query = supabase
         .from("materials")
-        .select("id, title, description, file_name, file_size_bytes, file_url, created_at")
+        .select("id, title, description, file_name, file_size_bytes, file_url, created_at, class_chapters!materials_class_chapter_fk!inner(archived_at)")
         .eq("id", materialId!)
         .eq("chapter_id", chapterId!)
-        .is("archived_at", null);
+        .is("archived_at", null)
+        .is("class_chapters.archived_at", null);
 
       if (classIds.length > 0) {
         query = query.in("class_id", classIds);

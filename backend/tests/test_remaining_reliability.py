@@ -131,6 +131,7 @@ class MaterialReconciliation(unittest.TestCase):
         states = (
             {"archived_at": "2026-11-28", "classes": {"status": "Active"}},
             {"archived_at": None, "classes": {"status": "Archived"}},
+            {"archived_at": None, "classes": {"status": "Active"}, "class_chapters": {"archived_at": "2026-11-28"}},
         )
         with (
             patch("app.core.authorization._get_profile", return_value=ACTIVE),
@@ -153,22 +154,45 @@ class MaterialReconciliation(unittest.TestCase):
             generate.assert_not_awaited()
 
     def test_archived_material_pdf_access_is_limited_to_authorized_staff(self):
-        row = {**self.row, "archived_at": "2026-11-28", "classes": {"status": "Active"}}
         with (
             patch("app.core.authorization._get_profile") as profile,
             patch("app.core.authorization._check_student_material_access"),
             patch("app.core.authorization._check_teacher_material_access"),
-            patch("app.routes.materials.supabase_get_one", return_value=row),
+            patch("app.routes.materials.supabase_get_one") as lookup,
             patch("app.routes.materials.supabase_create_signed_url", return_value="https://storage.example.invalid/pdf") as sign,
         ):
-            profile.return_value = {**ACTIVE, "role": "student"}
-            response = self.client.get(f"/api/materials/{MATERIAL}/download-url")
+            for state in (
+                {"archived_at": "2026-11-28"},
+                {"archived_at": None, "class_chapters": {"archived_at": "2026-11-28"}},
+            ):
+                with self.subTest(state=state):
+                    lookup.return_value = {**self.row, "classes": {"status": "Active"}, **state}
+                    sign.reset_mock()
+                    profile.return_value = {**ACTIVE, "role": "student"}
+                    response = self.client.get(f"/api/materials/{MATERIAL}/download-url")
+                    self.assertEqual(response.status_code, 409)
+                    sign.assert_not_called()
+                    profile.return_value = {**ACTIVE, "role": "teacher"}
+                    response = self.client.get(f"/api/materials/{MATERIAL}/download-url")
+                    self.assertEqual(response.status_code, 200)
+                    sign.assert_called_once()
+
+    def test_archived_chapter_rejects_upload_before_storage(self):
+        with (
+            patch("app.routes.materials._require_teacher_class"),
+            patch("app.routes.materials.supabase_get_one", return_value={
+                "chapter_id": MATERIAL, "archived_at": "2026-11-28",
+            }),
+            patch("app.routes.materials.supabase_upload_object") as store,
+        ):
+            response = self.client.post(
+                "/api/materials",
+                data={"class_id": MATERIAL, "chapter_id": MATERIAL, "title": "Archived"},
+                files={"file": ("fixture.pdf", b"%PDF-1.7", "application/pdf")},
+            )
             self.assertEqual(response.status_code, 409)
-            sign.assert_not_called()
-            profile.return_value = {**ACTIVE, "role": "teacher"}
-            response = self.client.get(f"/api/materials/{MATERIAL}/download-url")
-            self.assertEqual(response.status_code, 200)
-            sign.assert_called_once()
+            self.assertEqual(response.json()["detail"], "Restore the chapter before uploading materials.")
+            store.assert_not_called()
 
     def test_pending_material_blocks_all_read_roles(self):
         self.row['deletion_state'] = 'pending_delete'

@@ -9,7 +9,7 @@ import time
 import uuid
 
 from fastapi import HTTPException
-from app.core.authorization import _get_profile, require_material_access, require_open_material
+from app.core.authorization import MATERIAL_ACCESS_COLUMNS, _get_profile, require_material_access, require_open_material
 from app.services.supabase_service import supabase_get_one, supabase_select, extract_storage_path
 from app.services import speaking_lifecycle as lifecycle
 from app.services import speaking_source as source
@@ -41,7 +41,7 @@ def context(user, material_id):
     if profile.get('id') != owner or profile.get('role') != 'student':
         reject(403)
     material = supabase_get_one('materials', {'id': material_id},
-        '*,classes(status)')
+        MATERIAL_ACCESS_COLUMNS)
     if not material or material.get('id') != material_id:
         reject(404)
     require_material_access(user, material)

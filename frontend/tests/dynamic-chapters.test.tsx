@@ -13,8 +13,9 @@ import MaterialDetail from "../src/pages/student/MaterialDetail";
 import Materials from "../src/pages/teacher/Materials";
 import AddMaterial from "../src/pages/teacher/AddMaterial";
 let root: Root, host: HTMLDivElement, router: ReturnType<typeof createMemoryRouter> | undefined;
-const chapter = (n: number, classId="class"): ClassChapter => ({ id:`chapter-${n}`, class_id:classId,number:String(n),title:`Stored title ${n}`,description:null,sort_order:n,material_count:0 });
-let chapters: ClassChapter[], materials: Record<string, unknown>[], dbError: boolean;
+type ChapterFixture = ClassChapter & { archived_at: string | null };
+const chapter = (n: number, classId="class"): ChapterFixture => ({ id:`chapter-${n}`, class_id:classId,number:String(n),title:`Stored title ${n}`,description:null,sort_order:n,material_count:0,archived_at:null });
+let chapters: ChapterFixture[], materials: Record<string, unknown>[], dbError: boolean;
 let enrollments: { class_id: string; status: string }[];
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -28,13 +29,24 @@ beforeEach(() => {
       if (material) material.archived_at = args.p_archived ? "2026-11-28" : null;
       return { data: material?.id, error: null };
     }
-    return { data:chapters.filter(c => !args.p_class_id || c.class_id===args.p_class_id),error:null };
+    if (name === "set_class_chapter_archived") {
+      const record = chapters.find(c => c.id === args.p_chapter_id && c.class_id === args.p_class_id);
+      if (record) record.archived_at = args.p_archived ? "2026-11-28" : null;
+      return { data: record?.id, error: null };
+    }
+    return { data:chapters.filter(c => (!args.p_class_id || c.class_id===args.p_class_id) &&
+      (name !== "list_class_chapters" || c.archived_at === null)),error:null };
   });
   mocks.from.mockImplementation((table: string) => {
     const filters: Record<string,unknown> = {};
     const rows = () => table === "classes" ? [{id:"class",name:"Class Test",description:null,capacity:20}] :
       table === "class_students" ? enrollments.filter((row) => !filters["classes.status"] || filters["classes.status"] === row.status) :
-      materials.filter(m => Object.entries(filters).every(([k,v]) => Array.isArray(v) ? v.includes(m[k]) : (m[k] ?? null)===v));
+      materials.filter(m => Object.entries(filters).every(([k,v]) => {
+        if (k === "class_chapters.archived_at") {
+          return (chapters.find(c => c.id === m.chapter_id && c.class_id === m.class_id)?.archived_at ?? null) === v;
+        }
+        return Array.isArray(v) ? v.includes(m[k]) : (m[k] ?? null)===v;
+      }));
     const result = (single=false) => ({ data: single ? rows()[0] ?? null : rows(), error: dbError ? {message:"PRIVATE_DB_ERROR"} : null });
     const filter = (key: string, value: unknown) => { filters[key]=value; return query; };
     const query: any = { select:()=>query,eq:filter,in:filter,is:filter,order:()=>query,maybeSingle:async()=>result(true),then:(resolve:any)=>Promise.resolve(result()).then(resolve) };
@@ -250,4 +262,73 @@ it("teacher can move a material to Archived and restore it", async () => {
   expect(mocks.rpc).toHaveBeenCalledWith("set_material_archived", { p_material_id: "old", p_archived: false });
   expect(host.textContent).toContain("Material restored.");
   expect(host.textContent).toContain("Old PDF");
+});
+
+it("teacher archives a chapter with all its materials and restores only those active before archiving", async () => {
+  chapters = [chapter(1), chapter(2)];
+  materials = [
+    { id: "first", class_id: "class", chapter_id: "chapter-1", title: "First active PDF", created_at: "2026-10-01" },
+    { id: "second", class_id: "class", chapter_id: "chapter-1", title: "Second active PDF", created_at: "2026-10-01" },
+    { id: "prior", class_id: "class", chapter_id: "chapter-1", title: "Individually archived PDF", archived_at: "2026-10-02" },
+    { id: "other", class_id: "class", chapter_id: "chapter-2", title: "Other chapter PDF", created_at: "2026-10-01" },
+  ];
+  await start(<Materials/>, "/teacher/materials", "/teacher/materials");
+  await click("Class Test");
+  const activate = async (button: HTMLButtonElement) => {
+    await act(async () => button.click());
+  };
+  const confirm = async (name: string) => {
+    const buttons = [...host.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')];
+    await activate(buttons.find((button) => button.textContent === name)!);
+  };
+  expect(host.querySelector<HTMLButtonElement>('button[aria-label="Delete chapter Stored title 1"]')!.disabled).toBe(true);
+  await activate(host.querySelector<HTMLButtonElement>('button[aria-label="Archive Chapter Stored title 1"]')!);
+  await confirm("Archive Chapter");
+  expect(mocks.rpc).toHaveBeenCalledWith("set_class_chapter_archived", {
+    p_class_id: "class", p_chapter_id: "chapter-1", p_archived: true,
+  });
+  expect(host.textContent).toContain("Chapter and its materials archived.");
+  for (const title of ["First active PDF", "Second active PDF", "Individually archived PDF"]) {
+    expect(host.textContent).toContain(title);
+  }
+  expect(host.textContent).not.toContain("Other chapter PDF");
+  expect(host.querySelector('[aria-label="Material actions for First active PDF"]')).toBeNull();
+  await click("Active Materials");
+  expect(host.textContent).not.toContain("Stored title 1");
+  expect(host.textContent).toContain("Other chapter PDF");
+
+  await click("Archived Materials");
+  await activate(host.querySelector<HTMLButtonElement>('button[aria-label="Restore Chapter Stored title 1"]')!);
+  await confirm("Restore Chapter");
+  expect(mocks.rpc).toHaveBeenCalledWith("set_class_chapter_archived", {
+    p_class_id: "class", p_chapter_id: "chapter-1", p_archived: false,
+  });
+  expect(host.textContent).toContain("First active PDF");
+  expect(host.textContent).toContain("Second active PDF");
+  expect(host.textContent).not.toContain("Individually archived PDF");
+  expect(mocks.rpc.mock.calls.some(([name]) => name === "set_material_archived")).toBe(false);
+  await click("Archived Materials");
+  expect(host.textContent).toContain("Individually archived PDF");
+  expect(host.textContent).not.toContain("First active PDF");
+});
+
+it("practice lists only materials from the active class association of a shared chapter", async () => {
+  chapters = [{ ...chapter(1), archived_at: "2026-11-28" }, chapter(1, "other-class")];
+  enrollments.push({ class_id: "other-class", status: "Active" });
+  materials = [
+    { id: "hidden", class_id: "class", chapter_id: "chapter-1", title: "Archived with chapter PDF" },
+    { id: "active", class_id: "other-class", chapter_id: "chapter-1", title: "Shared active PDF", created_at: "2026-10-01" },
+  ];
+  await start(<ChooseMaterial/>, "/student/practice/chapter-1", "/student/practice/:chapterId");
+  expect(host.textContent).toContain("Shared active PDF");
+  expect(host.textContent).not.toContain("Archived with chapter PDF");
+});
+
+it("a bookmarked material in an archived chapter is unavailable even when another class shares the chapter", async () => {
+  chapters = [{ ...chapter(1), archived_at: "2026-11-28" }, chapter(1, "other-class")];
+  enrollments.push({ class_id: "other-class", status: "Active" });
+  materials = [{ id: "hidden", class_id: "class", chapter_id: "chapter-1", title: "Archived with chapter PDF" }];
+  await start(<MaterialDetail/>, "/student/practice/chapter-1/hidden", "/student/practice/:chapterId/:materialId");
+  expect(host.textContent).toContain("Material not found");
+  expect(host.textContent).not.toContain("Archived with chapter PDF");
 });

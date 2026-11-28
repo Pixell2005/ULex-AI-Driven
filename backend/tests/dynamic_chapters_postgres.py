@@ -250,6 +250,64 @@ try:
          manage_class(5, cls(1), 'restore').stdout.strip() == cls(1)
          and len(rows(3, cls(1))) == 2 and new_practice(mat(1)).returncode == 0)
 
+    sql((ROOT / 'supabase/migrations/016_class_chapter_archiving.sql').read_text(encoding='utf-8'))
+
+    def archive_chapter(actor, class_id, chapter_id, archived, ok=True):
+        action = f"SELECT public.set_class_chapter_archived('{class_id}','{chapter_id}',{str(archived).lower()});"
+        return sql(as_user(actor, action), ok=ok)
+
+    def get_chapter_archive(class_id, chapter_id):
+        return sql(f"SELECT archived_at FROM public.class_chapters "
+                   f"WHERE class_id='{class_id}' AND chapter_id='{chapter_id}';").stdout.strip()
+
+    test('only an assigned active teacher can archive a chapter',
+         all(archive_chapter(actor, cls(1), ch(1), True, ok=False).returncode != 0
+             for actor in (2, 3, 5, 6)))
+    test('direct browser update cannot bypass archive authorization',
+         sql(as_user(1, f"UPDATE public.class_chapters SET archived_at=now() "
+                        f"WHERE class_id='{cls(1)}' AND chapter_id='{ch(1)}';"), ok=False).returncode != 0)
+    previously_archived = sql(f"SELECT id FROM public.materials WHERE title='Second PDF' AND class_id='{cls(1)}';").stdout.strip()
+    archive_material(1, previously_archived, True)
+    sql(f"INSERT INTO public.materials(id,chapter_id,class_id,title,file_name,file_url,added_by) "
+        f"VALUES('{mat(4)}','{ch(1)}','{cls(1)}','Another active PDF','active.pdf','fixture-active.pdf','{uid(1)}');"
+        f"UPDATE public.profiles SET cefr_level='B1' WHERE id='{uid(3)}';")
+    before_archive = snapshot()
+    test('teacher can archive an occupied chapter without changing its material or practice records',
+         archive_chapter(1, cls(1), ch(1), True).stdout.strip() == ch(1) and snapshot() == before_archive)
+    archive_timestamp = get_chapter_archive(cls(1), ch(1))
+    test('retrying chapter archive keeps the original timestamp',
+         bool(archive_timestamp) and archive_chapter(1, cls(1), ch(1), True).returncode == 0
+         and get_chapter_archive(cls(1), ch(1)) == archive_timestamp)
+    test('student practice hides the archived association while another class can use the shared chapter',
+         [r['id'] for r in rows(3, cls(1))] == [ch(2)]
+         and get_chapter_archive(cls(2), ch(1)) == ''
+         and any(r['id'] == ch(1) and r['material_count'] == 1 for r in rows(4, cls(2))))
+    listing = f"SELECT archived_at IS NOT NULL FROM public.list_teacher_class_chapters('{cls(1)}') WHERE id='{ch(1)}';"
+    test('assigned teacher can see archive status while student and other teacher cannot use the management list',
+         sql(as_user(1, listing)).stdout.strip() == 't'
+         and all(sql(as_user(actor, listing)).stdout.strip() == '' for actor in (2, 3)))
+    test('all materials in an archived chapter reject new practice',
+         all('Chapter is unavailable' in new_practice(material_id, ok=False).stderr for material_id in (mat(1), mat(4))))
+    test('generation availability rejects an archived chapter before reserving provider work',
+         'Chapter is unavailable' in sql(
+             f"SET ROLE service_role; SELECT public.assert_generation_access('{uid(3)}','{mat(1)}','reading','B1');",
+             ok=False,
+         ).stderr)
+    test('archived chapter rejects uploads and still protects its materials from chapter deletion',
+         'Chapter is unavailable' in sql(
+             f"SET ROLE service_role; INSERT INTO public.materials(chapter_id,class_id,title,file_name,file_url,added_by) "
+             f"VALUES('{ch(1)}','{cls(1)}','Late upload','test.pdf','offline-late.pdf','{uid(1)}');", ok=False,
+         ).stderr
+         and sql(as_user(1, f"SELECT public.delete_class_chapter('{cls(1)}','{ch(1)}');"), ok=False).returncode != 0)
+    test('chapter archive retains the title visible from student history',
+         sql(as_user(3, f"SELECT title FROM public.materials WHERE id='{mat(1)}';")).stdout.strip() == 'Material Test'
+         and sql(f"SELECT to_jsonb(s) FROM public.practice_sessions s WHERE {history};").stdout == original_session)
+    test('restoring chapter reopens previously active materials and keeps individual archives',
+         archive_chapter(1, cls(1), ch(1), False).stdout.strip() == ch(1)
+         and rows(3, cls(1))[0]['material_count'] == 2
+         and new_practice(mat(1)).returncode == 0
+         and new_practice(previously_archived, ok=False).returncode != 0)
+
     result={'pass':True,'tests_passed':len(passed),'delete_migration_011_tested':True,'tests':passed,'database':'temporary local PostgreSQL, synthetic fixtures only','schema_fixture':'actual 001/002/004/005/006/007 + synthetic Storage catalog; actual hardened 010; hostile ACL/default grants/policy fixture','concurrency_sessions':8,'private_helper_schema':'ulex_chapter_private','postmigration_sql_executed_offline':True,'preservation_fingerprints_equal':True,'live_supabase_operations':0}
     (ROOT/'.local-tests/postgres-result.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
     print('POSTGRES_PASS '+str(len(passed)),flush=True)

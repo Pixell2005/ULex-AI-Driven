@@ -24,7 +24,7 @@ from app.services.supabase_service import (
 )
 from app.services.pdf_service import extract_from_private_storage
 from app.core.auth import get_current_user, AuthenticatedUser
-from app.core.authorization import require_material_access, require_open_material, _get_profile
+from app.core.authorization import MATERIAL_ACCESS_COLUMNS, require_material_access, require_open_material, _get_profile
 
 router = APIRouter(prefix="/api/materials", tags=["Materials"])
 
@@ -62,7 +62,7 @@ def _fetch_and_authorize(material_id: str, user: AuthenticatedUser, allow_pendin
         row = supabase_get_one(
             table="materials",
             filters={"id": material_id},
-            columns="*,classes(status)",
+            columns=MATERIAL_ACCESS_COLUMNS,
         )
     except ValueError as exc:
         raise HTTPException(status_code=500, detail=str(exc))
@@ -97,8 +97,12 @@ async def upload_material(
 ):
     try:
         _require_teacher_class(user, str(class_id), for_upload=True)
-        if not supabase_get_one("class_chapters", {"class_id": str(class_id), "chapter_id": str(chapter_id)}, "chapter_id"):
+        chapter = supabase_get_one("class_chapters", {"class_id": str(class_id), "chapter_id": str(chapter_id)},
+                                   "chapter_id,archived_at")
+        if not chapter:
             raise HTTPException(422, "Chapter does not belong to this class.")
+        if chapter.get("archived_at") is not None:
+            raise HTTPException(409, "Restore the chapter before uploading materials.")
         if not title.strip():
             raise HTTPException(422, "Title is required.")
         content = await file.read(20 * 1024 * 1024 + 1)
