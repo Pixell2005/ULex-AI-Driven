@@ -24,7 +24,7 @@ from app.services.supabase_service import (
 )
 from app.services.pdf_service import extract_from_private_storage
 from app.core.auth import get_current_user, AuthenticatedUser
-from app.core.authorization import require_material_access, _get_profile
+from app.core.authorization import require_material_access, require_open_material, _get_profile
 
 router = APIRouter(prefix="/api/materials", tags=["Materials"])
 
@@ -62,7 +62,7 @@ def _fetch_and_authorize(material_id: str, user: AuthenticatedUser, allow_pendin
         row = supabase_get_one(
             table="materials",
             filters={"id": material_id},
-            columns="*",
+            columns="*,classes(status)",
         )
     except ValueError as exc:
         raise HTTPException(status_code=500, detail=str(exc))
@@ -73,16 +73,20 @@ def _fetch_and_authorize(material_id: str, user: AuthenticatedUser, allow_pendin
         raise HTTPException(status_code=404, detail=f"Material '{material_id}' not found.")
 
     # Authorization: 404 fires first, then 403
-    require_material_access(user=user, material_row=row, allow_pending=allow_pending)
+    role = require_material_access(user=user, material_row=row, allow_pending=allow_pending)
+    if role == "student":
+        require_open_material(row)
     return row
 
 
-def _require_teacher_class(user: AuthenticatedUser, class_id: str) -> None:
+def _require_teacher_class(user: AuthenticatedUser, class_id: str, *, for_upload: bool = False) -> None:
     if _get_profile(user.user_id).get("role") != "teacher":
         raise HTTPException(403, "Active Teacher role required.")
-    cls = supabase_get_one("classes", {"id": class_id}, "teacher_id")
+    cls = supabase_get_one("classes", {"id": class_id}, "teacher_id,status")
     if not cls or str(cls.get("teacher_id")) != user.user_id:
         raise HTTPException(403, "You do not teach this class.")
+    if for_upload and cls.get("status") == "Archived":
+        raise HTTPException(409, "Restore the class before uploading materials.")
 
 
 @router.post("", response_model=MaterialResponse)
@@ -92,7 +96,7 @@ async def upload_material(
     file: UploadFile = File(...), user: AuthenticatedUser = Depends(get_current_user),
 ):
     try:
-        _require_teacher_class(user, str(class_id))
+        _require_teacher_class(user, str(class_id), for_upload=True)
         if not supabase_get_one("class_chapters", {"class_id": str(class_id), "chapter_id": str(chapter_id)}, "chapter_id"):
             raise HTTPException(422, "Chapter does not belong to this class.")
         if not title.strip():
@@ -127,6 +131,11 @@ def delete_material(material_id: uuid.UUID, user: AuthenticatedUser = Depends(ge
         _require_teacher_class(user, str(row["class_id"]))
         if str(row["added_by"]) != user.user_id:
             raise HTTPException(403, "Only the uploading Teacher may delete this material.")
+        if row.get("archived_at") is not None:
+            raise HTTPException(409, "Restore this material before deleting it.")
+        if row.get("deletion_state") != "pending_delete":
+            if supabase_get_one("practice_sessions", {"material_id": str(material_id)}, "id"):
+                raise HTTPException(409, "This material is used in practice history. Archive it instead.")
         path = extract_storage_path(row["file_url"], _MATERIALS_BUCKET)
         parts = path.split("/")
         if len(parts) != 3:
@@ -138,10 +147,9 @@ def delete_material(material_id: uuid.UUID, user: AuthenticatedUser = Depends(ge
             raise ValueError("Invalid object name")
         # Durably retire before touching Storage; missing 007 fails closed here.
         if row.get('deletion_state') != 'pending_delete':
-            if supabase_get_one('practice_sessions', {'material_id': str(material_id)}, 'id'):
-                raise HTTPException(409, 'This material is used in practice history and cannot be deleted.')
             marked = supabase_update_one('materials',
-                {'id': str(material_id), 'file_url': row['file_url'], 'added_by': user.user_id, 'deletion_state': 'active'},
+                {'id': str(material_id), 'file_url': row['file_url'], 'added_by': user.user_id,
+                 'deletion_state': 'active', 'archived_at': None},
                 {'deletion_state': 'pending_delete'})
             if not marked or marked.get('deletion_state') != 'pending_delete':
                 raise HTTPException(409, 'Material cleanup could not be confirmed. Reload before retrying.')

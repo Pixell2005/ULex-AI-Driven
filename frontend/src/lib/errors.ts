@@ -70,7 +70,9 @@ export function safeError(error: unknown, status?: number, retryAfter?: string |
   if (/already.*complet|completed.*different/i.test(message)) return new UserSafeError("VALIDATION", status, "This practice is already completed. Open the saved result; a different submission cannot replace it.");
   if (/no speech.*detect/i.test(message)) return new UserSafeError("VALIDATION", status, "No speech was detected. Please record your answer again.");
   if (/pending.*cleanup|cleanup.*pending/i.test(message)) return new UserSafeError("VALIDATION", status, "Material cleanup is pending. Reload and retry cleanup.");
-  if (/practice history.*cannot.*delet|material.*used.*practice history/i.test(message)) return new UserSafeError("VALIDATION", status, "This material is used in practice history and cannot be deleted.");
+  if (/practice history.*cannot.*delet|material.*used.*practice history/i.test(message)) return new UserSafeError("VALIDATION", status, "This material is used in practice history. Archive it instead.");
+  if (status === 409 && message === "This material is archived. Choose another material.") return new UserSafeError("VALIDATION", status, "This material is archived. Choose another material.");
+  if (status === 409 && message === "This class is archived. Choose another material.") return new UserSafeError("VALIDATION", status, "This class is archived. Choose another material.");
   if (/reload before retry|could not be confirmed|review incomplete|approval.*not.*confirm|registration status update failed/i.test(message)) return new UserSafeError("TEMPORARY_SERVICE", status, "The change could not be confirmed. Reload before retrying.");
   if (status === 401 || status === 403 || /authentication required|unauthorized|forbidden|session.*expired|admin.*required|not.*active|permission|access denied/i.test(message)) return new UserSafeError("ACCESS_DENIED", status);
   if (status === 404) return new UserSafeError("NOT_FOUND", status);

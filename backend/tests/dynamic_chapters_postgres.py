@@ -177,6 +177,79 @@ try:
     sql(f"INSERT INTO public.materials(chapter_id,class_id,title,file_name,file_url,added_by,deletion_state) VALUES('{pending_id}','{cls(3)}','Pending fixture','x.pdf','offline-pending.pdf','{uid(1)}','pending_delete');")
     test('pending-delete material blocks chapter removal in database',sql(as_user(1,f"SELECT public.delete_class_chapter('{cls(3)}','{pending_id}');"),ok=False).returncode!=0)
     test('delete RPC uses empty search_path',sql("SELECT array_to_string(proconfig,',') FROM pg_proc WHERE oid='public.delete_class_chapter(uuid,uuid)'::regprocedure;").stdout.strip()=='search_path=""')
+
+    for name in ('008_reading_semantic_review.sql', '009_semantic_review_meaning_validation.sql',
+                 '012_generation_singleflight.sql', '013_optional_class_approval.sql'):
+        path = ROOT / 'supabase/migrations' / name
+        sql(path.read_text(encoding='utf-8-sig'))
+    evaluation_sql = (ROOT / 'supabase/migrations/014_evaluation_singleflight.sql').read_text(encoding='utf-8')
+    sql("SET ulex.evaluation_singleflight_apply = 'reviewed';\n" + evaluation_sql)
+    sql((ROOT / 'supabase/migrations/015_class_and_material_lifecycle.sql').read_text(encoding='utf-8'))
+
+    def manage_class(actor, class_id, action, ok=True):
+        return sql(as_user(actor, f"SELECT public.manage_class_lifecycle('{class_id}','{action}');"), ok=ok)
+
+    def archive_material(actor, material_id, archived, ok=True):
+        return sql(as_user(actor, f"SELECT public.set_material_archived('{material_id}',{str(archived).lower()});"), ok=ok)
+
+    def new_practice(material_id, ok=True):
+        return sql(f"SET ROLE service_role; INSERT INTO public.practice_sessions(student_id,material_id,skill) "
+                   f"VALUES('{uid(3)}','{material_id}','reading');", ok=ok)
+
+    empty_class = cls(4)
+    sql(as_user(5, f"INSERT INTO public.classes(id,name,teacher_id) VALUES('{empty_class}','Created by mistake','{uid(1)}');"))
+    test('teacher cannot delete an empty class', manage_class(1, empty_class, 'delete', ok=False).returncode != 0)
+    test('admin can still edit class fields', sql(as_user(5, f"UPDATE public.classes SET name='Edited' WHERE id='{empty_class}' RETURNING name;")).stdout.strip() == 'Edited')
+    test('admin cannot skip lifecycle checks via direct status update',
+         sql(as_user(5, f"UPDATE public.classes SET status='Archived' WHERE id='{empty_class}';"), ok=False).returncode != 0)
+    test('admin can delete a new class with only a teacher assignment',
+         manage_class(5, empty_class, 'delete').stdout.strip() == empty_class
+         and sql(f"SELECT count(*) FROM public.classes WHERE id='{empty_class}';").stdout.strip() == '0')
+    test('admin cannot delete a class with students, materials or chapters',
+         manage_class(5, cls(1), 'delete', ok=False).returncode != 0)
+    registration_class = cls(5)
+    sql(f"INSERT INTO public.classes(id,name,teacher_id) VALUES('{registration_class}','Registration only','{uid(1)}');"
+        f"INSERT INTO public.registrations(name,email,nim,assigned_class_id) "
+        f"VALUES('Fixture applicant','applicant@offline.invalid','00005','{registration_class}');")
+    test('registration alone blocks class deletion and retains assignment',
+         manage_class(5, registration_class, 'delete', ok=False).returncode != 0
+         and sql(f"SELECT count(*) FROM public.registrations WHERE assigned_class_id='{registration_class}';").stdout.strip() == '1')
+
+    history = "id='50000000-0000-0000-0000-000000000001'"
+    original_session = sql(f"SELECT to_jsonb(s) FROM public.practice_sessions s WHERE {history};").stdout
+    original_questions = sql("SELECT json_agg(q) FROM public.exercise_questions q;").stdout
+    original_storage = sql("SELECT json_agg(o) FROM storage.objects o;").stdout
+    test('other teacher cannot archive used material', archive_material(2, mat(1), True, ok=False).returncode != 0)
+    test('an assigned teacher can archive used material', archive_material(1, mat(1), True).stdout.strip() == mat(1))
+    test('archived material is excluded from practice counts yet keeps its history title',
+         rows(3, cls(1))[0]['material_count'] == 1
+         and sql(as_user(3, f"SELECT title FROM public.materials WHERE id='{mat(1)}';")).stdout.strip() == 'Material Test')
+    test('archived material rejects new practice', new_practice(mat(1), ok=False).returncode != 0)
+    test('archived material cannot enter pending deletion',
+         sql(f"SET ROLE service_role; UPDATE public.materials SET deletion_state='pending_delete' WHERE id='{mat(1)}';",
+             ok=False).returncode != 0)
+    test('restore makes the material available again',
+         archive_material(1, mat(1), False).stdout.strip() == mat(1) and rows(3, cls(1))[0]['material_count'] == 2)
+
+    test('admin can archive a class with data', manage_class(5, cls(1), 'archive').stdout.strip() == cls(1))
+    test('class archive blocks practice and new content',
+         rows(3, cls(1)) == [] and new_practice(mat(1), ok=False).returncode != 0
+         and sql(as_user(1, f"SELECT public.create_class_chapter('{cls(1)}','Forbidden');"), ok=False).returncode != 0
+         and sql(f"SET ROLE service_role; INSERT INTO public.materials(chapter_id,class_id,title,file_name,file_url,added_by) "
+                 f"VALUES('{ch(1)}','{cls(1)}','Unavailable','test.pdf','offline-archived.pdf','{uid(1)}');",
+                 ok=False).returncode != 0)
+    test('class archive blocks new enrollment',
+         sql(f"INSERT INTO public.class_students(class_id,student_id) VALUES('{cls(1)}','{uid(4)}');", ok=False).returncode != 0)
+    test('class archive preserves its enrollment, material locator, questions, storage and saved result',
+         sql(f"SELECT to_jsonb(s) FROM public.practice_sessions s WHERE {history};").stdout == original_session
+         and sql("SELECT json_agg(q) FROM public.exercise_questions q;").stdout == original_questions
+         and sql("SELECT json_agg(o) FROM storage.objects o;").stdout == original_storage
+         and sql(f"SELECT file_url FROM public.materials WHERE id='{mat(1)}';").stdout.strip() == '1/fixture-1.pdf'
+         and sql(f"SELECT count(*) FROM public.class_students WHERE class_id='{cls(1)}';").stdout.strip() == '1')
+    test('restore reopens the class for practice',
+         manage_class(5, cls(1), 'restore').stdout.strip() == cls(1)
+         and len(rows(3, cls(1))) == 2 and new_practice(mat(1)).returncode == 0)
+
     result={'pass':True,'tests_passed':len(passed),'delete_migration_011_tested':True,'tests':passed,'database':'temporary local PostgreSQL, synthetic fixtures only','schema_fixture':'actual 001/002/004/005/006/007 + synthetic Storage catalog; actual hardened 010; hostile ACL/default grants/policy fixture','concurrency_sessions':8,'private_helper_schema':'ulex_chapter_private','postmigration_sql_executed_offline':True,'preservation_fingerprints_equal':True,'live_supabase_operations':0}
     (ROOT/'.local-tests/postgres-result.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
     print('POSTGRES_PASS '+str(len(passed)),flush=True)

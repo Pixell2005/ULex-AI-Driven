@@ -1,10 +1,11 @@
 import { listChapters, createChapter, deleteChapter } from "../../lib/chapters";
 import { userError } from "../../lib/errors";
+import { setMaterialArchived } from "../../lib/learning-lifecycle";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router";
 import {
   Plus, FileText, HardDrive, MoreHorizontal, Trash2, Eye,
-  School, ChevronDown, ArrowLeft, Check, RefreshCw,
+  School, ChevronDown, ArrowLeft, Check, Archive, RotateCcw,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
@@ -28,6 +29,7 @@ interface DbChapter {
 
 interface DbMaterial {
   deletion_state?: "active" | "pending_delete";
+  archived_at?: string | null;
   id: string;
   title: string;
   description: string | null;
@@ -36,6 +38,14 @@ interface DbMaterial {
   file_url: string;
   created_at: string;
 }
+
+const materialActionCopy = {
+  archive: { label: "Archive", description: "Hide this material from new practice. Students keep their practice history." },
+  restore: { label: "Restore", description: "Make this material available for new practice again." },
+  delete: { label: "Delete", description: "Permanently delete this material. Materials used in practice can be archived." },
+};
+
+type MaterialAction = keyof typeof materialActionCopy;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -70,12 +80,14 @@ export default function Materials() {
 
   const [selectedClassId, setSelectedClassId] = useState<string | null>((location.state as { classId?: string } | null)?.classId ?? null);
   const [chapterFilter, setChapterFilter] = useState("all");
+  const [showArchived, setShowArchived] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [chapterDeleteConfirm, setChapterDeleteConfirm] = useState<DbChapter | null>(null);
   const [deletingChapter, setDeletingChapter] = useState(false);
   const [chapterDeleteError, setChapterDeleteError] = useState("");
-  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [materialAction, setMaterialAction] = useState<{ action: MaterialAction; material: DbMaterial } | null>(null);
+  const [savingMaterialAction, setSavingMaterialAction] = useState(false);
+  const [materialActionError, setMaterialActionError] = useState("");
   const [classDropdownOpen, setClassDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -102,10 +114,15 @@ export default function Materials() {
       .from("classes")
       .select("id, name, description, capacity")
       .eq("teacher_id", user.id)
+      .eq("status", "Active")
       .order("name")
       .then(({ data, error }) => {
         if (error) setLoadError("Could not load classes. Please refresh.");
-        else setClasses(data ?? []);
+        else {
+          const activeClasses = data ?? [];
+          setClasses(activeClasses);
+          setSelectedClassId((current) => activeClasses.some((cls) => cls.id === current) ? current : null);
+        }
         setLoadingClasses(false);
       });
   }, [user?.id]);
@@ -134,6 +151,7 @@ export default function Materials() {
   useEffect(() => {
     setChapterTitle(""); setChapterNotice(""); setOpenMenu(null);
     setChapterDeleteConfirm(null); setChapterDeleteError("");
+    setShowArchived(false); setMaterialAction(null);
     if (selectedClassId) void loadMaterials(selectedClassId);
     else { ++requestVersion.current; setChapters([]); setMaterialsByChapter({}); }
     return () => { ++requestVersion.current; };
@@ -155,20 +173,31 @@ export default function Materials() {
     } finally { setAddingChapter(false); }
   }
 
-  // ── Delete material ──────────────────────────────────────────────────────────
-  async function handleDelete(matId: string) {
-    if (!selectedClassId) return;
-    setDeleting(true);
+  function confirmMaterialAction(action: MaterialAction, material: DbMaterial) {
+    setOpenMenu(null);
+    setMaterialActionError("");
+    setMaterialAction({ action, material });
+  }
 
+  async function saveMaterialAction() {
+    if (!selectedClassId || !materialAction || savingMaterialAction) return;
+    const { action, material } = materialAction;
+    const version = requestVersion.current;
+    setSavingMaterialAction(true);
+    setMaterialActionError("");
     try {
-      await deleteMaterial(matId);
+      if (action === "delete") await deleteMaterial(material.id);
+      else await setMaterialArchived(material.id, action === "archive");
+      if (version !== requestVersion.current) return;
+      setMaterialAction(null);
+      setChapterNotice(action === "archive" ? "Material archived." : action === "restore" ? "Material restored." : "Material deleted.");
+      if (action !== "delete") setShowArchived(action === "archive");
       await loadMaterials(selectedClassId);
     } catch (err) {
-      window.alert(userError(err));
-    }
-
-    setDeleting(false);
-    setDeleteConfirm(null);
+      if (version !== requestVersion.current) return;
+      setMaterialActionError(action === "delete" ? userError(err) :
+        err instanceof Error ? err.message : "Could not update material.");
+    } finally { setSavingMaterialAction(false); }
   }
 
   // ── Material count per class ─────────────────────────────────────────────────
@@ -189,7 +218,8 @@ export default function Materials() {
     } finally { setDeletingChapter(false); }
   }
 
-  const totalMats = Object.values(materialsByChapter).reduce((s, a) => s + a.length, 0);
+  const totalMats = Object.values(materialsByChapter).flat()
+    .filter((material) => Boolean(material.archived_at) === showArchived).length;
 
   // ── Render ───────────────────────────────────────────────────────────────────
   return (
@@ -335,6 +365,15 @@ export default function Materials() {
           </form>
           {chapterNotice && <p role="status" className="mb-4 text-sm">{chapterNotice}</p>}
           {!loadingMaterials && !loadError && chapters.length === 0 && <p className="mb-6">No chapters yet. Add your first chapter.</p>}
+          <div className="flex gap-2 mb-4" aria-label="Filter materials">
+            {[false, true].map((archived) => (
+              <button key={String(archived)} aria-pressed={showArchived === archived}
+                onClick={() => { setShowArchived(archived); setOpenMenu(null); }}
+                className={`px-3.5 py-1.5 rounded-full text-sm font-500 ${showArchived === archived ? "bg-brand-600 text-white" : "bg-white border border-gray-200"}`}>
+                {archived ? "Archived Materials" : "Active Materials"}
+              </button>
+            ))}
+          </div>
           {/* Chapter filter pills */}
           <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-1">
             <button
@@ -375,7 +414,8 @@ export default function Materials() {
           ) : (
             <div className="space-y-6">
               {filteredChapters.map((ch) => {
-                const mats = materialsByChapter[ch.id] ?? [];
+                const allMaterials = materialsByChapter[ch.id] ?? [];
+                const mats = allMaterials.filter((material) => Boolean(material.archived_at) === showArchived);
                 return (
                   <div key={ch.id} data-chapter-card={ch.id} className="relative bg-white rounded-2xl border border-gray-100 shadow-sm">
                     <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-gray-100 bg-gray-50/50 rounded-t-2xl">
@@ -386,8 +426,8 @@ export default function Materials() {
                       <div className="flex items-center gap-3">
                         <span className="text-xs text-gray-400 font-500">{mats.length} materials</span>
                         <button type="button" aria-label={"Delete chapter " + ch.title}
-                          disabled={mats.length > 0 || deletingChapter || addingChapter}
-                          title={mats.length > 0 ? "Only empty chapters can be deleted." : "Delete this empty chapter"}
+                          disabled={allMaterials.length > 0 || deletingChapter || addingChapter}
+                          title={allMaterials.length > 0 ? "Only empty chapters can be deleted." : "Delete this empty chapter"}
                           onClick={() => { setChapterDeleteError(""); setChapterDeleteConfirm(ch); }}
                           className="text-xs text-red-500 px-3 py-1.5 border border-red-100 rounded-lg hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed">
                           <Trash2 size={14} className="inline mr-1" /> Delete Chapter
@@ -397,8 +437,8 @@ export default function Materials() {
 
                     {mats.length === 0 ? (
                       <div className="px-5 py-8 text-center text-gray-400 text-sm">
-                        No materials yet.{" "}
-                        <button
+                        {showArchived ? "No archived materials in this chapter." : "No active materials in this chapter."}{" "}
+                        {!showArchived && <button
                           onClick={() =>
                             navigate("/teacher/materials/add", {
                               state: { classId: selectedClassId, className: selectedClass?.name },
@@ -407,7 +447,7 @@ export default function Materials() {
                           className="text-brand-600 font-500 hover:underline"
                         >
                           Add one
-                        </button>
+                        </button>}
                       </div>
                     ) : (
                       <div className="divide-y divide-gray-100">
@@ -456,13 +496,20 @@ export default function Materials() {
                                 </button>
                                 {openMenu === mat.id && (
                                   <div role="menu" className="absolute right-0 top-8 bg-white rounded-xl border border-gray-100 shadow-lg z-20 py-1 min-w-[120px]">
-                                    <button
+                                    {mat.deletion_state !== "pending_delete" && <button
                                       role="menuitem"
-                                      onClick={() => { setOpenMenu(null); setDeleteConfirm(mat.id); }}
+                                      onClick={() => confirmMaterialAction(mat.archived_at ? "restore" : "archive", mat)}
+                                      className="flex items-center gap-2 px-3 py-2 text-sm text-brand-700 hover:bg-brand-50 w-full"
+                                    >
+                                      {mat.archived_at ? <><RotateCcw size={14} /> Restore</> : <><Archive size={14} /> Archive</>}
+                                    </button>}
+                                    {!mat.archived_at && <button
+                                      role="menuitem"
+                                      onClick={() => confirmMaterialAction("delete", mat)}
                                       className="flex items-center gap-2 px-3 py-2 text-sm text-red-500 hover:bg-red-50 w-full"
                                     >
                                       <Trash2 size={14} /> Delete
-                                    </button>
+                                    </button>}
                                   </div>
                                 )}
                               </div>
@@ -496,30 +543,28 @@ export default function Materials() {
         </div>
       )}
 
-      {/* Delete confirm modal */}
-      {deleteConfirm && (
+      {materialAction && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" onClick={() => !deleting && setDeleteConfirm(null)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4">
-            <h3 className="font-700 text-gray-900 mb-2">Delete material?</h3>
-            <p className="text-sm text-gray-500 mb-6">
-              This material will be removed and students won't be able to use it for practice.
-            </p>
+          <div className="fixed inset-0 bg-black/30 backdrop-blur-sm" onClick={() => !savingMaterialAction && setMaterialAction(null)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="material-action-title" className="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-sm mx-4">
+            <h3 id="material-action-title" className="font-700 text-gray-900 mb-2">{materialActionCopy[materialAction.action].label} material?</h3>
+            <p className="mb-2 text-sm font-600">{materialAction.material.title}</p>
+            <p className="text-sm text-gray-500 mb-4">{materialActionCopy[materialAction.action].description}</p>
+            {materialActionError && <p role="alert" className="text-sm text-danger mb-4">{materialActionError}</p>}
             <div className="flex gap-2 justify-end">
               <button
-                onClick={() => setDeleteConfirm(null)}
-                disabled={deleting}
+                onClick={() => setMaterialAction(null)}
+                disabled={savingMaterialAction}
                 className="px-4 py-2 text-sm font-500 text-gray-600 bg-gray-100 rounded-xl hover:bg-gray-200 disabled:opacity-50 transition-colors"
               >
                 Cancel
               </button>
               <button
-                onClick={() => handleDelete(deleteConfirm)}
-                disabled={deleting}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-600 text-white bg-red-500 rounded-xl hover:bg-red-600 disabled:opacity-50 transition-colors"
+                onClick={saveMaterialAction}
+                disabled={savingMaterialAction}
+                className={`px-4 py-2 text-sm font-600 text-white rounded-xl disabled:opacity-50 ${materialAction.action === "delete" ? "bg-red-500" : "bg-brand-600"}`}
               >
-                {deleting ? <RefreshCw size={13} className="animate-spin" /> : <Trash2 size={13} />}
-                {deleting ? "Deleting…" : "Delete"}
+                {savingMaterialAction ? "Saving…" : materialActionCopy[materialAction.action].label}
               </button>
             </div>
           </div>

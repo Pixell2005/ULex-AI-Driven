@@ -1,5 +1,6 @@
 import { loadClassMembers, type ClassStudent } from "../../lib/admin-class-members";
 import { changeStudentEnrollment } from "../../lib/backend";
+import { manageClass, type ClassAction } from "../../lib/learning-lifecycle";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Users, BookUser, Plus, ArrowLeft, ChevronRight, Check, X, School, Pencil, UserPlus } from "lucide-react";
 import { supabase } from "../../lib/supabase";
@@ -65,9 +66,16 @@ interface ClassDetailProps {
   onBack: () => void;
   onRefresh: () => void;
   onMemberCount: (classId: string, count: number) => void;
+  onLifecycleSaved: (action: ClassAction) => void;
 }
 
-function ClassDetail({ cls, teachers, onBack, onRefresh, onMemberCount }: ClassDetailProps) {
+const classActionCopy = {
+  archive: { label: "Archive Class", description: "Students keep their practice history. This class will stop accepting new enrollments and practice." },
+  restore: { label: "Restore Class", description: "This class will be available for enrollment and practice again." },
+  delete: { label: "Delete Empty Class", description: "This permanently deletes the class if it has no students, chapters, materials, or registration records." },
+};
+
+function ClassDetail({ cls, teachers, onBack, onRefresh, onMemberCount, onLifecycleSaved }: ClassDetailProps) {
   const [editingName, setEditingName] = useState(false);
   const [nameForm, setNameForm] = useState({ name: cls.name, description: cls.description ?? "" });
   const [savingName, setSavingName] = useState(false);
@@ -91,6 +99,9 @@ function ClassDetail({ cls, teachers, onBack, onRefresh, onMemberCount }: ClassD
   const [removingStudent, setRemovingStudent] = useState(false);
   const [removeError, setRemoveError] = useState("");
   const [enrollmentNotice, setEnrollmentNotice] = useState("");
+  const [classAction, setClassAction] = useState<ClassAction | null>(null);
+  const [savingClassAction, setSavingClassAction] = useState(false);
+  const [classActionError, setClassActionError] = useState("");
   const memberVersion = useRef(0);
   const mutationPending = useRef(false);
 
@@ -118,7 +129,7 @@ function ClassDetail({ cls, teachers, onBack, onRefresh, onMemberCount }: ClassD
   }, [reloadMembers]);
 
   async function addStudent() {
-    if (mutationPending.current || loadingMembers || memberError || cls.enrolled >= cls.capacity ||
+    if (mutationPending.current || cls.status !== "Active" || loadingMembers || memberError || cls.enrolled >= cls.capacity ||
         !available.some(s => s.id === selectedStudent)) return;
     mutationPending.current = true; setSavingStudent(true); setStudentError("");
     const version = memberVersion.current;
@@ -194,6 +205,27 @@ function ClassDetail({ cls, teachers, onBack, onRefresh, onMemberCount }: ClassD
     }
     setTeacherModalOpen(false);
     onRefresh();
+  }
+
+  function confirmClassAction(action: ClassAction) {
+    setClassActionError("");
+    setClassAction(action);
+  }
+
+  async function saveClassAction() {
+    if (!classAction || mutationPending.current) return;
+    mutationPending.current = true;
+    setSavingClassAction(true);
+    setClassActionError("");
+    try {
+      await manageClass(cls.id, classAction);
+      onLifecycleSaved(classAction);
+    } catch (error) {
+      setClassActionError(error instanceof Error ? error.message : "Could not update class.");
+    } finally {
+      mutationPending.current = false;
+      setSavingClassAction(false);
+    }
   }
 
   return (
@@ -331,6 +363,38 @@ function ClassDetail({ cls, teachers, onBack, onRefresh, onMemberCount }: ClassD
           </ul>}
         {!loadingMembers && !memberError && spotsUsed >= cls.capacity && <p className="px-5 pb-4 text-sm text-gray-500">Class is full.</p>}
       </div>
+
+      <div className="flex flex-wrap justify-end gap-3">
+        <button onClick={() => confirmClassAction(cls.status === "Archived" ? "restore" : "archive")}
+          className="px-4 py-2 text-sm border border-gray-200 rounded-xl bg-white text-brand-700">
+          {cls.status === "Archived" ? "Restore Class" : "Archive Class"}
+        </button>
+        {!loadingMembers && !memberError && spotsUsed === 0 && (
+          <button onClick={() => confirmClassAction("delete")}
+            className="px-4 py-2 text-sm border border-red-100 rounded-xl bg-white text-red-600">
+            Delete Empty Class
+          </button>
+        )}
+      </div>
+
+      {classAction && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={() => !savingClassAction && setClassAction(null)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="class-action-title" className="relative bg-white rounded-2xl shadow-2xl p-6 w-full max-w-md">
+            <h3 id="class-action-title" className="font-700 mb-3">{classActionCopy[classAction].label}?</h3>
+            <p className="mb-2 text-sm font-600">{cls.name}</p>
+            <p className="mb-4 text-sm text-gray-600">{classActionCopy[classAction].description}</p>
+            {classActionError && <p role="alert" className="text-sm text-danger mb-4">{classActionError}</p>}
+            <div className="flex justify-end gap-3">
+              <button disabled={savingClassAction} onClick={() => setClassAction(null)} className="px-4 py-2 text-sm bg-gray-100 rounded-xl">Cancel</button>
+              <button disabled={savingClassAction} onClick={saveClassAction}
+                className={`px-4 py-2 text-sm text-white rounded-xl disabled:opacity-40 ${classAction === "delete" ? "bg-red-500" : "bg-brand-600"}`}>
+                {savingClassAction ? "Saving…" : classActionCopy[classAction].label}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {removeStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -530,6 +594,8 @@ function AddClassModal({ teachers, onSaved, onClose }: AddClassModalProps) {
 
 export default function Classes() {
   const [classes, setClasses] = useState<ClassRow[]>([]);
+  const [showArchived, setShowArchived] = useState(false);
+  const [lifecycleNotice, setLifecycleNotice] = useState("");
   const [teachers, setTeachers] = useState<TeacherProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -556,6 +622,7 @@ export default function Classes() {
   }, []);
 
   const selected = classes.find((c) => c.id === selectedId);
+  const visibleClasses = classes.filter((c) => (c.status === "Archived") === showArchived);
 
   if (selected && !loading && !error) {
     return (
@@ -566,6 +633,12 @@ export default function Classes() {
           onBack={() => setSelectedId(null)}
           onRefresh={loadAll}
           onMemberCount={updateMemberCount}
+          onLifecycleSaved={(action) => {
+            setSelectedId(null);
+            if (action !== "delete") setShowArchived(action === "archive");
+            setLifecycleNotice(action === "archive" ? "Class archived." : action === "restore" ? "Class restored." : "Empty class deleted.");
+            void loadAll();
+          }}
         />
       </div>
     );
@@ -586,6 +659,17 @@ export default function Classes() {
         </button>
       </div>
 
+      <div className="mb-4 flex gap-2" aria-label="Filter classes">
+        {[false, true].map((archived) => (
+          <button key={String(archived)} aria-pressed={showArchived === archived}
+            onClick={() => setShowArchived(archived)}
+            className={`px-4 py-2 text-sm rounded-xl ${showArchived === archived ? "bg-brand-600 text-white" : "bg-white border border-gray-200"}`}>
+            {archived ? "Archived Classes" : "Active Classes"}
+          </button>
+        ))}
+      </div>
+      {lifecycleNotice && <p role="status" className="mb-4 text-sm text-brand-700">{lifecycleNotice}</p>}
+
       {loading ? (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-12 text-center">
           <div className="w-8 h-8 border-2 border-brand-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
@@ -596,15 +680,14 @@ export default function Classes() {
           <p className="font-600 text-danger">{error}</p>
           <button onClick={loadAll} className="mt-4 text-sm text-brand-600 font-500 hover:text-brand-700">Refresh</button>
         </div>
-      ) : classes.length === 0 ? (
+      ) : visibleClasses.length === 0 ? (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-16 text-center">
           <School size={40} className="text-gray-200 mx-auto mb-3" />
-          <p className="font-600 text-gray-500">No classes yet</p>
-          <p className="text-sm text-gray-400 mt-1">Create the first class to get started.</p>
+          <p className="font-600 text-gray-500">{showArchived ? "No archived classes" : "No active classes"}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {classes.map((cls) => {
+          {visibleClasses.map((cls) => {
             const teacher = teachers.find((t) => t.id === cls.teacher_id);
             const pct = cls.capacity > 0 ? (cls.enrolled / cls.capacity) * 100 : 0;
 

@@ -1,12 +1,12 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
-const db=vi.hoisted(()=>({ profiles:[] as any[],members:[] as any[],capacity:20,failed:"",ranges:[] as number[],enroll:vi.fn() }));
+const db=vi.hoisted(()=>({ profiles:[] as any[],members:[] as any[],capacity:20,failed:"",ranges:[] as number[],enroll:vi.fn(),rpc:vi.fn(),classStatus:"Active" as string | null }));
 vi.mock("../src/lib/backend",()=>({changeStudentEnrollment:db.enroll}));
-vi.mock("../src/lib/supabase",()=>({supabase:{from:(table:string)=>{
+vi.mock("../src/lib/supabase",()=>({supabase:{rpc:db.rpc,from:(table:string)=>{
   let filters:Record<string,unknown>={};
   const rows=()=>{
-    const all=table==="classes" ? [{id:"c1",name:"Class One",description:null,teacher_id:"t",status:"Active",capacity:db.capacity,class_students:[{count:db.members.filter(x=>x.class_id==="c1").length}]}] : table==="profiles" ? db.profiles : db.members;
+    const all=table==="classes" ? (db.classStatus ? [{id:"c1",name:"Class One",description:null,teacher_id:"t",status:db.classStatus,capacity:db.capacity,class_students:[{count:db.members.filter(x=>x.class_id==="c1").length}]}] : []) : table==="profiles" ? db.profiles : db.members;
     return all.filter(row=>Object.entries(filters).every(([key,value])=>row[key]===value));
   };
   const result=(start=0,end=100000)=>({data:rows().slice(start,end+1),error:db.failed===table?{message:"PRIVATE_DATABASE_ERROR"}:null});
@@ -22,6 +22,12 @@ beforeEach(()=>{
   Object.assign(globalThis,{IS_REACT_ACT_ENVIRONMENT:true});
   db.profiles=[profile("s1"),profile("s2"),profile("inactive","Needs Attention"),profile("t","Active","teacher")];
   db.members=[{student_id:"s1",class_id:"c1"}];db.capacity=20;db.failed="";db.ranges=[];
+  db.classStatus = "Active";
+  db.rpc.mockReset().mockImplementation(async (_name, args) => {
+    if (args.p_action === "delete") db.classStatus = null;
+    else db.classStatus = args.p_action === "archive" ? "Archived" : "Active";
+    return { data: args.p_class_id, error: null };
+  });
   db.enroll.mockReset().mockImplementation(async(studentId,classId)=>{
     db.members.push({student_id:studentId,class_id:classId});return {success:true};
   });
@@ -35,6 +41,54 @@ async function click(text:string){
  await act(async()=>button.click());
 }
 async function start(){await act(async()=>root.render(<Classes/>));await click("Class One");}
+async function confirmClassAction(label: string) {
+  const dialog = host.querySelector('[role="dialog"]')!;
+  const confirm = [...dialog.querySelectorAll("button")].find((button) => button.textContent === label)!;
+  await act(async () => confirm.click());
+}
+
+it("admin can archive and restore an enrolled class, preserving the students", async () => {
+  await start();
+  expect(host.textContent).not.toContain("Delete Empty Class");
+  await click("Archive Class");
+  await confirmClassAction("Archive Class");
+  expect(db.rpc).toHaveBeenCalledWith("manage_class_lifecycle", { p_class_id: "c1", p_action: "archive" });
+  expect(host.textContent).toContain("Class archived.");
+  await click("Active Classes");
+  expect(host.textContent).not.toContain("Class One");
+  await click("Archived Classes");
+  await click("Class One");
+  expect(host.textContent).toContain("Person s1");
+  expect([...host.querySelectorAll("button")].find((button) => button.textContent?.includes("Add Student"))!.disabled).toBe(true);
+  await click("Restore Class");
+  await confirmClassAction("Restore Class");
+  expect(db.rpc).toHaveBeenCalledWith("manage_class_lifecycle", { p_class_id: "c1", p_action: "restore" });
+  expect(host.textContent).toContain("Class restored.");
+  expect(host.textContent).toContain("Class One");
+});
+
+it("admin can delete a confirmed empty class", async () => {
+  db.members = [];
+  await start();
+  await click("Delete Empty Class");
+  expect(db.rpc).not.toHaveBeenCalled();
+  await confirmClassAction("Delete Empty Class");
+  expect(db.rpc).toHaveBeenCalledWith("manage_class_lifecycle", { p_class_id: "c1", p_action: "delete" });
+  expect(host.textContent).toContain("Empty class deleted.");
+  expect(host.textContent).not.toContain("Class One");
+});
+
+it("when a class without students has related records, deletion suggests archiving", async () => {
+  db.members = [];
+  db.rpc.mockResolvedValueOnce({ data: null, error: { code: "23503", message: "PRIVATE" } });
+  await start();
+  await click("Delete Empty Class");
+  await confirmClassAction("Delete Empty Class");
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain("Archive it instead.");
+  expect(host.textContent).not.toContain("PRIVATE");
+  expect(host.textContent).toContain("Class One");
+});
+
 it("actual enrolled Student details include name email status and matching count",async()=>{
  await start();expect(host.textContent).toContain("Person s1");expect(host.textContent).toContain("s1@fixture.invalid");
  expect(host.querySelectorAll("li")).toHaveLength(1);expect(host.textContent).toContain("1 / 20");
