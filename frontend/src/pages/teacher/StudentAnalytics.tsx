@@ -39,6 +39,92 @@ function fmtDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
+interface RecommendationHistoryRow {
+  id: string;
+  current_level: string;
+  recommended_level: string;
+  status: string;
+  created_at: string;
+  level_recommendation_rejections: { reason: string } | { reason: string }[] | null;
+}
+
+function RecommendationHistory({ studentId, teacherId }: { studentId: string; teacherId: string }) {
+  const [rows, setRows] = useState<RecommendationHistoryRow[] | null>(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      setError(false);
+      setRows(null);
+      const history: RecommendationHistoryRow[] = [];
+      const pageSize = 100;
+      try {
+        for (let offset = 0; active; offset += pageSize) {
+          const { data, error: queryError } = await supabase
+            .from("level_recommendations")
+            .select("id,current_level,recommended_level,status,created_at,level_recommendation_rejections(reason)")
+            .eq("student_id", studentId)
+            .eq("teacher_id", teacherId)
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .range(offset, offset + pageSize - 1);
+          if (!active) return;
+          if (queryError || !data) throw new Error("Could not load recommendation history.");
+          history.push(...data);
+          if (data.length < pageSize) {
+            setRows(history);
+            return;
+          }
+        }
+      } catch {
+        if (active) setError(true);
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, [studentId, teacherId, attempt]);
+
+  return (
+    <div className="mt-5 border-t border-brand-100 pt-4">
+      <h3 className="text-sm font-700 text-gray-900">Recommendation history</h3>
+      {error ? (
+        <p role="alert" className="mt-2 text-sm text-gray-600">
+          Could not load recommendation history.{" "}
+          <button className="font-600 text-brand-700 underline" onClick={() => setAttempt((value) => value + 1)}>Retry</button>
+        </p>
+      ) : rows === null ? (
+        <p role="status" className="mt-2 text-sm text-gray-500">Loading recommendations…</p>
+      ) : rows.length === 0 ? (
+        <p className="mt-2 text-sm text-gray-500">You have not submitted a recommendation for this student.</p>
+      ) : (
+        <ul className="mt-2 space-y-2">
+          {rows.map((row) => {
+            const rejection = row.level_recommendation_rejections;
+            const reason = Array.isArray(rejection) ? rejection[0]?.reason : rejection?.reason;
+            return (
+              <li key={row.id} className="rounded-xl border border-brand-100 bg-white px-3 py-2.5 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-600 text-gray-900">{row.current_level} → {row.recommended_level}</span>
+                  <span className="font-600 text-brand-700">{row.status}</span>
+                </div>
+                <p className="text-xs text-gray-500">{fmtDate(row.created_at)}</p>
+                {row.status === "Rejected" && reason && (
+                  <div className="mt-2">
+                    <p className="font-600 text-gray-700">Admin's rejection reason</p>
+                    <p className="whitespace-pre-wrap break-words text-gray-700">{reason}</p>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function weeklyTrend(sessions: Pick<SessionRow, "created_at" | "score">[]) {
   // Retain the existing Sunday-start week in the viewer's local calendar.
   // Its full start date is the identity, including across December/January.
@@ -378,6 +464,7 @@ export default function StudentAnalytics() {
           >
             Submit Level Recommendation
           </button>
+          {user?.id && <RecommendationHistory key={s.id} studentId={s.id} teacherId={user.id} />}
         </div>
       </div>
     </div>

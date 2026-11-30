@@ -446,8 +446,11 @@ export async function getPaymentProofUrl(registrationId: string): Promise<string
   return data.url;
 }
 
-export async function reviewLevelRecommendation(id: string, decision: "approve" | "reject") {
-  const res = await authenticatedFetch(`/api/admin/recommendations/${id}/review`, _jsonInit({ decision }));
+export async function reviewLevelRecommendation(id: string, decision: "approve" | "reject", reason?: string) {
+  const res = await authenticatedFetch(
+    `/api/admin/recommendations/${id}/review`,
+    _jsonInit(decision === "reject" ? { decision, reason } : { decision }),
+  );
   const data = await _handleJson<{ success: boolean; id: string; status: string; cefr_level: string | null }>(res);
   if (data.success !== true || data.id !== id || data.status !== (decision === "approve" ? "Approved" : "Rejected")) {
     throw invalid();

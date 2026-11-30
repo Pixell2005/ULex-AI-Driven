@@ -21,6 +21,7 @@ export interface RecommendationRow {
 export interface Recommendation extends RecommendationRow {
   studentName: string; teacherName: string; currentLevel: string; recommendedLevel: string;
   date: string; performance: Record<string, number>; trend: string;
+  rejectionReason?: string;
 }
 const PROFILE_COLUMNS = "id,name,email,role,status,nim,phone,cefr_level,created_at";
 export const recommendationColumns = "id,student_id,teacher_id,current_level,recommended_level,reason,status,performance_snapshot,trend_note,created_at";
@@ -67,8 +68,15 @@ export async function loadAdminRecommendations(): Promise<Recommendation[]> {
 export async function loadAdminRecommendation(id: string): Promise<Recommendation | null> {
   const rows = await readAdminRows<RecommendationRow>("level_recommendations", recommendationColumns, { id });
   if (!rows[0]) return null;
-  const profiles = await readAdminRows<Pick<AdminProfileRow, "id" | "name">>("profiles", "id,name");
-  return recommendationView(rows[0], profiles);
+  const row = rows[0];
+  const [profiles, rejection] = await Promise.all([
+    readAdminRows<Pick<AdminProfileRow, "id" | "name">>("profiles", "id,name"),
+    row.status === "Rejected"
+      ? supabase.from("level_recommendation_rejections").select("reason").eq("recommendation_id", id).maybeSingle()
+      : null,
+  ]);
+  if (rejection?.error) throw new Error("Could not load the rejection reason. Please retry.");
+  return { ...recommendationView(row, profiles), rejectionReason: rejection?.data?.reason };
 }
 export async function loadAdminStudents() {
   const [profiles, enrollments, classes, sessions] = await Promise.all([

@@ -5,7 +5,7 @@ from uuid import UUID
 import httpx
 import re
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.auth import AuthenticatedUser, get_current_user
 from app.core.authorization import _get_profile
@@ -16,8 +16,15 @@ router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
 class ReviewRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     decision: Literal["approve", "reject"]
+    reason: str | None = Field(default=None, min_length=1, max_length=1000)
+
+    @model_validator(mode="after")
+    def require_rejection_reason(self):
+        if self.decision == "reject" and self.reason is None:
+            raise ValueError("Enter a reason for rejection.")
+        return self
 
 
 def require_admin(user: AuthenticatedUser = Depends(get_current_user)) -> AuthenticatedUser:
@@ -176,9 +183,12 @@ def remove_account_class(target_id: UUID, class_id: UUID, user=Depends(require_a
 def review_recommendation(recommendation_id: UUID, body: ReviewRequest, request: Request,
                           user: AuthenticatedUser = Depends(require_admin)):
     try:
-        return supabase_user_rpc("review_level_recommendation", {
+        payload = {
             "p_recommendation_id": str(recommendation_id), "p_decision": body.decision,
-        }, request.headers.get("Authorization", ""))
+        }
+        if body.decision == "reject":
+            payload["p_reject_reason"] = body.reason
+        return supabase_user_rpc("review_level_recommendation", payload, request.headers.get("Authorization", ""))
     except RPCError as exc:
         status = exc.status if exc.status in (401, 403, 404, 409) else 502
         raise HTTPException(status, "Review not confirmed. Reload persisted data before retrying.") from None
