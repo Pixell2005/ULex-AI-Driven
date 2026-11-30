@@ -1,6 +1,6 @@
 import { registrationContactIssues, allowedRegistrationIssues, REGISTRATION_ISSUES, type RegistrationIssue } from "../../lib/account-validation";
 import { userError } from "../../lib/errors";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
   ArrowLeft,
@@ -17,7 +17,9 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
-import { getPaymentProofUrl } from "../../lib/backend";
+import {
+  getPaymentProofUrl, rejectRegistration, retryRegistrationRejectionEmail, type RegistrationEmailStatus,
+} from "../../lib/backend";
 import { stagingOnboardingHold } from "../../lib/panelist-mode";
 
 interface Registration {
@@ -32,6 +34,7 @@ interface Registration {
   notes: string | null;
   assigned_class_id: string | null;
   reject_reason: string | null;
+  rejection_email_status: RegistrationEmailStatus | null;
   created_at: string;
 }
 
@@ -53,6 +56,13 @@ function formatDate(iso: string) {
   });
 }
 
+const rejectionEmailMessage: Record<RegistrationEmailStatus, string> = {
+  sent: "Email accepted for delivery.",
+  pending: "Email has not been sent. You can retry.",
+  uncertain: "Email delivery could not be confirmed. You can retry.",
+  review_required: "Check delivery with the email provider before sending another message.",
+};
+
 export default function RegistrationDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -71,13 +81,14 @@ export default function RegistrationDetail() {
   const [selectedClass, setSelectedClass] = useState("");
   const [paymentReviewed, setPaymentReviewed] = useState(false);
   const [proofVisible, setProofVisible] = useState(false);
-  const [done, setDone] = useState<"approved" | "rejected" | null>(null);
+  const [approved, setApproved] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
   // Submitting state
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const revision = useRef(0);
 
   // Signed URL for payment proof (Phase 16A.2 — private bucket)
   const [proofSignedUrl, setProofSignedUrl] = useState<string | null>(null);
@@ -89,15 +100,17 @@ export default function RegistrationDetail() {
   // Load the registration
   useEffect(() => {
     if (!id) return;
+    revision.current++;
     let cancelled = false;
-    setRegistration(null); setDone(null); setAction(null); setProofSignedUrl(null); setLightboxOpen(false); setPaymentReviewed(false); setProofVisible(false); setApprovalIssues([]);
+    setRegistration(null); setApproved(false); setAction(null); setProofSignedUrl(null); setLightboxOpen(false); setPaymentReviewed(false); setProofVisible(false); setApprovalIssues([]);
+    setRejectReason(""); setActionError(null); setSubmitting(false);
     async function fetchRegistration() {
       setLoadingReg(true);
       setRegError(null);
       const { data, error } = await supabase
         .from("registrations")
         .select(
-          "id, name, email, nim, phone, payment_proof_url, payment_status, status, notes, assigned_class_id, reject_reason, created_at"
+          "id, name, email, nim, phone, payment_proof_url, payment_status, status, notes, assigned_class_id, reject_reason, rejection_email_status, created_at"
         )
         .eq("id", id)
         .single();
@@ -112,7 +125,7 @@ export default function RegistrationDetail() {
       setLoadingReg(false);
     }
     fetchRegistration();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; revision.current++; };
   }, [id]);
 
   // Load signed URL for payment proof when registration loads
@@ -220,41 +233,37 @@ export default function RegistrationDetail() {
     }
 
     setSubmitting(false);
-    setDone("approved");
+    setApproved(true);
   }
 
 
 
-  // Reject handler
-  async function handleReject() {
-    if (!registration || submitting) return;
+  async function handleRejection(retryEmail = false) {
+    const reason = rejectReason.trim();
+    if (!registration || submitting || (!retryEmail && !reason)) return;
+    const requestRevision = revision.current;
+    const registrationId = registration.id;
     setSubmitting(true);
     setActionError(null);
-
-    const { data: rejected, error } = await supabase
-      .from("registrations")
-      .update({
+    try {
+      const emailStatus = retryEmail
+        ? await retryRegistrationRejectionEmail(registrationId)
+        : await rejectRegistration(registrationId, reason);
+      if (requestRevision !== revision.current) return;
+      setRegistration((current) => current?.id === registrationId ? {
+        ...current,
         status: "Rejected",
-        reject_reason: rejectReason.trim() || null,
-      })
-      .eq("id", registration.id).eq("status", "Pending").select("id").maybeSingle();
-
-    setSubmitting(false);
-
-    if (error || !rejected) {
-      if (error?.code === "23514" && typeof error.details === "string") {
-        try {
-          if (JSON.parse(error.details)?.code === "REGISTRATION_RECONCILIATION_REQUIRED") {
-            setActionError("An invitation or provisioning attempt already exists. Reconcile it before rejecting or requesting a new registration."); return;
-          }
-        } catch { /* No raw database details are displayed. */ }
+        reject_reason: retryEmail ? current.reject_reason : reason,
+        rejection_email_status: emailStatus,
+      } : current);
+      setAction(null);
+    } catch (error) {
+      if (requestRevision === revision.current) {
+        setActionError(userError(error));
       }
-      console.error("ULex RegistrationDetail: request event");
-      setActionError("Could not reject registration. Please try again.");
-      return;
+    } finally {
+      if (requestRevision === revision.current) setSubmitting(false);
     }
-
-    setDone("rejected");
   }
 
   // ── Loading / error states ────────────────────────────────────────────────
@@ -279,30 +288,20 @@ export default function RegistrationDetail() {
   const assignedClass = classes.find((c) => c.id === selectedClass);
 
   // ── Done screen (unchanged visual) ───────────────────────────────────────
-  if (done) {
+  if (approved) {
     return (
       <div className="p-6 lg:p-8 max-w-md mx-auto">
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-8 text-center">
-          <div
-            className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 ${
-              done === "approved" ? "bg-success-bg" : "bg-danger-bg"
-            }`}
-          >
-            {done === "approved" ? (
-              <CheckCircle2 size={32} className="text-success" />
-            ) : (
-              <XCircle size={32} className="text-danger" />
-            )}
+          <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-5 bg-success-bg">
+            <CheckCircle2 size={32} className="text-success" />
           </div>
           <h2 className="text-xl font-800 text-gray-900 mb-1">
-            Student {done === "approved" ? "approved" : "rejected"}
+            Student approved
           </h2>
           <p className="text-sm text-gray-500 mb-4 leading-relaxed">
-            {done === "approved"
-              ? (assignedClass ? `${r.name} has been approved and assigned to ${assignedClass.name}.` : `${r.name} has been approved. No class is assigned yet.`)
-              : `${r.name}'s registration has been rejected.`}
+            {assignedClass ? `${r.name} has been approved and assigned to ${assignedClass.name}.` : `${r.name} has been approved. No class is assigned yet.`}
           </p>
-          {done === "approved" && assignedClass && (
+          {assignedClass && (
             <div className="flex items-center gap-2 justify-center mb-6 bg-brand-50 rounded-xl px-4 py-2.5">
               <School size={15} className="text-brand-600" />
               <span className="text-sm font-600 text-brand-700">{assignedClass.name}</span>
@@ -504,9 +503,18 @@ export default function RegistrationDetail() {
               .
             </p>
             {r.status === "Rejected" && r.reject_reason && (
-              <p className="text-xs text-gray-500 mt-0.5">
-                Reason: {r.reject_reason}
-              </p>
+              <p className="text-sm text-gray-700 mt-2 whitespace-pre-wrap break-words">{r.reject_reason}</p>
+            )}
+            {r.status === "Rejected" && r.rejection_email_status && (
+              <div className="mt-3">
+                <p role="status" className="text-sm text-gray-600">{rejectionEmailMessage[r.rejection_email_status]}</p>
+                {["pending", "uncertain"].includes(r.rejection_email_status) && (
+                  <button type="button" disabled={submitting} onClick={() => handleRejection(true)}
+                    className="mt-2 rounded-xl border border-brand-200 px-3 py-2 text-sm font-600 text-brand-700 disabled:opacity-50">
+                    {submitting ? "Sending…" : "Retry email"}
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -630,8 +638,14 @@ export default function RegistrationDetail() {
       ) : (
         /* Reject flow */
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <h3 className="font-700 text-gray-900 mb-3">Reason for rejection</h3>
+          <label htmlFor="registration-rejection-reason" className="block font-700 text-gray-900 mb-2">Reason for rejection (required)</label>
+          <p id="registration-rejection-help" className="mb-3 text-sm text-gray-500">ULex will send this reason to the email address on this registration.</p>
           <textarea
+            id="registration-rejection-reason"
+            aria-describedby="registration-rejection-help"
+            required
+            maxLength={1000}
+            disabled={submitting}
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
             rows={3}
@@ -647,8 +661,8 @@ export default function RegistrationDetail() {
               Cancel
             </button>
             <button
-              onClick={handleReject}
-              disabled={submitting}
+              onClick={() => handleRejection()}
+              disabled={submitting || !rejectReason.trim()}
               className="flex-1 flex items-center justify-center gap-2 bg-danger text-white py-2.5 rounded-xl font-600 text-sm hover:bg-red-600 disabled:opacity-40 transition-colors"
             >
               {submitting ? (

@@ -446,11 +446,35 @@ export async function getPaymentProofUrl(registrationId: string): Promise<string
   return data.url;
 }
 
-export async function reviewLevelRecommendation(id: string, decision: "approve" | "reject") {
-  const res = await authenticatedFetch(`/api/admin/recommendations/${id}/review`, _jsonInit({ decision }));
+export async function reviewLevelRecommendation(id: string, decision: "approve" | "reject", reason?: string) {
+  const res = await authenticatedFetch(
+    `/api/admin/recommendations/${id}/review`,
+    _jsonInit(decision === "reject" ? { decision, reason } : { decision }),
+  );
   const data = await _handleJson<{ success: boolean; id: string; status: string; cefr_level: string | null }>(res);
   if (data.success !== true || data.id !== id || data.status !== (decision === "approve" ? "Approved" : "Rejected")) {
     throw invalid();
   }
   return data;
+}
+
+export type RegistrationEmailStatus = "pending" | "uncertain" | "sent" | "review_required";
+
+async function readRegistrationEmailStatus(response: Response, id: string): Promise<RegistrationEmailStatus> {
+  const data = await _handleJson<{ success?: boolean; id?: string; email_status?: RegistrationEmailStatus }>(response);
+  if (data.success !== true || data.id !== id || !data.email_status ||
+      !["pending", "uncertain", "sent", "review_required"].includes(data.email_status)) {
+    throw invalid();
+  }
+  return data.email_status;
+}
+
+export async function rejectRegistration(id: string, reason: string) {
+  const response = await authenticatedFetch(`/api/admin/registrations/${id}/reject`, _jsonInit({ reason }));
+  return readRegistrationEmailStatus(response, id);
+}
+
+export async function retryRegistrationRejectionEmail(id: string) {
+  const response = await authenticatedFetch(`/api/admin/registrations/${id}/rejection-email`, { method: "POST" });
+  return readRegistrationEmailStatus(response, id);
 }

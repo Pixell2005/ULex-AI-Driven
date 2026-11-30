@@ -14,20 +14,22 @@ export default function RecommendationReview() {
 
   const [done, setDone] = useState<"approved" | "rejected" | null>(null);
   const [showReject, setShowReject] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState("");
   const revision = useRef(0);
   useEffect(() => {
     revision.current++;
-    setDone(null); setShowReject(false); setActionError(""); setSubmitting(false);
+    setDone(null); setShowReject(false); setActionError(""); setSubmitting(false); setRejectionReason("");
     return () => { revision.current++; };
   }, [id]);
   async function review(decision: "approve" | "reject") {
-    if (!r || r.status !== "Pending" || submitting) return;
+    const reason = rejectionReason.trim();
+    if (!r || r.status !== "Pending" || submitting || (decision === "reject" && !reason)) return;
     const requestRevision = revision.current;
     setSubmitting(true); setActionError("");
     try {
-      await reviewLevelRecommendation(r.id, decision);
+      await reviewLevelRecommendation(r.id, decision, reason);
       if (requestRevision === revision.current) setDone(decision === "approve" ? "approved" : "rejected");
     } catch (err) {
       if (requestRevision === revision.current) setActionError(userError(err));
@@ -53,6 +55,9 @@ export default function RecommendationReview() {
               ? `${r.studentName}'s level has been updated to ${r.recommendedLevel}. This new level will be used for future personalized exercises.`
               : `The recommendation for ${r.studentName} has been rejected.`}
           </p>
+          {done === "rejected" && (
+            <p className="text-sm text-gray-700 mb-6 whitespace-pre-wrap break-words">{rejectionReason.trim()}</p>
+          )}
           <button onClick={() => navigate("/admin/recommendations")} className="w-full bg-brand-600 text-white py-2.5 rounded-xl font-600 text-sm hover:bg-brand-700 transition-colors">
             Back to Recommendations
           </button>
@@ -103,6 +108,12 @@ export default function RecommendationReview() {
 
         <p className="text-xs text-gray-400 mb-1 font-500 uppercase tracking-wide">Teacher's reason</p>
         <p className="text-sm text-gray-700 leading-relaxed">{r.reason}</p>
+        {r.status === "Rejected" && r.rejectionReason && (
+          <div className="mt-4 border-t border-gray-100 pt-4">
+            <p className="text-xs text-gray-500 mb-1 font-500 uppercase tracking-wide">Admin's rejection reason</p>
+            <p className="text-sm text-gray-700 whitespace-pre-wrap break-words">{r.rejectionReason}</p>
+          </div>
+        )}
       </div>
 
       {/* Student performance */}
@@ -136,11 +147,22 @@ export default function RecommendationReview() {
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-          <h3 className="font-700 text-gray-900 mb-3">Reject recommendation</h3>
-          <p className="text-sm text-gray-500 mb-3">Rejection will keep the student's current level. A rejection note is not stored by the current system.</p>
+          <label htmlFor="level-rejection-reason" className="block font-700 text-gray-900 mb-2">Reason for rejection (required)</label>
+          <p id="level-rejection-help" className="text-sm text-gray-500 mb-3">The teacher who submitted this recommendation will see this reason. The student's level will stay the same.</p>
+          <textarea
+            id="level-rejection-reason"
+            aria-describedby="level-rejection-help"
+            required
+            maxLength={1000}
+            disabled={submitting}
+            value={rejectionReason}
+            onChange={(event) => setRejectionReason(event.target.value)}
+            rows={3}
+            className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 mb-3"
+          />
           <div className="flex gap-3">
             <button disabled={submitting} onClick={() => setShowReject(false)} className="flex-1 bg-gray-100 text-gray-700 py-2.5 rounded-xl font-500 text-sm hover:bg-gray-200 transition-colors">Cancel</button>
-            <button disabled={submitting} onClick={() => review("reject")} className="flex-1 bg-danger text-white py-2.5 rounded-xl font-600 text-sm hover:bg-red-600 disabled:opacity-50 transition-colors">{submitting ? "Saving…" : "Confirm Rejection"}</button>
+            <button disabled={submitting || !rejectionReason.trim()} onClick={() => review("reject")} className="flex-1 bg-danger text-white py-2.5 rounded-xl font-600 text-sm hover:bg-red-600 disabled:opacity-50 transition-colors">{submitting ? "Saving…" : "Confirm Rejection"}</button>
           </div>
         </div>
       )}
