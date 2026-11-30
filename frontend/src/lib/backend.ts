@@ -457,24 +457,3 @@ export async function reviewLevelRecommendation(id: string, decision: "approve" 
   }
   return data;
 }
-
-export type RegistrationEmailStatus = "pending" | "uncertain" | "sent" | "review_required";
-
-async function readRegistrationEmailStatus(response: Response, id: string): Promise<RegistrationEmailStatus> {
-  const data = await _handleJson<{ success?: boolean; id?: string; email_status?: RegistrationEmailStatus }>(response);
-  if (data.success !== true || data.id !== id || !data.email_status ||
-      !["pending", "uncertain", "sent", "review_required"].includes(data.email_status)) {
-    throw invalid();
-  }
-  return data.email_status;
-}
-
-export async function rejectRegistration(id: string, reason: string) {
-  const response = await authenticatedFetch(`/api/admin/registrations/${id}/reject`, _jsonInit({ reason }));
-  return readRegistrationEmailStatus(response, id);
-}
-
-export async function retryRegistrationRejectionEmail(id: string) {
-  const response = await authenticatedFetch(`/api/admin/registrations/${id}/rejection-email`, { method: "POST" });
-  return readRegistrationEmailStatus(response, id);
-}

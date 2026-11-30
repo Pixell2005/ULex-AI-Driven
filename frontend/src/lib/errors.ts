@@ -75,9 +75,6 @@ export function safeError(error: unknown, status?: number, retryAfter?: string |
   if (status === 409 && message === "This class is archived. Choose another material.") return new UserSafeError("VALIDATION", status, "This class is archived. Choose another material.");
   if (status === 409 && message === "This chapter is archived. Choose another material.") return new UserSafeError("VALIDATION", status, "This chapter is archived. Choose another material.");
   if (status === 409 && message === "Restore the chapter before uploading materials.") return new UserSafeError("VALIDATION", status, "Restore the chapter before uploading materials.");
-  if (status === 409 && message === "Registration already changed or has an existing approval attempt. Reload before retrying.") {
-    return new UserSafeError("VALIDATION", status, message);
-  }
   if (/reload before retry|could not be confirmed|review incomplete|approval.*not.*confirm|registration status update failed/i.test(message)) return new UserSafeError("TEMPORARY_SERVICE", status, "The change could not be confirmed. Reload before retrying.");
   if (status === 401 || status === 403 || /authentication required|unauthorized|forbidden|session.*expired|admin.*required|not.*active|permission|access denied/i.test(message)) return new UserSafeError("ACCESS_DENIED", status);
   if (status === 404) return new UserSafeError("NOT_FOUND", status);

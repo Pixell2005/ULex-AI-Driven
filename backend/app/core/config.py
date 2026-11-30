@@ -54,10 +54,6 @@ class Settings(BaseSettings):
     SUPABASE_URL: str = ""
     SUPABASE_SERVICE_ROLE_KEY: str = ""  # Never expose to frontend
 
-    # Registration decisions use application email, separate from Supabase Auth.
-    RESEND_API_KEY: str = ""
-    REGISTRATION_EMAIL_FROM: str = ""
-
     # ── OpenAI (future AI phase — not used yet) ────────────────────────────────
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-4o-mini"
