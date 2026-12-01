@@ -457,3 +457,90 @@ export async function reviewLevelRecommendation(id: string, decision: "approve" 
   }
   return data;
 }
+
+export type TeacherAIReviewStatus = "valid" | "needs_revision";
+
+export interface TeacherAIReviewDecision {
+  status: TeacherAIReviewStatus;
+  notes: string | null;
+  reviewed_at: string;
+}
+
+export interface TeacherAIReviewSummary {
+  session_id: string;
+  student_id: string;
+  material_id: string;
+  material_title: string;
+  class_name: string;
+  skill: "reading" | "listening" | "writing" | "speaking";
+  level: string | null;
+  created_at: string;
+  score: number;
+  review: TeacherAIReviewDecision | null;
+}
+
+export interface TeacherAIReviewDetail extends TeacherAIReviewSummary {
+  student_name: string;
+  source_text: string | null;
+  prompt: string | null;
+  answer: string | null;
+  questions: (ExerciseQuestion & { correct_index: number | null; student_index: number | null })[];
+  feedback: string | null;
+  strengths: string[];
+  improvements: string[];
+  score_breakdown: Record<string, number>;
+}
+
+const nullableString = (value: unknown) => value === null || typeof value === "string";
+const percent = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100;
+const dateString = (value: unknown) => typeof value === "string" && Number.isFinite(Date.parse(value));
+
+function reviewDecisionShape(value: any): boolean {
+  return object(value) && (value.status === "valid" || value.status === "needs_revision")
+    && nullableString(value.notes) && dateString(value.reviewed_at);
+}
+
+function teacherReviewSummaryShape(value: any): boolean {
+  return object(value)
+    && [value.session_id, value.student_id, value.material_id].every(text)
+    && typeof value.material_title === "string" && typeof value.class_name === "string"
+    && skills.includes(value.skill) && nullableString(value.level)
+    && dateString(value.created_at) && percent(value.score)
+    && (value.review === null || reviewDecisionShape(value.review));
+}
+
+function teacherReviewQuestionShape(value: any): boolean {
+  if (!object(value) || !Number.isInteger(value.question_index) || value.question_index < 0
+      || typeof value.question !== "string" || !Array.isArray(value.options) || !strings(value.options)) return false;
+  return [value.correct_index, value.student_index].every((index: any) =>
+    index === null || (Number.isInteger(index) && index >= 0 && index < value.options.length));
+}
+
+export async function listTeacherAIReviews(studentId: string, offset: number, signal?: AbortSignal) {
+  const res = await authenticatedFetch(
+    "/api/teacher/students/" + encodeURIComponent(studentId) + "/ai-reviews?offset=" + offset,
+    { cache: "no-store", signal },
+  );
+  return _handleJson<{ items: TeacherAIReviewSummary[]; has_more: boolean }>(res, value =>
+    object(value) && Array.isArray(value.items) && typeof value.has_more === "boolean"
+    && value.items.every((item: any) => teacherReviewSummaryShape(item) && item.student_id === studentId));
+}
+
+export async function getTeacherAIReview(studentId: string, sessionId: string, signal?: AbortSignal) {
+  const res = await authenticatedFetch("/api/teacher/ai-reviews/" + encodeURIComponent(sessionId), { cache: "no-store", signal });
+  return _handleJson<TeacherAIReviewDetail>(res, value => teacherReviewSummaryShape(value)
+    && value.student_id === studentId && value.session_id === sessionId && typeof value.student_name === "string"
+    && [value.source_text, value.prompt, value.answer, value.feedback].every(nullableString)
+    && Array.isArray(value.questions) && value.questions.every(teacherReviewQuestionShape)
+    && Array.isArray(value.strengths) && strings(value.strengths)
+    && Array.isArray(value.improvements) && strings(value.improvements)
+    && object(value.score_breakdown) && Object.values(value.score_breakdown).every(percent));
+}
+
+export async function saveTeacherAIReview(sessionId: string, status: TeacherAIReviewStatus, notes: string | null, signal?: AbortSignal) {
+  const res = await authenticatedFetch("/api/teacher/ai-reviews/" + encodeURIComponent(sessionId), {
+    ..._jsonInit({ status, notes }), method: "PUT", signal,
+  });
+  return _handleJson<{ review: TeacherAIReviewDecision }>(res, value =>
+    object(value) && reviewDecisionShape(value.review) && value.review.status === status && value.review.notes === notes);
+}
