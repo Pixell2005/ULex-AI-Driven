@@ -31,6 +31,7 @@ import Materials from "./pages/teacher/Materials";
 import AddMaterial from "./pages/teacher/AddMaterial";
 import TeacherStudents from "./pages/teacher/Students";
 import StudentAnalytics from "./pages/teacher/StudentAnalytics";
+import TeacherAIReview from "./pages/teacher/TeacherAIReview";
 import LevelRecommendation from "./pages/teacher/LevelRecommendation";
 import TeacherProfile from "./pages/teacher/Profile";
 
@@ -82,6 +83,7 @@ const standardRoutes: RouteObject[] = [
       { path: "materials/add", Component: AddMaterial },
       { path: "students", Component: TeacherStudents },
       { path: "students/:id", Component: StudentAnalytics },
+      { path: "students/:id/ai-reviews/:sessionId", Component: TeacherAIReview },
       { path: "students/:id/recommend", Component: LevelRecommendation },
       { path: "profile", Component: TeacherProfile },
     ],

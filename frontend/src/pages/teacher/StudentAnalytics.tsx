@@ -5,6 +5,7 @@ import { ArrowLeft, Star, AlertCircle, Loader2 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { supabase } from "../../lib/supabase";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import CompletedAIReviews from "./CompletedAIReviews";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -263,7 +264,7 @@ export default function StudentAnalytics() {
 
   // ── Render: loading / error ─────────────────────────────────────────────────
 
-  if (loading) {
+  if (loading || (!error && student !== null && student.id !== id)) {
     return (
       <div className="p-6 lg:p-8 max-w-3xl mx-auto">
         <div className="flex flex-col items-center gap-3 py-16">
@@ -430,6 +431,8 @@ export default function StudentAnalytics() {
           </div>
         </div>
       )}
+
+      <CompletedAIReviews key={user?.id + ":" + s.id} studentId={s.id} />
 
       {/* Areas to improve */}
       {areasToImprove.length > 0 && (

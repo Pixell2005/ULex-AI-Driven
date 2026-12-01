@@ -73,6 +73,7 @@ ALLOWED = frozenset(GENERATION_COORDINATION_MESSAGES.values()) | frozenset(EVALU
     'Could not confirm your saved practice. Retry this same practice action.',
     'Could not confirm your saved result. Retry the same submission.',
     'Could not load account.',
+    'Could not load AI practice review.',
     'Could not load class.',
     'Could not load completed review.',
     'Could not load personalized practice context.',
